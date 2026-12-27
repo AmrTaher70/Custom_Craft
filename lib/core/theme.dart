@@ -7,6 +7,14 @@ abstract final class AppColors {
   static const divider = Color(0xffD8D8D8);
   static const field = Color(0xffF3F3F3);
 
+  /// The dark teal of the opening screens. The native launch screens use it too.
+  static const ink = Color(0xff1E454E);
+  static const orange = Color(0xffF58A2B);
+  static const red = Color(0xffE4474B);
+  static const yellow = Color(0xffF7C948);
+  static const mint = Color(0xffA9DAD5);
+  static const sky = Color(0xff6BB3C4);
+
   /// The frosted panels drawn over the background image.
   static const panel = Color(0x99FAFAFA);
 }
@@ -24,6 +32,9 @@ abstract final class AppTextStyles {
   );
   static const hint = TextStyle(fontSize: 18, color: AppColors.mutedText);
 }
+
+/// The rounded typeface of the opening screens, bundled so it never pops in.
+const displayFont = 'Gabarito';
 
 ThemeData buildAppTheme() {
   return ThemeData(

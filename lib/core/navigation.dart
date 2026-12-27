@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 Route<T> _fadeRoute<T>(Widget page) => PageRouteBuilder<T>(
@@ -6,13 +8,59 @@ Route<T> _fadeRoute<T>(Widget page) => PageRouteBuilder<T>(
           FadeTransition(opacity: animation, child: child),
     );
 
+Route<T> _circleRoute<T>(Widget page, Alignment center) => PageRouteBuilder<T>(
+      transitionDuration: const Duration(milliseconds: 750),
+      pageBuilder: (_, __, ___) => page,
+      transitionsBuilder: (_, animation, __, child) => ClipPath(
+        clipper: _CircleClipper(
+          CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic),
+          center,
+        ),
+        child: child,
+      ),
+    );
+
+class _CircleClipper extends CustomClipper<Path> {
+  _CircleClipper(this.progress, this.center) : super(reclip: progress);
+
+  final Animation<double> progress;
+  final Alignment center;
+
+  @override
+  Path getClip(Size size) {
+    if (progress.isCompleted) return Path()..addRect(Offset.zero & size);
+    final middle = center.alongSize(size);
+    final farthestCorner = Offset(
+      math.max(middle.dx, size.width - middle.dx),
+      math.max(middle.dy, size.height - middle.dy),
+    );
+    return Path()
+      ..addOval(
+        Rect.fromCircle(
+          center: middle,
+          radius: farthestCorner.distance * progress.value,
+        ),
+      );
+  }
+
+  @override
+  bool shouldReclip(_CircleClipper old) =>
+      old.progress != progress || old.center != center;
+}
+
 /// Opens [page] on top of the current one.
 Future<T?> openPage<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(_fadeRoute(page));
 
 /// Opens [page] and closes everything behind it.
-void restartAt(BuildContext context, Widget page) => Navigator.of(context)
-    .pushAndRemoveUntil<void>(_fadeRoute(page), (_) => false);
+///
+/// With [revealFrom], the page appears in a circle that grows from that point
+/// instead of fading in.
+void restartAt(BuildContext context, Widget page, {Alignment? revealFrom}) =>
+    Navigator.of(context).pushAndRemoveUntil<void>(
+      revealFrom == null ? _fadeRoute(page) : _circleRoute(page, revealFrom),
+      (_) => false,
+    );
 
 /// Closes every page above the first one, which is Home once the app is open.
 void backToHome(BuildContext context) =>
