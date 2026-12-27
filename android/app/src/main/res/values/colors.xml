@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same as AppColors.ink, so the launch screen runs into the opening animation. -->
+    <color name="launch_background">#1E454E</color>
+</resources>
