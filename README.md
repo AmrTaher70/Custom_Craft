@@ -1,16 +1,39 @@
-# custom_craft
+# Custom Craft
 
-A new Flutter project.
+A Flutter app for designing your own clothes and accessories. Pick a blank
+product, add text, shapes, icons, photos or AI images, then save the picture and
+take it to a print shop.
 
-## Getting Started
+## Run it
 
-This project is a starting point for a Flutter application.
+Needs Flutter 3.19 or newer.
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+flutter pub get
+flutter run -d chrome
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Settings can be passed with `--dart-define=NAME=value`:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Name | Use |
+| --- | --- |
+| `API_BASE_URL` | Address of the backend, ending in `/api` |
+| `STABILITY_API_KEY` | Tries AI images on your own machine. Never use it in a published app, because users can read it there. |
+
+## Check it
+
+```sh
+dart format lib test
+flutter analyze
+flutter test
+```
+
+## Where things are
+
+| Folder | Contents |
+| --- | --- |
+| `lib/core` | Colours, image paths, settings, form checks and navigation |
+| `lib/models` | The design being edited, the saved designs and the products |
+| `lib/services` | Backend, login session, image generator and storage on the device |
+| `lib/widgets` | Pieces shared by several pages |
+| `lib/features` | The pages, grouped by what they are for |

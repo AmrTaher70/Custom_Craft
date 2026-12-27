@@ -1,58 +1,72 @@
-import 'package:custom_craft/TryWidgets/try_confirm_screen.dart';
-import 'package:custom_craft/TryWidgets/try_png_photo.dart';
-import 'package:custom_craft/core/utils/models/add_photos_model.dart';
-import 'package:custom_craft/core/utils/models/ai_image.dart';
-import 'package:custom_craft/core/utils/models/color_item_model.dart';
-import 'package:custom_craft/core/utils/models/saved_photo_model.dart';
-import 'package:custom_craft/core/utils/models/selected_item.dart';
-import 'package:custom_craft/core/utils/models/text_model.dart';
-import 'package:custom_craft/core/widget/image_background.dart';
-import 'package:custom_craft/features/Category/category.dart';
-import 'package:custom_craft/features/Design/AddIcons/add_icons.dart';
-import 'package:custom_craft/features/Design/Shapes/add_shape.dart';
-import 'package:custom_craft/features/Profile/profile.dart';
-import 'package:custom_craft/features/Similarity/search_on_item.dart';
-import 'package:custom_craft/features/home/home_screen.dart';
-import 'package:custom_craft/features/login/login_screen.dart';
+import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/start/splash_screen.dart';
+import 'package:custom_craft/models/design_model.dart';
+import 'package:custom_craft/models/saved_designs_model.dart';
+import 'package:custom_craft/services/account_service.dart';
+import 'package:custom_craft/services/api_client.dart';
+import 'package:custom_craft/services/design_storage.dart';
+import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/session.dart';
+import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:device_preview/device_preview.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get_navigation/src/root/get_material_app.dart';
 import 'package:provider/provider.dart';
 
-main() {
+void main() {
   runApp(
     DevicePreview(
-      enabled: true,
-      builder: (context) => MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (context) => TextModel()),
-          ChangeNotifierProvider(create: (context) => ColorItemModel()),
-          ChangeNotifierProvider(create: (context) => PhotoProvider()),
-          ChangeNotifierProvider(create: (context) => AiPhotoProvider()),
-          ChangeNotifierProvider(create: (context) => ShapeProvider()),
-          ChangeNotifierProvider(create: (context) => IconProvider()),
-          ChangeNotifierProvider(create: (context) => SavedImageModel()),
-          ChangeNotifierProvider(create: (context) => ItemPhotosProvider()),
-        ],
-        child: const MyApp(),
+      // The phone preview is a development tool, so released apps leave it out.
+      enabled: kDebugMode,
+      builder: (_) => CustomCraftApp(
+        session: Session(),
+        storage: HiveDesignStorage(),
       ),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class CustomCraftApp extends StatelessWidget {
+  const CustomCraftApp({
+    super.key,
+    required this.session,
+    required this.storage,
+    this.accountService,
+    this.imageGenerator,
+    this.home = const SplashScreen(),
+  });
+
+  final Session session;
+  final DesignStorage storage;
+  final AccountService? accountService;
+  final ImageGenerator? imageGenerator;
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
-    return const GetMaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Stack(
-        children: [
-          BackGroundImage(
-            child: CategoryScreen(),
-          ),
-        ],
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: session),
+        Provider(
+          create: (_) =>
+              accountService ?? AccountService(ApiClient(session), session),
+        ),
+        Provider(create: (_) => imageGenerator ?? ImageGenerator()),
+        ChangeNotifierProvider(create: (_) => DesignModel()),
+        ChangeNotifierProxyProvider<Session, SavedDesignsModel>(
+          create: (_) => SavedDesignsModel(storage),
+          update: (_, session, designs) =>
+              designs!..showDesignsOf(session.userName),
+        ),
+      ],
+      child: MaterialApp(
+        title: 'Custom Craft',
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        locale: DevicePreview.locale(context),
+        builder: (context, child) =>
+            DevicePreview.appBuilder(context, PhoneFrame(child: child!)),
+        home: home,
       ),
     );
   }

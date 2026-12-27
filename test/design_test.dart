@@ -1,0 +1,188 @@
+import 'package:custom_craft/core/assets.dart';
+import 'package:custom_craft/features/design/design_screen.dart';
+import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/features/product/product_screen.dart';
+import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
+import 'package:custom_craft/models/design_model.dart';
+import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/models/saved_designs_model.dart';
+import 'package:custom_craft/services/design_storage.dart';
+import 'package:custom_craft/services/image_generator.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'helpers.dart';
+
+void main() {
+  late TestApp app;
+  setUp(() => app = TestApp());
+
+  DesignModel designOf(WidgetTester tester) =>
+      tester.element(find.byType(MaterialApp)).read<DesignModel>();
+
+  Finder pictures() => find.descendant(
+        of: find.byType(GridView),
+        matching: find.byType(GestureDetector),
+      );
+
+  testWidgets('every product opens in the editor', (tester) async {
+    await app.open(tester, const ProductScreen());
+    for (final product in Product.all) {
+      await tester.ensureVisible(find.text(product.name));
+      await tester.tap(find.text(product.name));
+      await tester.pumpAndSettle();
+      expect(find.byType(DesignScreen), findsOneWidget);
+      expect(designOf(tester).product, product);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductScreen), findsOneWidget);
+    }
+  });
+
+  for (final size in const [Size(320, 568), Size(390, 844), Size(1280, 800)]) {
+    testWidgets('the editor fits ${size.width}x${size.height}', (tester) async {
+      await app.open(tester, const DesignScreen(), size: size);
+      expect(tester.takeException(), isNull);
+      for (final tool in ['AI', 'Color', 'Shapes', 'Icons', 'Photos']) {
+        await tester.tap(find.text(tool));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byTooltip('Close').last);
+        await tester.pumpAndSettle();
+      }
+    });
+  }
+
+  testWidgets('tapping a selected icon or shape removes it', (tester) async {
+    await app.open(tester, const DesignScreen());
+    for (final (tool, layer) in [
+      ('Shapes', DesignLayer.shape),
+      ('Icons', DesignLayer.icon),
+    ]) {
+      await tester.tap(find.text(tool));
+      await tester.pumpAndSettle();
+      await tester.tap(pictures().first);
+      await tester.pumpAndSettle();
+      expect(designOf(tester).layers, [layer]);
+      await tester.tap(pictures().first);
+      await tester.pumpAndSettle();
+      expect(designOf(tester).layers, isEmpty);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('dragging moves only the active layer', (tester) async {
+    await app.open(tester, const DesignScreen());
+    final design = designOf(tester)
+      ..setShape(AssetsData.shapes.first)
+      ..setIcon(AssetsData.icons.first)
+      ..selectLayer(DesignLayer.shape);
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey(DesignLayer.shape)),
+      const Offset(40, 30),
+    );
+    await tester.pumpAndSettle();
+
+    final shape = design.positionOf(DesignLayer.shape).value.getTranslation();
+    expect(shape.x, greaterThan(10));
+    expect(design.positionOf(DesignLayer.icon).value, Matrix4.identity());
+  });
+
+  testWidgets('saving keeps the design and allows more edits', (tester) async {
+    await app.open(tester, const HomeScreen(), userName: 'Sara');
+    await tester.tap(find.byTooltip('New design'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hoodie'));
+    await tester.pumpAndSettle();
+    designOf(tester).setShape(AssetsData.shapes.first);
+    await tester.pumpAndSettle();
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      for (var i = 0; i < 100 && app.storage.designs.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(app.storage.designs['user:Sara'], hasLength(1));
+    expect(find.byType(SavedDesignScreen), findsOneWidget);
+
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DesignScreen), findsOneWidget);
+    expect(designOf(tester).shape, isNotNull);
+  });
+
+  testWidgets('a saved design can be deleted from Home', (tester) async {
+    app.storage.designs['user:Sara'] = [
+      SavedDesign(id: '1', image: testPicture),
+    ];
+    await app.open(tester, const HomeScreen(), userName: 'Sara');
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(app.storage.designs['user:Sara'], isEmpty);
+    expect(find.text('No Designs Yet'), findsOneWidget);
+  });
+
+  testWidgets('AI tool explains a missing key', (tester) async {
+    await app.open(
+      tester,
+      const DesignScreen(),
+      imageGenerator: ImageGenerator(apiKey: '', client: app.server.client),
+    );
+    await tester.tap(find.text('AI'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'a red dragon');
+    await tester.tap(find.text('Generate'));
+    await tester.pumpAndSettle();
+    expect(find.text('AI images are not set up yet.'), findsOneWidget);
+    expect(app.server.requests, isEmpty);
+  });
+
+  test('a different product starts a fresh design', () {
+    final design = DesignModel()
+      ..setShape(AssetsData.shapes.first)
+      ..setProductColor(Colors.green);
+    design.positionOf(DesignLayer.shape).value =
+        Matrix4.translationValues(5, 5, 0);
+
+    design.startWith(design.product);
+    expect(design.shape, isNotNull);
+
+    design.startWith(Product.all.last);
+    expect(design.layers, isEmpty);
+    expect(design.productColor, isNull);
+    expect(design.positionOf(DesignLayer.shape).value, Matrix4.identity());
+  });
+
+  test('photo and AI image keep separate positions', () {
+    final design = DesignModel();
+    expect(
+      design.positionOf(DesignLayer.photo),
+      isNot(same(design.positionOf(DesignLayer.aiImage))),
+    );
+  });
+
+  test('each user sees only their own designs', () async {
+    final saved = SavedDesignsModel(MemoryDesignStorage());
+    await saved.showDesignsOf('Sara');
+    await saved.add(testPicture);
+    await saved.showDesignsOf(null);
+    expect(saved.designs, isEmpty);
+    await saved.showDesignsOf('Sara');
+    expect(saved.designs, hasLength(1));
+  });
+
+  test('a design that cannot be stored is still shown', () async {
+    final saved = SavedDesignsModel(MemoryDesignStorage()..isFull = true);
+    await saved.showDesignsOf(null);
+    expect(await saved.add(testPicture), isFalse);
+    expect(saved.designs, hasLength(1));
+  });
+}

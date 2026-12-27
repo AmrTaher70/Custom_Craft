@@ -1,0 +1,113 @@
+import 'package:custom_craft/core/assets.dart';
+import 'package:custom_craft/core/navigation.dart';
+import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/core/validators.dart';
+import 'package:custom_craft/features/account/account_card.dart';
+import 'package:custom_craft/features/account/forgot_password_screen.dart';
+import 'package:custom_craft/features/account/sign_up_screen.dart';
+import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/services/account_service.dart';
+import 'package:custom_craft/widgets/app_text_field.dart';
+import 'package:custom_craft/widgets/form_submitter.dart';
+import 'package:custom_craft/widgets/submit_button.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> with FormSubmitter {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _remember = true;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _logIn() async {
+    final loggedIn = await submit(
+      () => context.read<AccountService>().logIn(
+            email: _email.text.trim(),
+            password: _password.text,
+            remember: _remember,
+          ),
+      onRefused: (error) => (error.statusCode ?? 0) >= 500
+          ? 'The server has a problem. Please try again later.'
+          : 'Wrong email address or password. Please try again.',
+    );
+    if (loggedIn && mounted) restartAt(context, const HomeScreen());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AccountCard(
+      formKey: formKey,
+      children: [
+        Center(child: Image.asset(AssetsData.logo, height: 59, width: 70)),
+        const SizedBox(height: 16),
+        const Text('Welcome Back!', style: TextStyle(fontSize: 24)),
+        const SizedBox(height: 8),
+        const Text('Log In', style: AppTextStyles.pageTitle),
+        const SizedBox(height: 24),
+        AppTextField(
+          label: 'Email',
+          controller: _email,
+          icon: Icons.email_outlined,
+          keyboardType: TextInputType.emailAddress,
+          validator: Validators.email,
+        ),
+        const SizedBox(height: 16),
+        AppTextField(
+          label: 'Password',
+          controller: _password,
+          isPassword: true,
+          validator: Validators.required('Password'),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Checkbox(
+              value: _remember,
+              onChanged: (value) => setState(() => _remember = value!),
+            ),
+            const Expanded(
+              child: Text(
+                'Remember me',
+                style: TextStyle(color: AppColors.mutedText),
+              ),
+            ),
+            TextButton(
+              onPressed: () => openPage(context, const ForgotPasswordScreen()),
+              child: const Text(
+                'Forgot Password?',
+                style: TextStyle(color: Color(0xffD33535)),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SubmitButton(label: 'Log in', isLoading: isLoading, onPressed: _logIn),
+        const SizedBox(height: 16),
+        AccountLink(
+          question: 'Don’t have an account?',
+          label: 'Sign up',
+          onPressed: () => openPage(context, const SignUpScreen()),
+        ),
+        Center(
+          child: TextButton(
+            onPressed: () => restartAt(context, const HomeScreen()),
+            child: const Text('Continue without an account'),
+          ),
+        ),
+      ],
+    );
+  }
+}

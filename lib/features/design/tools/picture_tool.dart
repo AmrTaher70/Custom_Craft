@@ -1,0 +1,133 @@
+import 'package:custom_craft/core/assets.dart';
+import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/design/tools/color_picker_button.dart';
+import 'package:custom_craft/models/design_model.dart';
+import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+class ShapeTool extends StatelessWidget {
+  const ShapeTool({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final design = context.watch<DesignModel>();
+    return _PictureTool(
+      title: 'Shapes',
+      colorLabel: 'Shape Color',
+      pictures: AssetsData.shapes,
+      selected: design.shape,
+      color: design.shapeColor,
+      onSelected: design.setShape,
+      onColorChanged: design.setShapeColor,
+    );
+  }
+}
+
+class IconTool extends StatelessWidget {
+  const IconTool({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final design = context.watch<DesignModel>();
+    return _PictureTool(
+      title: 'Icons',
+      colorLabel: 'Icon Color',
+      pictures: AssetsData.icons,
+      selected: design.icon,
+      color: design.iconColor,
+      onSelected: design.setIcon,
+      onColorChanged: design.setIconColor,
+    );
+  }
+}
+
+/// Picks one picture and its colour. Tapping the selected picture removes it.
+class _PictureTool extends StatelessWidget {
+  const _PictureTool({
+    required this.title,
+    required this.colorLabel,
+    required this.pictures,
+    required this.selected,
+    required this.color,
+    required this.onSelected,
+    required this.onColorChanged,
+  });
+
+  final String title;
+  final String colorLabel;
+  final List<String> pictures;
+  final String? selected;
+  final Color color;
+  final ValueChanged<String?> onSelected;
+  final ValueChanged<Color> onColorChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = this.selected;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: ToolAppBar(title: title, onDone: () => Navigator.pop(context)),
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          children: [
+            Container(
+              height: 180,
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.mutedText),
+              ),
+              child: selected == null
+                  ? null
+                  : Image.asset(
+                      selected,
+                      color: color,
+                      colorBlendMode: BlendMode.modulate,
+                    ),
+            ),
+            const SizedBox(height: 16),
+            ColorPickerButton(
+              label: colorLabel,
+              color: color,
+              onChanged: onColorChanged,
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: GridView.builder(
+                itemCount: pictures.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                ),
+                itemBuilder: (_, index) {
+                  final picture = pictures[index];
+                  final isSelected = picture == selected;
+                  return GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelected(isSelected ? null : picture),
+                    child: Container(
+                      margin: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          width: 2,
+                          color: isSelected
+                              ? AppColors.primary
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Image.asset(picture),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

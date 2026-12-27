@@ -1,0 +1,17 @@
+/// Settings that change between environments.
+///
+/// Override them when running or building, for example:
+/// `flutter run --dart-define=API_BASE_URL=https://example.com/api`
+abstract final class AppConfig {
+  static const apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://customcrafttt.somee.com/api',
+  );
+
+  /// Only for trying AI images on your own machine. Anything passed here ends
+  /// up inside the built app, so a published app must call Stability AI through
+  /// the backend instead.
+  static const stabilityApiKey = String.fromEnvironment('STABILITY_API_KEY');
+
+  static const supportEmail = 'customcraft2024@gmail.com';
+}
