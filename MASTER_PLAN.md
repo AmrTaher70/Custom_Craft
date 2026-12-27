@@ -138,7 +138,7 @@ Not tested: a real phone, Safari, a Vulkan phone, a real garment model, the thre
 | 4 | Browser drops the graphics context when memory is low | Mobile web | Limits on texture size and photo size; test recovery |
 | 5 | The account server is not ready for real users | Both | Guest only in previews; server work is a condition for Phase 5 |
 | 6 | An HTTPS page cannot call an HTTP server | Web | Accounts stay off in the preview until the server has HTTPS |
-| 7 | Fonts are downloaded while the app runs, so text can change or fail offline | Both | Bundle the 18 fonts in Phase 1 |
+| 7 | Fonts were downloaded while the app ran | Both | Done: the 18 fonts are bundled |
 | 8 | Safari on iPhone was not tested | Web | Open the preview on an iPhone during Phase 1 review |
 | 9 | Flutter is moving `material.dart` to a separate package (45 notices today) | Both | Works now; move in one separate change |
 
@@ -150,8 +150,8 @@ date, changes. Rules:
 - Accept CC0 first, then CC BY with credit. Refuse "non-commercial" and "editorial".
 - This repository is public. A bought model usually may not be published as a file, so
   a bought one would have to live outside the repository.
-- MakeHuman Community has CC0 T-shirts (its `shirts01` pack). No CC0 hoodie was found yet.
-- If no model passes the checks in `TECHNICAL_GUIDELINES.md`, we model it ourselves in Blender.
+- The T-shirt and hoodie are our own, made from sewing patterns by `tool/models/garments.py`.
+  No free hoodie passed the checks in `TECHNICAL_GUIDELINES.md`.
 
 ## Not in this cycle
 

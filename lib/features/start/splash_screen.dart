@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/features/account/login_screen.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/features/start/first_page.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/features/start/logo_painter.dart';
 import 'package:custom_craft/services/session.dart';
@@ -63,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen>
       session.isLoggedIn
           ? const HomeScreen()
           : session.introSeen
-              ? const LoginScreen()
+              ? firstPageForGuests()
               : const IntroScreen(),
       revealFrom:
           MediaQuery.of(context).disableAnimations ? null : _logoAlignment,

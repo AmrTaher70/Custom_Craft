@@ -4,6 +4,8 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
+import 'package:custom_craft/studio/model/studio_model.dart';
+import 'package:custom_craft/studio/ui/studio_screen.dart';
 import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/home_navigation.dart';
@@ -78,6 +80,25 @@ class _DesignCard extends StatelessWidget {
 
   final SavedDesign design;
 
+  Future<void> _edit(BuildContext context, SavedDesignsModel saved) async {
+    final studio = context.read<StudioModel>();
+    final project = design.project!;
+    try {
+      studio.open(project, await saved.photosOf(design));
+    } catch (error) {
+      debugPrint('Could not open the design: $error');
+      if (context.mounted) {
+        showMessage(context, 'This design could not be opened.');
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    // The studio takes the place of the picture.
+    backToHome(context);
+    await openPage(
+        context, StudioScreen(productId: project.productId, isNew: false));
+  }
+
   Future<void> _delete(BuildContext context) async {
     final designs = context.read<SavedDesignsModel>();
     final confirmed = await showDialog<bool>(
@@ -107,7 +128,15 @@ class _DesignCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => openPage(context, SavedDesignScreen(image: design.image)),
+        onTap: () => openPage(
+          context,
+          SavedDesignScreen(
+            image: design.image,
+            onEdit: design.project == null
+                ? null
+                : () => _edit(context, context.read<SavedDesignsModel>()),
+          ),
+        ),
         child: Stack(
           children: [
             Center(

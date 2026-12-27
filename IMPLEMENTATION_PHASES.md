@@ -14,7 +14,7 @@ Done when the owner approves the report and these four documents.
 
 Work in this order. Steps 1 to 3 remove the biggest risks first.
 
-1. **Models.** Find or build the T-shirt and the hoodie. Check each against the model
+1. **Models.** Build the T-shirt and the hoodie. Check each against the model
    checklist. Record licences. Show the owner both before building on them.
 2. **Engine on a real phone.** Add `flutter_scene`, load the T-shirt, turn it on the web
    and on a real Android phone. Measure. Decide here if the fallback is needed.

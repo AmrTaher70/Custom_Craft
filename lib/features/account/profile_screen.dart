@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:custom_craft/core/assets.dart';
+import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/account/change_password_screen.dart';
@@ -10,6 +11,7 @@ import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/session.dart';
+import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/home_navigation.dart';
@@ -69,6 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await context.read<AccountService>().logOut();
     if (!mounted) return;
     context.read<DesignModel>().clear();
+    context.read<StudioModel>().clear();
     restartAt(context, const LoginScreen());
   }
 
@@ -133,7 +136,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label: 'Sign out',
                 onTap: _signOut,
               )
-            else
+            else if (!AppConfig.isPreview)
               _MenuItem(
                 icon: Icons.login_outlined,
                 label: 'Log in or sign up',

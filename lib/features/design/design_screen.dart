@@ -64,7 +64,13 @@ class _DesignScreenState extends State<DesignScreen> {
             : 'This design will be gone when you close the app, because it '
                 'could not be stored on your device.',
       );
-      openPage(context, SavedDesignScreen(image: picture, canEdit: true));
+      openPage(
+        context,
+        SavedDesignScreen(
+          image: picture,
+          onEdit: () => Navigator.pop(context),
+        ),
+      );
     } catch (error) {
       debugPrint('Could not save the design: $error');
       if (mounted) showMessage(context, 'Failed to save design');

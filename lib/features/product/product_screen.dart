@@ -1,12 +1,10 @@
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/features/design/design_screen.dart';
-import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/ui/studio_screen.dart';
 import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
 /// Where a new design starts: choosing what to decorate.
 class ProductScreen extends StatelessWidget {
@@ -44,6 +42,15 @@ class _ProductCard extends StatelessWidget {
 
   final Product product;
 
+  void _open(BuildContext context) {
+    final studioId = product.studioId;
+    if (studioId != null) {
+      openPage(context, StudioScreen(productId: studioId));
+    } else {
+      openFlatEditor(context, product);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -51,16 +58,22 @@ class _ProductCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {
-          context.read<DesignModel>().startWith(product);
-          openPage(context, const DesignScreen());
-        },
+        onTap: () => _open(context),
         child: Column(
           children: [
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Image.asset(product.front),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Image.asset(product.front),
+                  ),
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: _Badge(is3D: product.studioId != null),
+                  ),
+                ],
               ),
             ),
             Container(
@@ -74,6 +87,33 @@ class _ProductCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.is3D});
+
+  final bool is3D;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: is3D ? AppColors.ink : Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.ink),
+      ),
+      child: Text(
+        is3D ? '3D' : '2D',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: is3D ? Colors.white : AppColors.ink,
         ),
       ),
     );

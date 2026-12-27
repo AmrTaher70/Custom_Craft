@@ -1,10 +1,19 @@
 /// A blank item the user can decorate.
 class Product {
-  const Product({required this.name, required this.front, required this.back});
+  const Product({
+    required this.name,
+    required this.front,
+    required this.back,
+    this.studioId,
+  });
 
   final String name;
   final String front;
   final String back;
+
+  /// The product's id in the 3D catalog. Null for products that only have
+  /// pictures so far.
+  final String? studioId;
 
   List<String> get sides => [front, back];
 
@@ -13,11 +22,13 @@ class Product {
       name: 'Hoodie',
       front: 'assets/images/hodi.png',
       back: 'assets/images/hoodieBack.png',
+      studioId: 'hoodie',
     ),
     Product(
       name: 'T-Shirt',
       front: 'assets/images/tshirt_front.png',
       back: 'assets/images/tshirt_back.png',
+      studioId: 'tshirt',
     ),
     Product(
       name: 'Long Sleeve Woman',

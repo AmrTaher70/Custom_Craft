@@ -2,8 +2,7 @@
 
 ## Versions
 
-- Flutter 3.50.4 for everyone, on Web and Android. `flutter_scene` needs 3.47.6 or newer,
-  so the README's "3.19 or newer" ends with Phase 1.
+- Flutter 3.50.4 for everyone, on Web and Android. `flutter_scene` needs 3.47.6 or newer.
 - Java 17 or newer for Android.
 
 ## Dependencies
@@ -16,7 +15,7 @@
 | `flutter_svg` | Sharp shapes and icons | Phase 3 |
 | A QR package, a gallery saver | QR codes, export on Android | Phases 3 and 4; compare then |
 
-`google_fonts` stays until the fonts are bundled. `device_preview`, `flutter_lints` and
+`google_fonts` finds the bundled fonts in `assets/fonts/text/`; downloading is switched off. `device_preview`, `flutter_lints` and
 `google_fonts` have newer major versions; update them in one separate change. Before adding
 anything: is it maintained, does it run on Web and Android, can 50 lines of ours do it?
 
@@ -32,19 +31,20 @@ lib/studio/
   catalog/    product definitions and loading
   ui/         studio page, tool panels, view buttons
 assets/catalog/products.json
-assets/models/<product>/<version>.glb
+assets/models/<product>.glb    the version is inside the file
 ```
 
 `ProductRenderer` is small on purpose, so the engine can be exchanged:
 
 ```dart
 abstract interface class ProductRenderer {
-  Future<void> load(ProductModel model);
-  void setPrint(ui.Image texture);          // finished print texture
-  void setFabric(FabricLook look);          // colour is part of the texture
-  void setView(StudioCamera camera);
-  Future<ui.Image> capture(Size size, {Color? background});
+  Future<void> load(Garment garment);       // throws when the device has no 3D
+  Future<void> setPrint(ui.Image print, {required bool isFinal});
+  Future<void> setFabric(Fabric fabric, Fabric rib, Color color);
+  void setCamera(StudioCamera camera);
+  Future<ui.Image> capture(StudioCamera camera, Size size);
   Widget build(BuildContext context);
+  void dispose();
 }
 ```
 
@@ -54,8 +54,7 @@ abstract interface class ProductRenderer {
 {
   "schema": 1,
   "id": "…", "name": "…", "createdAt": "…", "updatedAt": "…",
-  "product": {"id": "tshirt", "variant": "regular", "color": "#E9E6DF", "fabric": "cotton", "size": null},
-  "model": {"id": "tshirt", "version": 1},
+  "product": {"id": "tshirt", "modelVersion": 1, "color": "#E9E6DF", "fabric": "cotton"},
   "elements": [
     {
       "id": "…", "type": "text", "name": "Title",
@@ -67,6 +66,7 @@ abstract interface class ProductRenderer {
 }
 ```
 
+- Style and size join `product` in Phase 2.
 - Positions and widths are in metres, in the model's own space. List order is layer order.
 - Types in schema 1: `text`, `image`, `shape`, `icon`. Images point to stored files by the
   hash of their bytes, so the same photo is kept once.
@@ -78,12 +78,16 @@ abstract interface class ProductRenderer {
 ## Placing and painting a print
 
 1. Picking: a ray from the camera to the garment gives the point and the surface direction.
-2. For each triangle near the element: skip it if it faces away, or if it lies deeper than
-   the element's depth limit. Otherwise the back of the shirt gets printed as well.
-3. Project its corners into the element's plane. That gives the picture coordinates.
-4. Draw all those triangles at their UV position with `Canvas.drawVertices` and an
-   `ImageShader` that is transparent outside the picture (`TileMode.decal`).
+2. `ClothMap` lays the pattern pieces around that point flat, as if the cloth were on a table.
+   Each piece keeps its shape. Neighbours are joined at their seams, and small gaps are bent
+   shut. So a print bends with folds and seams but is never stretched by them.
+3. The element is a rectangle on that flat cloth, which gives each triangle its picture
+   coordinates.
+4. Draw those triangles at their UV position with `Canvas.drawVertices` and an `ImageShader`
+   that is transparent outside the picture (`TileMode.decal`).
 5. Paint elements in list order on top of the fabric colour, then hand over the texture.
+
+This replaced a straight projection, which distorted letters on folds.
 
 Rules: extend pattern pieces by 8 pixels past their edge in the texture, so no line shows at
 a seam. Use 1024 pixels while dragging and 2048 when released; confirm both numbers on a

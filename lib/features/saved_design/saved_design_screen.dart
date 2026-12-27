@@ -51,13 +51,13 @@ class SavedDesignScreen extends StatelessWidget {
   const SavedDesignScreen({
     super.key,
     required this.image,
-    this.canEdit = false,
+    this.onEdit,
   });
 
   final Uint8List image;
 
-  /// True right after saving, while the editor is still open underneath.
-  final bool canEdit;
+  /// Goes back to the editor. Null for pictures that can no longer be edited.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -67,13 +67,13 @@ class SavedDesignScreen extends StatelessWidget {
         appBar: PageAppBar(
           title: 'Your Design',
           leading: AppCloseButton(onPressed: () => backToHome(context)),
-          action: canEdit
-              ? AppBarButton(
+          action: onEdit == null
+              ? null
+              : AppBarButton(
                   label: 'Edit',
                   outlined: true,
-                  onPressed: () => Navigator.pop(context),
-                )
-              : null,
+                  onPressed: onEdit,
+                ),
         ),
         body: Column(
           children: [

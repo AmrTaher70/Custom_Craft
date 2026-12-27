@@ -13,5 +13,11 @@ abstract final class AppConfig {
   /// the backend instead.
   static const stabilityApiKey = String.fromEnvironment('STABILITY_API_KEY');
 
+  /// True in builds that are shared with the team for review.
+  static const isPreview = bool.fromEnvironment('PREVIEW');
+
+  /// Keep this the same as in pubspec.yaml.
+  static const version = '1.0.0';
+
   static const supportEmail = 'customcraft2024@gmail.com';
 }
