@@ -1,0 +1,167 @@
+# Technical guidelines
+
+## Versions
+
+- Flutter 3.50.4 for everyone, on Web and Android. `flutter_scene` needs 3.47.6 or newer,
+  so the README's "3.19 or newer" ends with Phase 1.
+- Java 17 or newer for Android.
+
+## Dependencies
+
+| Package | Why | When |
+| --- | --- | --- |
+| `flutter_scene` `0.25.1` (exact, no `^`) | 3D | Phase 1 |
+| `vector_math` | 3D maths, already used by Flutter | Phase 1 |
+| `hive_ce` and `hive_ce_flutter` | Maintained successor of `hive_flutter` | Phase 1, with a test that old designs still open |
+| `flutter_svg` | Sharp shapes and icons | Phase 3 |
+| A QR package, a gallery saver | QR codes, export on Android | Phases 3 and 4; compare then |
+
+`google_fonts` stays until the fonts are bundled. `device_preview`, `flutter_lints` and
+`google_fonts` have newer major versions; update them in one separate change. Before adding
+anything: is it maintained, does it run on Web and Android, can 50 lines of ours do it?
+
+## Code layout
+
+New code goes beside the current folders. The old editor stays until its products have models.
+
+```
+lib/studio/
+  model/      DesignDocument, elements, history        plain Dart, no widgets
+  surface/    garment mesh, picking, print painting    plain Dart and dart:ui
+  render/     ProductRenderer, scene_renderer.dart     the only place that imports flutter_scene
+  catalog/    product definitions and loading
+  ui/         studio page, tool panels, view buttons
+assets/catalog/products.json
+assets/models/<product>/<version>.glb
+```
+
+`ProductRenderer` is small on purpose, so the engine can be exchanged:
+
+```dart
+abstract interface class ProductRenderer {
+  Future<void> load(ProductModel model);
+  void setPrint(ui.Image texture);          // finished print texture
+  void setFabric(FabricLook look);          // colour is part of the texture
+  void setView(StudioCamera camera);
+  Future<ui.Image> capture(Size size, {Color? background});
+  Widget build(BuildContext context);
+}
+```
+
+## Project format
+
+```json
+{
+  "schema": 1,
+  "id": "…", "name": "…", "createdAt": "…", "updatedAt": "…",
+  "product": {"id": "tshirt", "variant": "regular", "color": "#E9E6DF", "fabric": "cotton", "size": null},
+  "model": {"id": "tshirt", "version": 1},
+  "elements": [
+    {
+      "id": "…", "type": "text", "name": "Title",
+      "anchor": {"part": "front", "position": [0, 0.12, 0.27], "normal": [0, 0, 1], "turn": 0.0},
+      "width": 0.30, "opacity": 1, "visible": true, "locked": false, "print": "fabric",
+      "text": {"value": "Hello", "font": "Bitter", "color": "#1E454E", "align": "center"}
+    }
+  ]
+}
+```
+
+- Positions and widths are in metres, in the model's own space. List order is layer order.
+- Types in schema 1: `text`, `image`, `shape`, `icon`. Images point to stored files by the
+  hash of their bytes, so the same photo is kept once.
+- Never change the meaning of a field. Raise `schema` and write a converter with a test.
+- A new version of a model never replaces the old file while a project uses it. When a
+  product option changes the model, move each anchor to the nearest point on the same part.
+- The current saved pictures stay in the box `designs` and are shown as "Picture only".
+
+## Placing and painting a print
+
+1. Picking: a ray from the camera to the garment gives the point and the surface direction.
+2. For each triangle near the element: skip it if it faces away, or if it lies deeper than
+   the element's depth limit. Otherwise the back of the shirt gets printed as well.
+3. Project its corners into the element's plane. That gives the picture coordinates.
+4. Draw all those triangles at their UV position with `Canvas.drawVertices` and an
+   `ImageShader` that is transparent outside the picture (`TileMode.decal`).
+5. Paint elements in list order on top of the fabric colour, then hand over the texture.
+
+Rules: extend pattern pieces by 8 pixels past their edge in the texture, so no line shows at
+a seam. Use 1024 pixels while dragging and 2048 when released; confirm both numbers on a
+phone. Never start a paint while one is running; keep only the newest request.
+
+## Touch
+
+- One finger that starts on the selected element moves it. Anywhere else it turns the product.
+- A tap selects, a tap beside the product deselects. An unselected element is not dragged,
+  so turning a fully printed shirt stays possible.
+- Two fingers zoom and move the view. With an element selected and both fingers on it, they
+  resize and turn it. Mouse: wheel zooms, right button moves the view.
+- Every gesture also has a button.
+
+## Model checklist
+
+A model is accepted when all of this is true:
+
+- [ ] Licence allows commercial use, changes and publishing the file here; recorded
+- [ ] GLB, metres, facing +Z, centred, under 3 MB and 30,000 triangles
+- [ ] One UV set without overlaps. Mirrored halves sharing a space would print twice
+- [ ] Even UV scale on all parts, and named parts: `front`, `back`, `sleeve_l`, `sleeve_r`, `hood`
+- [ ] Fabric is a separate material from cords, zips and labels
+- [ ] No baked logo, colour or shadow
+- [ ] A numbered test grid looks right from 8 angles
+
+Fabric looks are tiling normal and roughness textures of at most 1024 pixels. A fabric name
+in the app must be true for that product; otherwise call it a look, not a specification.
+
+## Secrets and private data
+
+- Anything passed with `--dart-define` can be read in the finished app. No keys there.
+- Preview and release builds must be made without `STABILITY_API_KEY`.
+- This repository is public. Security findings about the server go to the owner directly.
+
+## Team preview
+
+`tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
+
+1. Build: `flutter build web --release --dart-define=PREVIEW=true --dart-define=API_BASE_URL=`
+2. Serve only `build/web` on `127.0.0.1`. Never the project folder.
+3. Start `cloudflared tunnel --url http://127.0.0.1:<port>`, read the address from its output.
+4. Show the local address, the public address and the state. Keys: `R` rebuild, `Q` stop both.
+
+`PREVIEW=true` shows a "Preview" mark, hides account pages, and adds a Feedback button that
+opens an email with the page, app version, browser and screen size filled in.
+
+One-time setup: Flutter, and `winget install --id Cloudflare.cloudflared`.
+
+| | Quick Tunnel (now) | Named Tunnel (later) |
+| --- | --- | --- |
+| Needs | Nothing else | Cloudflare account and a domain in it |
+| Address | New on every start | Always the same |
+| Limits | For testing; 200 requests at once; no uptime promise | Made for lasting use |
+| Who can open it | Anyone with the link, or only listed emails with `--allowed-mail` | Rules in Cloudflare Access |
+
+Both stop when the PC sleeps, the program closes or the network drops. Start `preview.bat`
+again and share the new address. Quick Tunnel facts: https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+
+## Checks for every change
+
+```sh
+flutter pub get
+dart format lib test
+flutter analyze
+flutter test
+flutter build web --release
+flutter build apk --release
+```
+
+- `flutter analyze` reports 45 notes on 3.50.4 today, all about the Material package move.
+  Add no new ones.
+- Unit tests: JSON in both directions, painting (compare small pictures), picking, history.
+- Browser test at 390 x 844 with touch: add, drag, turn, zoom, save, reopen, with screenshots.
+- Frame rates count only from a real device. Software graphics say nothing about speed.
+- Report what was not tested.
+
+## Git
+
+One branch and pull request per step of a phase. Tag the approved state `phase-1`, `phase-2`
+and so on, so there is always a version to go back to.
