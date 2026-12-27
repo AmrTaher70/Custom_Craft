@@ -6,11 +6,18 @@ take it to a print shop.
 
 ## Run it
 
-Needs Flutter 3.19 or newer.
+The web app needs Flutter 3.19 or newer. The Android build needs a current Flutter
+(tested with 3.50.4) and Java 17 or newer.
 
 ```sh
 flutter pub get
 flutter run -d chrome
+```
+
+For an Android phone:
+
+```sh
+flutter build apk
 ```
 
 Settings can be passed with `--dart-define=NAME=value`:
