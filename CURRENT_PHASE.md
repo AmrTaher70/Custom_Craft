@@ -1,7 +1,7 @@
 # Current phase
 
-**Phase 0: audit and technical foundation**
-Approval: **waiting for the owner**. Phase 1 has not started.
+**Phase 1: 3D studio prototype, T-shirt and hoodie**
+Approval: Phase 0 approved with `flutter_scene`. Phase 1 is in progress.
 Updated: 27 December 2026
 
 ## Completed
@@ -14,7 +14,7 @@ Updated: 27 December 2026
 
 ## Remaining
 
-- Owner's approval of the plan and the engine
+- All steps of Phase 1, starting with the two models
 
 ## Known issues
 
@@ -25,7 +25,7 @@ Updated: 27 December 2026
 - The account server was not reachable for testing
 - AI images are off until a server holds the key
 
-## Next actions, after approval
+## Next actions
 
 1. Find or build the T-shirt and hoodie models, and show them to the owner
 2. Run the T-shirt on a real Android phone and decide whether the engine stays
@@ -37,4 +37,5 @@ Steps are described in `IMPLEMENTATION_PHASES.md`, Phase 1.
 
 | Phase | Approved | Date |
 | --- | --- | --- |
-| 0 | No | |
+| 0 | Yes, with `flutter_scene` | 27 December 2026 |
+| 1 | No | |
