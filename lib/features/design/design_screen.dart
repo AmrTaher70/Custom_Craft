@@ -9,6 +9,7 @@ import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -150,10 +151,9 @@ class _SidePicker extends StatelessWidget {
                 child: AnimatedScale(
                   duration: const Duration(milliseconds: 200),
                   scale: index == side ? 0.95 : 0.65,
-                  child: Image.asset(
+                  child: TintedPicture(
                     picture,
                     color: design.productColor,
-                    colorBlendMode: BlendMode.modulate,
                   ),
                 ),
               ),

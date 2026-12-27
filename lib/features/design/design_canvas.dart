@@ -1,4 +1,5 @@
 import 'package:custom_craft/models/design_model.dart';
+import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -26,10 +27,9 @@ class DesignCanvas extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
+            TintedPicture(
               design.product.sides[side],
               color: design.productColor,
-              colorBlendMode: BlendMode.modulate,
             ),
             for (final layer in design.layers)
               // Only the active layer takes touches, so any layer can be moved
@@ -70,15 +70,13 @@ class LayerContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (layer) {
-      DesignLayer.shape => Image.asset(
+      DesignLayer.shape => TintedPicture(
           design.shape!,
           color: design.shapeColor,
-          colorBlendMode: BlendMode.modulate,
         ),
-      DesignLayer.icon => Image.asset(
+      DesignLayer.icon => TintedPicture(
           design.icon!,
           color: design.iconColor,
-          colorBlendMode: BlendMode.modulate,
         ),
       DesignLayer.photo => Image.memory(design.photo!),
       DesignLayer.aiImage => ClipRRect(

@@ -3,6 +3,7 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/tools/color_picker_button.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -82,10 +83,9 @@ class _PictureTool extends StatelessWidget {
               ),
               child: selected == null
                   ? null
-                  : Image.asset(
+                  : TintedPicture(
                       selected,
                       color: color,
-                      colorBlendMode: BlendMode.modulate,
                     ),
             ),
             const SizedBox(height: 16),
