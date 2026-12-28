@@ -2,6 +2,7 @@ import 'package:crypto/crypto.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/library/library.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
+import 'package:custom_craft/studio/model/history.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -11,6 +12,9 @@ class StudioModel extends ChangeNotifier {
 
   /// Only read this after [start] or [open].
   DesignDocument get design => _design!;
+
+  /// The id of the design, or null when none is open.
+  String? get openId => _design?.id;
 
   String? _selectedId;
   bool _isAlone = false;
@@ -38,6 +42,9 @@ class StudioModel extends ChangeNotifier {
   final Map<String, Uint8List> _images = {};
   bool _isSaved = false;
   int _lastId = 0;
+
+  /// Everything that was changed since the design was opened.
+  final history = History();
 
   /// The photos of the design, by [ImageContent.file].
   Map<String, Uint8List> get images => {
@@ -72,6 +79,7 @@ class StudioModel extends ChangeNotifier {
       style: style.id,
       size: options?.size,
     );
+    history.restart(design);
     notifyListeners();
   }
 
@@ -83,6 +91,7 @@ class StudioModel extends ChangeNotifier {
       ..addAll(images);
     _selectedId = null;
     _isSaved = true;
+    history.restart(design);
     notifyListeners();
   }
 
@@ -94,8 +103,20 @@ class StudioModel extends ChangeNotifier {
     _isSaved = false;
   }
 
-  void markSaved() {
+  /// [design] was stored. It may have changed again in the meantime.
+  void markSaved([DesignDocument? design]) {
+    if (design != null && !identical(design, _design)) return;
     _isSaved = true;
+    notifyListeners();
+  }
+
+  /// Shows the design as it was at [step] of the [history]. Later steps stay
+  /// there until something else is changed.
+  void goTo(int step) {
+    if (step == history.current || step < 0 || step >= history.length) return;
+    final design = history.goTo(step);
+    _design = design.copyWith(updatedAt: DateTime.now());
+    _isSaved = false;
     notifyListeners();
   }
 
@@ -231,19 +252,30 @@ class StudioModel extends ChangeNotifier {
 
   /// Changes the product's shape. [anchors] are the places of all elements on
   /// the new shape.
-  void setStyle(ProductStyle style, List<Anchor> anchors) => _change(
-        design.copyWith(
-          style: style.id,
-          modelVersion: style.modelVersion,
-          elements: [
-            for (final (i, element) in design.elements.indexed)
-              element.copyWith(anchor: anchors[i]),
-          ],
-        ),
+  void setStyle(ProductStyle style, List<Anchor> anchors) =>
+      _change(_inStyle(style, anchors));
+
+  /// Fits the design to a model that was improved since it was made. That is
+  /// not something the user did, so it can't be undone and needs no saving.
+  void refit(ProductStyle style, List<Anchor> anchors) {
+    _design = _inStyle(style, anchors);
+    history.restart(design);
+    notifyListeners();
+  }
+
+  DesignDocument _inStyle(ProductStyle style, List<Anchor> anchors) =>
+      design.copyWith(
+        style: style.id,
+        modelVersion: style.modelVersion,
+        elements: [
+          for (final (i, element) in design.elements.indexed)
+            element.copyWith(anchor: anchors[i]),
+        ],
       );
 
   void _change(DesignDocument design) {
     _design = design.copyWith(updatedAt: DateTime.now());
+    history.add(this.design);
     _isSaved = false;
     notifyListeners();
   }

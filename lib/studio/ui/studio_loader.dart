@@ -64,16 +64,16 @@ class StudioLoader extends StatelessWidget {
 class StudioBackdrop extends StatelessWidget {
   const StudioBackdrop({super.key});
 
+  static const gradient = RadialGradient(
+    center: Alignment(0, -0.2),
+    radius: 1.1,
+    colors: [Color(0xffF6F8F8), Color(0xffD5DFE1)],
+  );
+
   @override
   Widget build(BuildContext context) {
     return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -0.2),
-          radius: 1.1,
-          colors: [Color(0xffF6F8F8), Color(0xffD5DFE1)],
-        ),
-      ),
+      decoration: BoxDecoration(gradient: gradient),
     );
   }
 }

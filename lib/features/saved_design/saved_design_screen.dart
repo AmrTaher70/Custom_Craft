@@ -51,12 +51,16 @@ class SavedDesignScreen extends StatelessWidget {
     super.key,
     required this.image,
     this.onEdit,
+    this.onExport,
   });
 
   final Uint8List image;
 
   /// Goes back to the editor. Null for pictures that can no longer be edited.
   final VoidCallback? onEdit;
+
+  /// Makes pictures of all sides. Null for designs without a 3D model.
+  final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +89,15 @@ class SavedDesignScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (onExport != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: OutlinedButton.icon(
+                onPressed: onExport,
+                icon: const Icon(Icons.download_rounded),
+                label: const Text('Export pictures'),
+              ),
+            ),
           const _FindAndPrintPanel(),
         ],
       ),

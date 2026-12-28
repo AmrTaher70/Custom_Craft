@@ -1,17 +1,28 @@
+import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/home/design_menu.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/models/product.dart';
-import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/widgets/app_card.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 
-String nameOfDesign(SavedDesign design) => design.project == null
-    ? 'Design'
-    : Product.inStudio(design.project!.productId).name;
+/// What [design] looks like, or its product when there is no picture yet.
+class DesignPicture extends StatelessWidget {
+  const DesignPicture({super.key, required this.design});
+
+  final SavedDesign design;
+
+  @override
+  Widget build(BuildContext context) => switch (design.image) {
+        final image? => Image.memory(image, excludeFromSemantics: true),
+        null => Image.asset(
+            design.product?.picture ?? AssetsData.logo,
+            excludeFromSemantics: true,
+          ),
+      };
+}
 
 /// A saved design. Opens its picture, from where it can be edited.
 class DesignCard extends StatelessWidget {
@@ -19,43 +30,32 @@ class DesignCard extends StatelessWidget {
 
   final SavedDesign design;
 
-  Future<void> _delete(BuildContext context) async {
-    final designs = context.read<SavedDesignsModel>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this design?'),
-        content: const Text('It can’t be brought back.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Keep'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.red),
-            child: const Text('Delete'),
-          ),
-        ],
+  void _open(BuildContext context) {
+    final image = design.image;
+    if (image == null) {
+      continueDesign(context, design);
+      return;
+    }
+    openPage(
+      context,
+      Builder(
+        builder: (context) => SavedDesignScreen(
+          image: image,
+          onEdit: design.project == null
+              ? null
+              : () => continueDesign(context, design),
+          onExport: design.project == null
+              ? null
+              : () => continueDesign(context, design, toExport: true),
+        ),
       ),
     );
-    if (confirmed ?? false) await designs.remove(design);
   }
 
   @override
   Widget build(BuildContext context) {
     return AppCard(
-      onTap: () => openPage(
-        context,
-        Builder(
-          builder: (context) => SavedDesignScreen(
-            image: design.image,
-            onEdit: design.project == null
-                ? null
-                : () => continueDesign(context, design),
-          ),
-        ),
-      ),
+      onTap: () => _open(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -64,7 +64,7 @@ class DesignCard extends StatelessWidget {
               color: AppColors.stage,
               child: Padding(
                 padding: const EdgeInsets.all(Gaps.s),
-                child: Image.memory(design.image, semanticLabel: 'Design'),
+                child: DesignPicture(design: design),
               ),
             ),
           ),
@@ -77,7 +77,7 @@ class DesignCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        nameOfDesign(design),
+                        design.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.label,
@@ -91,13 +91,7 @@ class DesignCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Delete',
-                  iconSize: 20,
-                  color: AppColors.mutedText,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: () => _delete(context),
-                ),
+                DesignMenu(design: design),
               ],
             ),
           ),

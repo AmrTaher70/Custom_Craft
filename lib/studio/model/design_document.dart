@@ -426,6 +426,8 @@ class DesignDocument {
       };
 
   DesignDocument copyWith({
+    String? id,
+    DateTime? createdAt,
     DateTime? updatedAt,
     Color? color,
     String? fabric,
@@ -435,9 +437,9 @@ class DesignDocument {
     List<DesignElement>? elements,
   }) =>
       DesignDocument(
-        id: id,
+        id: id ?? this.id,
         name: name,
-        createdAt: createdAt,
+        createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         productId: productId,
         modelVersion: modelVersion ?? this.modelVersion,

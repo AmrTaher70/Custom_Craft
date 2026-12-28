@@ -121,7 +121,9 @@ void main() {
       SavedDesign(id: '1', image: testPicture),
     ];
     await app.open(tester, const HomeScreen(), userName: 'Sara');
-    await tester.tap(find.byTooltip('Delete'));
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();

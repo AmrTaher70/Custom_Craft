@@ -233,8 +233,8 @@ class _Continue extends StatelessWidget {
     }
     if (last == null) return const SizedBox.shrink();
     return _card(
-      picture: Image.memory(last.image, excludeFromSemantics: true),
-      title: nameOfDesign(last),
+      picture: DesignPicture(design: last),
+      title: last.name,
       note: 'Edited ${timeAgo(last.editedAt)}',
       onTap: () => continueDesign(context, last),
     );

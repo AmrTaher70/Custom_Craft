@@ -7,6 +7,7 @@ import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/picture_saver.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
@@ -43,6 +44,23 @@ class MemoryDesignStorage implements DesignStorage {
       ..add(design);
     this.photos.addAll(photos);
   }
+
+  @override
+  Future<void> label(String owner, SavedDesign design) async {
+    if (isFull) throw StateError('full');
+    final list = designs[owner]!;
+    list[list.indexWhere((other) => other.id == design.id)] = design;
+  }
+
+  final Map<String, List<String>> folders = {};
+
+  @override
+  Future<List<String>> loadFolders(String owner) async =>
+      folders[owner] ?? const [];
+
+  @override
+  Future<void> saveFolders(String owner, List<String> folders) async =>
+      this.folders[owner] = folders;
 
   final Map<String, Uint8List> photos = {};
 
@@ -99,6 +117,18 @@ class FakeRenderer implements ProductRenderer {
   void dispose() {}
 }
 
+/// Keeps the pictures that would go to the gallery or the downloads.
+class FakeSaver extends PictureSaver {
+  final Map<String, Uint8List> pictures = {};
+  bool isAllowed = true;
+
+  @override
+  Future<void> save(Uint8List png, String name) async {
+    if (!isAllowed) throw const PictureNotAllowed();
+    pictures[name] = png;
+  }
+}
+
 /// Answers the app's requests and remembers them.
 class FakeServer {
   int status = 200;
@@ -120,6 +150,7 @@ class FakeServer {
 class TestApp {
   final server = FakeServer();
   final storage = MemoryDesignStorage();
+  final saver = FakeSaver();
   final session = Session();
 
   /// Of the studio that was opened last.
@@ -150,6 +181,7 @@ class TestApp {
         storage: storage,
         accountService: account,
         imageGenerator: imageGenerator,
+        pictureSaver: saver,
         createRenderer: () =>
             renderer = FakeRenderer()..isBroken = isRendererBroken,
         home: page,

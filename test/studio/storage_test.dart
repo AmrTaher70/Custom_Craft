@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:custom_craft/services/design_storage.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
+import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -79,5 +83,69 @@ void main() {
       () => storage.loadPhotos('a', designWith('1', ['y'])),
       throwsStateError,
     );
+  });
+
+  test('keeps names and folders, also of designs without a picture', () async {
+    final storage = HiveDesignStorage(folder: folder.path);
+    final project = designWith('1', []).project;
+    final design = SavedDesign(id: '1', project: project);
+    await storage.save('ü', design);
+    expect((await storage.load('ü')).single.image, isNull);
+    await storage.label(
+      'ü',
+      design.copyWith(givenName: 'Beach', folder: () => 'Summer'),
+    );
+    final loaded = (await storage.load('ü')).single;
+    expect((loaded.name, loaded.folder), ('Beach', 'Summer'));
+
+    await storage.saveFolders('ü', ['Summer', 'Empty']);
+    expect(await storage.loadFolders('ü'), ['Summer', 'Empty']);
+    expect(await storage.loadFolders('b'), isEmpty);
+
+    // A picture that was taken before stays when only the project is stored.
+    await storage.save('ü', designWith('1', []));
+    await storage.save('ü', design);
+    expect((await storage.load('ü')).single.image, testPicture);
+  });
+
+  test('20 elements survive saving, a restart, changes and undo', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final model = StudioModel()
+      ..start((await Catalog.load()).product('tshirt'));
+    for (var i = 0; i < 20; i++) {
+      model.add(
+        i.isEven
+            ? TextContent(text: 'Text $i', font: 'Lato', color: Colors.red)
+            : model.addImage(Uint8List.fromList([...testPicture, i])),
+        Anchor(
+          part: i < 10 ? 'front' : 'back',
+          position: Vector3(i / 100, 0.1, 0.12),
+          normal: Vector3(0, 0, 1),
+          turn: i / 10,
+        ),
+        0.05 + i / 100,
+      );
+    }
+    final before = jsonEncode(model.design.toJson());
+    await HiveDesignStorage(folder: folder.path).save(
+      'a',
+      SavedDesign(id: model.design.id, project: model.design),
+      photos: model.images,
+    );
+    await Hive.close();
+
+    final storage = HiveDesignStorage(folder: folder.path);
+    final loaded = (await storage.load('a')).single;
+    expect(jsonEncode(loaded.project!.toJson()), before);
+    final photos = await storage.loadPhotos('a', loaded);
+    expect(photos, hasLength(10));
+
+    final opened = StudioModel()..open(loaded.project!, photos);
+    opened
+      ..update(opened.design.elements[7].copyWith(width: 0.4))
+      ..removeAll([opened.design.elements[3]])
+      ..goTo(0);
+    expect(
+        jsonEncode(opened.design.elements), jsonEncode(model.design.elements));
   });
 }

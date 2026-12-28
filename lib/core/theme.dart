@@ -132,6 +132,10 @@ ThemeData buildAppTheme() {
       ),
     ),
     dialogTheme: const DialogThemeData(backgroundColor: AppColors.card),
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
     bottomSheetTheme:
         const BottomSheetThemeData(backgroundColor: AppColors.page),
     snackBarTheme: const SnackBarThemeData(

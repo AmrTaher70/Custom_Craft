@@ -4,6 +4,7 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/product/product_page.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
+import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
@@ -508,16 +509,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  studioTest('work that is not saved is not lost without asking',
+  studioTest('work that could not be stored is not lost without asking',
       (tester) async {
+    app.storage.isFull = true;
     await app.open(tester, const HomeScreen());
     await tester.tap(find.byTooltip('New design'));
     await tester.pumpAndSettle();
     await startDesigning(tester, 'T-Shirt');
     final element = await addShape(tester);
     await tester.tap(find.byTooltip('Close'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await waitFor(tester, () => !isShown(find.byType(StudioScreen)));
+    expect(find.textContaining('could not be stored'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Not saved yet'), findsOneWidget);
@@ -574,5 +578,142 @@ void main() {
       0.5,
     );
     expect(camera.yaw, closeTo(3.14, 0.01));
+  });
+
+  /// Until changes are stored by themselves.
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pump();
+  }
+
+  List<SavedDesign> stored() => app.storage.designs['guest'] ?? const [];
+
+  studioTest('changes are stored without the Save button', (tester) async {
+    await openStudio(tester);
+    await rest(tester);
+    expect(stored(), isEmpty, reason: 'nothing was made yet');
+    expect(find.text('Saved'), findsNothing);
+
+    final element = await addShape(tester);
+    modelOf(tester).update(element.copyWith(opacity: 0.5));
+    await tester.pump();
+    expect(find.text('Saving…'), findsOneWidget);
+    await rest(tester);
+    expect(stored().single.project!.elements, hasLength(1));
+    expect(stored().single.image, isNull);
+    expect(find.text('Saved'), findsOneWidget);
+
+    // A picture follows after a break.
+    await tester.pump(const Duration(seconds: 6));
+    await waitFor(tester, () => stored().single.image != null);
+  });
+
+  studioTest('leaving stores the last change with a picture', (tester) async {
+    await openStudio(tester);
+    final element = await addShape(tester);
+    modelOf(tester).update(element.copyWith(width: 0.25));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close'));
+    await waitFor(tester, () => !isShown(find.byType(StudioScreen)));
+    expect(stored().single.image, isNotNull);
+    expect(stored().single.project!.elements.single.width, 0.25);
+  });
+
+  studioTest('undo, redo and the history bring designs back', (tester) async {
+    await openStudio(tester);
+    final model = modelOf(tester);
+    IconButton button(String tooltip) => tester.widget(
+          find.ancestor(
+            of: find.byTooltip(tooltip),
+            matching: find.byType(IconButton),
+          ),
+        );
+    expect(button('Undo').onPressed, isNull);
+
+    await addShape(tester);
+    // One drag is one step.
+    await tester.timedDragFrom(
+      placeOf(tester, model.selected!),
+      const Offset(30, 50),
+      const Duration(milliseconds: 900),
+    );
+    await tester.pump();
+    final moved = model.selected!.anchor.position;
+    expect(
+      [for (final step in model.history.steps) step.label],
+      ['Start', 'Add Circle', 'Move Circle'],
+    );
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(model.selected!.anchor.position, isNot(moved));
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(model.design.elements, isEmpty);
+    expect(button('Undo').onPressed, isNull);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyY);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(model.design.elements, hasLength(1));
+
+    await openPart(tester, find.byTooltip('History'));
+    await tester.tap(find.text('Move Circle'));
+    await tester.pump();
+    expect(model.design.elements.single.anchor.position, moved);
+    expect(button('Redo').onPressed, isNull);
+  });
+
+  studioTest('undo brings back the cut of the product', (tester) async {
+    await openStudio(tester);
+    final model = modelOf(tester);
+    final element = await addShape(tester);
+    final before = model.design.style;
+    final cut = app.renderer.garment;
+    await openPart(tester, find.text('Product'));
+    await openPart(tester, find.text('Oversized'));
+    await waitFor(tester, () => app.renderer.garment != cut);
+    expect(model.design.style, isNot(before));
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.tap(find.byTooltip('Undo'));
+    await waitFor(tester, () => app.renderer.garment == cut);
+    expect(model.design.style, before);
+    expect(
+      model.design.elements.single.anchor.position,
+      element.anchor.position,
+    );
+  });
+
+  studioTest('pictures of the chosen sides are exported', (tester) async {
+    await openStudio(tester);
+    await addShape(tester);
+    Future<void> export(String button) async {
+      await openPart(tester, find.byTooltip('Export pictures'));
+      await openPart(tester, find.text('Normal'));
+      await tester.tap(find.text(button));
+      await tester.pump();
+      await waitFor(tester, () => !isShown(find.text('Export pictures')));
+    }
+
+    await export('Save 2 pictures');
+    expect(app.saver.pictures.keys, ['t-shirt-front', 't-shirt-back']);
+
+    await openPart(tester, find.byTooltip('Export pictures'));
+    await openPart(tester, find.text('My view'));
+    await openPart(tester, find.text('Studio'));
+    await openPart(tester, find.text('All sides in one picture'));
+    await tester.tap(find.text('Save picture'));
+    await waitFor(tester, () => app.saver.pictures.length == 3);
+    expect(app.saver.pictures.keys.last, 't-shirt-all-sides');
+
+    app.saver.isAllowed = false;
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 1));
+    await export('Save 2 pictures');
+    expect(find.textContaining('Allow Custom Craft'), findsOneWidget);
   });
 }

@@ -3,6 +3,7 @@ import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/name_dialog.dart';
 import 'package:flutter/material.dart';
 
 IconData layerIconOf(ElementContent content) => switch (content) {
@@ -34,13 +35,13 @@ class _LayersSheetState extends State<LayersSheet> {
   Set<String>? _chosen;
 
   Future<void> _rename(DesignElement element) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => _NameDialog(name: element.name),
+    final name = await askName(
+      context,
+      title: 'Rename layer',
+      action: 'Rename',
+      name: element.name,
     );
-    if (name != null && name.trim().isNotEmpty) {
-      _model.update(element.copyWith(name: name.trim()));
-    }
+    if (name != null) _model.update(element.copyWith(name: name));
   }
 
   void _run(_Action action, DesignElement element) {
@@ -262,44 +263,4 @@ class _LayersSheetState extends State<LayersSheet> {
     }.toList();
     return _groupColors[groups.indexOf(group) % _groupColors.length];
   }
-}
-
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.name});
-
-  final String name;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final _name = TextEditingController(text: widget.name);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Rename layer'),
-        content: TextField(
-          controller: _name,
-          autofocus: true,
-          maxLength: 40,
-          onSubmitted: (name) => Navigator.pop(context, name),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, _name.text),
-            child: const Text('Rename'),
-          ),
-        ],
-      );
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:custom_craft/core/navigation.dart';
@@ -12,16 +13,18 @@ import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
 import 'package:custom_craft/studio/ui/element_bar.dart';
+import 'package:custom_craft/studio/ui/export_sheet.dart';
+import 'package:custom_craft/studio/ui/history_sheet.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:custom_craft/studio/ui/studio_loader.dart';
 import 'package:custom_craft/studio/ui/studio_tools.dart';
 import 'package:custom_craft/studio/ui/studio_viewport.dart';
+import 'package:custom_craft/studio/ui/tool_sheet.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:provider/provider.dart';
 
 /// Opens the editor that draws on pictures of the product.
@@ -32,8 +35,14 @@ Future<void> openFlatEditor(BuildContext context, Product product) {
 
 /// The studio, where the design that is open in [StudioModel] is turned and
 /// decorated.
+///
+/// Everything is stored while the user works, so that closing the app loses
+/// nothing.
 class StudioScreen extends StatefulWidget implements WidePage {
-  const StudioScreen({super.key});
+  const StudioScreen({super.key, this.startsWithExport = false});
+
+  /// Opens the export as soon as the design is there.
+  final bool startsWithExport;
 
   @override
   State<StudioScreen> createState() => _StudioScreenState();
@@ -47,6 +56,23 @@ class _StudioScreenState extends State<StudioScreen>
   StudioCamera _to = const StudioCamera();
   bool _isSaving = false;
 
+  /// What is done is stored after a moment without changes.
+  static const _pause = Duration(milliseconds: 1200);
+
+  /// A new picture takes more work, so it waits for a longer break.
+  static const _longPause = Duration(seconds: 6);
+
+  late final StudioModel _model;
+  late final SavedDesignsModel _saved;
+  late final AppLifecycleListener _lifecycle;
+  late NavigatorState _navigator;
+  Timer? _timer;
+  Timer? _pictureTimer;
+
+  /// Whether the picture in My Designs is older than the design.
+  bool _needsPicture = false;
+  bool _isWarned = false;
+
   @override
   void initState() {
     super.initState();
@@ -54,23 +80,136 @@ class _StudioScreenState extends State<StudioScreen>
       vsync: this,
       duration: const Duration(milliseconds: 450),
     )..addListener(_fly);
-    final model = context.read<StudioModel>();
+    _model = context.read<StudioModel>();
+    _saved = context.read<SavedDesignsModel>();
+    _needsPicture =
+        _model.isSaved && _saved.design(_model.design.id)?.image == null;
+    _model.addListener(_changed);
     _studio = StudioController(
-      model: model,
+      model: _model,
       renderer: context.read<ProductRenderer Function()>()(),
       loadCatalog: Catalog.load,
-    )..load();
+    );
+    _studio.load().then((_) {
+      if (mounted && _studio.isReady && widget.startsWithExport) _export();
+    });
+    _lifecycle = AppLifecycleListener(onHide: _keep);
     // The right mouse button moves the view.
     if (kIsWeb) BrowserContextMenu.disableContextMenu();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _navigator = Navigator.of(context);
+  }
+
+  @override
   void dispose() {
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
+    _model.removeListener(_changed);
+    // Listeners must not hear of this while the page is taken down.
+    if (_timer?.isActive ?? false) {
+      Future(() async {
+        if (_navigator.mounted) await _keep();
+      });
+    }
+    _timer?.cancel();
+    _pictureTimer?.cancel();
+    _lifecycle.dispose();
     _flight.dispose();
     _studio.dispose();
     super.dispose();
   }
+
+  void _changed() {
+    if (_model.isSaved) return;
+    _needsPicture = true;
+    _pictureTimer?.cancel();
+    _timer?.cancel();
+    _timer = Timer(_pause, _keep);
+  }
+
+  Future<bool>? _keeping;
+
+  /// Stores the design as it is now, unless nothing was made yet.
+  Future<bool> _keep({Uint8List? picture}) async {
+    _timer?.cancel();
+    // One after the other, so that an older state never comes last.
+    while (_keeping != null) {
+      await _keeping;
+    }
+    final design = _model.design;
+    final isKnown = _saved.design(design.id) != null;
+    if (picture == null &&
+        (_model.isSaved || !_model.hasUnsavedWork && !isKnown)) {
+      return true;
+    }
+    final keeping = _saved.add(
+      picture,
+      project: design,
+      photos: _model.images,
+    );
+    _keeping = keeping;
+    final isStored = await keeping;
+    _keeping = null;
+    if (isStored) {
+      _model.markSaved(design);
+      if (picture != null) {
+        _needsPicture = !_model.isSaved;
+      } else if (mounted) {
+        _pictureTimer?.cancel();
+        _pictureTimer = Timer(_longPause, _renewPicture);
+      }
+    } else if (mounted && !_isWarned) {
+      _isWarned = true;
+      showMessage(
+        context,
+        'This design will be gone when you close the app, because it could '
+        'not be stored on your device.',
+      );
+    }
+    return isStored;
+  }
+
+  /// Keeps the picture in My Designs up to date, for when the app is closed
+  /// from here.
+  Future<void> _renewPicture() async {
+    if (_isSaving || !_studio.isReady) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    final design = _model.design;
+    try {
+      final picture = await _studio.takePicture();
+      if (mounted && identical(design, _model.design)) {
+        await _keep(picture: picture);
+      }
+    } catch (error) {
+      debugPrint('Could not take a picture: $error');
+    }
+  }
+
+  /// Goes back, after storing the design with a new picture for My Designs.
+  Future<void> _leave() async {
+    if (_isSaving) return;
+    if (_studio.isReady && _needsPicture && _hasDesign) {
+      setState(() => _isSaving = true);
+      Uint8List? picture;
+      try {
+        picture =
+            await _studio.takePicture().timeout(const Duration(seconds: 10));
+      } catch (error) {
+        debugPrint('Could not take a picture: $error');
+      }
+      await _keep(picture: picture);
+    } else {
+      await _keep();
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  bool get _hasDesign =>
+      _model.design.elements.isNotEmpty ||
+      _saved.design(_model.design.id) != null;
 
   void _fly() => _studio.camera = StudioCamera.lerp(
         _from,
@@ -84,36 +223,32 @@ class _StudioScreenState extends State<StudioScreen>
     _flight.forward(from: 0);
   }
 
+  Future<void> _showHistory() =>
+      openLowTool(context, _studio, (_) => HistorySheet(studio: _studio));
+
+  Future<void> _export() {
+    // A message would cover the button of the sheet.
+    ScaffoldMessenger.of(context).clearSnackBars();
+    return openTool<void>(
+      context,
+      (_) => ExportSheet(
+        studio: _studio,
+        name: _saved.design(_model.design.id)?.name ?? _studio.product.name,
+      ),
+    );
+  }
+
+  /// Shows the finished design, with what can be done with it.
   Future<void> _save() async {
     if (_isSaving) return;
     setState(() => _isSaving = true);
-    final saved = context.read<SavedDesignsModel>();
-    final model = _studio.model;
     try {
       final picture = await _studio.takePicture();
-      if (kIsWeb) {
-        // Browsers download the picture as well.
-        await XFile.fromData(
-          picture,
-          name: 'design_image.png',
-          mimeType: 'image/png',
-        ).saveTo('design_image.png');
-      }
-      final isStored = await saved.add(
-        picture,
-        project: model.design,
-        photos: model.images,
-      );
-      if (isStored) model.markSaved();
+      final isStored = await _keep(picture: picture);
       if (!mounted) return;
-      showMessage(
-        context,
-        isStored
-            ? 'Design saved'
-            : 'This design will be gone when you close the app, because it '
-                'could not be stored on your device.',
-      );
-      openPage(context, _picturePage(picture));
+      if (isStored) showMessage(context, 'Design saved');
+      final wantsExport = await openPage<bool>(context, _picturePage(picture));
+      if (mounted && (wantsExport ?? false)) _export();
     } catch (error) {
       debugPrint('Could not save the design: $error');
       if (mounted) showMessage(context, 'Failed to save design');
@@ -126,20 +261,58 @@ class _StudioScreenState extends State<StudioScreen>
         builder: (context) => SavedDesignScreen(
           image: picture,
           onEdit: () => Navigator.pop(context),
+          onExport: () => Navigator.pop(context, true),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (hasPopped, _) {
+        if (!hasPopped) _leave();
+      },
+      child: CallbackShortcuts(
+        bindings: {
+          for (final isMac in [false, true]) ...{
+            SingleActivator(
+              LogicalKeyboardKey.keyZ,
+              control: !isMac,
+              meta: isMac,
+            ): _studio.undo,
+            SingleActivator(
+              LogicalKeyboardKey.keyZ,
+              control: !isMac,
+              meta: isMac,
+              shift: true,
+            ): _studio.redo,
+          },
+          const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+              _studio.redo,
+        },
+        child: Focus(autofocus: true, child: _page(context)),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     return Scaffold(
-      appBar: PageAppBar(
-        title: 'Customize',
-        leading: AppCloseButton(onPressed: () => Navigator.pop(context)),
-        action: ListenableBuilder(
-          listenable: _studio,
-          builder: (_, __) => AppBarButton(
-            label: 'Save',
-            onPressed: _isSaving || !_studio.isReady ? null : _save,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([_studio, _model]),
+          builder: (_, __) => PageAppBar(
+            title: 'Customize',
+            note: !_studio.isReady || !_hasDesign
+                ? null
+                : _model.isSaved
+                    ? 'Saved'
+                    : 'Saving…',
+            leading: AppCloseButton(onPressed: _leave),
+            action: AppBarButton(
+              label: 'Save',
+              onPressed: _isSaving || !_studio.isReady ? null : _save,
+            ),
           ),
         ),
       ),
@@ -165,6 +338,15 @@ class _StudioScreenState extends State<StudioScreen>
                         // A touch takes over from a camera move.
                         onPointerDown: (_) => _flight.stop(),
                         child: StudioViewport(studio: _studio),
+                      ),
+                    ),
+                    Positioned(
+                      left: 8,
+                      top: 8,
+                      child: _HistoryButtons(
+                        studio: _studio,
+                        onHistory: _showHistory,
+                        onExport: _export,
                       ),
                     ),
                     Positioned(
@@ -218,6 +400,56 @@ class _AboveSheet extends StatelessWidget {
           );
         },
         child: child,
+      ),
+    );
+  }
+}
+
+class _HistoryButtons extends StatelessWidget {
+  const _HistoryButtons({
+    required this.studio,
+    required this.onHistory,
+    required this.onExport,
+  });
+
+  final StudioController studio;
+  final VoidCallback onHistory;
+  final VoidCallback onExport;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white70,
+      borderRadius: BorderRadius.circular(14),
+      child: ListenableBuilder(
+        listenable: studio.model,
+        builder: (_, __) {
+          final history = studio.model.history;
+          return Column(
+            children: [
+              IconButton(
+                tooltip: 'Undo',
+                icon: const Icon(Icons.undo_rounded),
+                onPressed: history.canUndo ? studio.undo : null,
+              ),
+              IconButton(
+                tooltip: 'Redo',
+                icon: const Icon(Icons.redo_rounded),
+                onPressed: history.canRedo ? studio.redo : null,
+              ),
+              IconButton(
+                tooltip: 'History',
+                icon: const Icon(Icons.history_rounded),
+                onPressed: onHistory,
+              ),
+              IconButton(
+                tooltip: 'Export pictures',
+                icon: const Icon(Icons.file_download_outlined),
+                onPressed: onExport,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -285,14 +517,6 @@ class _ViewButtons extends StatelessWidget {
   final StudioController studio;
   final ValueChanged<StudioCamera> onMove;
 
-  /// Left and right are the wearer's, as in "left sleeve".
-  static const _views = [
-    ('Front', 0.0),
-    ('Left', math.pi / 2),
-    ('Back', math.pi),
-    ('Right', -math.pi / 2),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return FittedBox(
@@ -306,7 +530,7 @@ class _ViewButtons extends StatelessWidget {
           builder: (_, __) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (label, yaw) in _views)
+              for (final (label, yaw) in StudioCamera.sides)
                 _button(
                   label,
                   isCurrent: math.cos(studio.camera.yaw - yaw) > 0.92,

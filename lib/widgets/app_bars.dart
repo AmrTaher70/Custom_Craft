@@ -3,9 +3,18 @@ import 'package:flutter/material.dart';
 
 /// The bar at the top of a page.
 class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const PageAppBar({super.key, required this.title, this.leading, this.action});
+  const PageAppBar({
+    super.key,
+    required this.title,
+    this.note,
+    this.leading,
+    this.action,
+  });
 
   final String title;
+
+  /// A few small words under the title.
+  final String? note;
   final Widget? leading;
   final Widget? action;
 
@@ -20,7 +29,13 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: preferredSize.height,
       scrolledUnderElevation: 0,
       backgroundColor: AppColors.page,
-      title: Text(title, style: AppTextStyles.pageTitle),
+      title: Column(
+        children: [
+          Text(title, style: AppTextStyles.pageTitle),
+          if (note != null)
+            Text(note!, style: AppTextStyles.small.copyWith(fontSize: 12)),
+        ],
+      ),
       leading: leading,
       actions: [if (action != null) action!],
     );
