@@ -103,7 +103,8 @@ access to it or choose a new one.
 ## Phase 8: stable team preview (S)
 
 - Named Cloudflare Tunnel once the owner has a domain in Cloudflare.
-- Consider always-on hosting of the web build, which does not depend on the owner's PC.
+- Always-on hosting that does not depend on the owner's PC: prepared early, on GitHub Pages, at the
+  owner's request.
 
 ## Phase 9: final testing and performance (M)
 
