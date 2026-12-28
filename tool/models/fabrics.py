@@ -4,7 +4,7 @@
     python fabrics.py ../../assets/fabrics
 
 Every fabric is one square tile that repeats without a visible edge:
-  <name>_normal.png  the small bumps of the cloth, as a tangent-space normal map
+  <name>_normal.webp the small bumps of the cloth, as a tangent-space normal map
   <name>_print.png   how much ink the cloth takes, in the alpha channel
 They are drawn for looks. They are not measurements of a real cloth.
 """
@@ -38,7 +38,7 @@ def save(folder, name, height, strength, ink):
     dy, dx = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / 2, (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / 2
     n = np.dstack([-dx * strength, dy * strength, np.ones_like(height)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
-    Image.fromarray(np.uint8(np.round((n * 0.5 + 0.5) * 255))).save(folder / f'{name}_normal.png', optimize=True)
+    Image.fromarray(np.uint8(np.round((n * 0.5 + 0.5) * 255))).save(folder / f'{name}_normal.webp', quality=95)
     h = (height - height.min()) / np.ptp(height)
     alpha = np.uint8(np.round(255 * (1 - ink * (1 - h) ** 1.5)))
     white = np.full_like(alpha, 255)

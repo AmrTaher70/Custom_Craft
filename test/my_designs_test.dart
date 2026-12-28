@@ -5,16 +5,12 @@ import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'helpers.dart';
 
 void main() {
   late TestApp app;
-  setUp(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-    app = TestApp();
-  });
+  setUp(() => app = TestApp());
 
   SavedDesign design(int day, String name, String product, {String? folder}) =>
       SavedDesign(

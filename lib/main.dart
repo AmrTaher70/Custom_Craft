@@ -13,19 +13,16 @@ import 'package:custom_craft/services/picture_saver.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
-import 'package:custom_craft/studio/render/scene_renderer.dart';
+import 'package:custom_craft/studio/render/lazy_renderer.dart';
 import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:custom_craft/widgets/preview_bar.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  // The fonts of the text tool are part of the app.
-  GoogleFonts.config.allowRuntimeFetching = false;
   runApp(
     DevicePreview(
       // The phone preview is a development tool, so released apps leave it out.
@@ -47,7 +44,7 @@ class CustomCraftApp extends StatelessWidget {
     this.aiService,
     this.cloudDesigns,
     this.pictureSaver = const PictureSaver(),
-    this.createRenderer = SceneRenderer.new,
+    this.createRenderer = LazyRenderer.new,
     this.home = const SplashScreen(),
   });
 

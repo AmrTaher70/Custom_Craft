@@ -23,14 +23,64 @@
     body {
       background-color: #1E454E;
     }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      color: #fff;
+      font: 600 18px system-ui, sans-serif;
+    }
+
+    #loading div {
+      width: 160px;
+      height: 4px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: #ffffff33;
+    }
+
+    #loading div::after {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 2px;
+      background: #fff;
+      animation: slide 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes slide {
+      to {
+        transform: translateX(150%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #loading div::after {
+        animation: none;
+      }
+    }
   </style>
 
   <title>Custom Craft</title>
   <link rel="manifest" href="manifest.json">
 
+  <!-- Starts the largest download before flutter_bootstrap.js asks for it. -->
+  <link rel="preload" href="main.dart.js" as="script">
+
 </head>
 
 <body>
+  <div id="loading" role="status">Loading Custom Craft<div></div>
+  </div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 

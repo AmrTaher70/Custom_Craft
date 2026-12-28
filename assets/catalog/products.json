@@ -48,7 +48,7 @@
           "fit": "Regular",
           "model": "assets/models/tshirt.glb",
           "modelVersion": 2,
-          "picture": "assets/images/products/tshirt.png",
+          "picture": "assets/images/products/tshirt.webp",
           "chestHeight": 0.1,
           "measurements": {}
         },
@@ -59,7 +59,7 @@
           "fit": "Slim",
           "model": "assets/models/tshirt_slim.glb",
           "modelVersion": 1,
-          "picture": "assets/images/products/tshirt_slim.png",
+          "picture": "assets/images/products/tshirt_slim.webp",
           "chestHeight": 0.1,
           "measurements": {}
         },
@@ -70,7 +70,7 @@
           "fit": "Oversized",
           "model": "assets/models/tshirt_oversized.glb",
           "modelVersion": 1,
-          "picture": "assets/images/products/tshirt_oversized.png",
+          "picture": "assets/images/products/tshirt_oversized.webp",
           "chestHeight": 0.1,
           "measurements": {}
         },
@@ -81,7 +81,7 @@
           "fit": "Regular",
           "model": "assets/models/tshirt_long.glb",
           "modelVersion": 1,
-          "picture": "assets/images/products/tshirt_long.png",
+          "picture": "assets/images/products/tshirt_long.webp",
           "chestHeight": 0.1,
           "measurements": {}
         }
@@ -101,7 +101,7 @@
           "fit": "Regular",
           "model": "assets/models/hoodie.glb",
           "modelVersion": 2,
-          "picture": "assets/images/products/hoodie.png",
+          "picture": "assets/images/products/hoodie.webp",
           "chestHeight": -0.02,
           "overlays": {"pocket": "front"},
           "measurements": {}
@@ -113,7 +113,7 @@
           "fit": "Regular",
           "model": "assets/models/hoodie_zip.glb",
           "modelVersion": 1,
-          "picture": "assets/images/products/hoodie_zip.png",
+          "picture": "assets/images/products/hoodie_zip.webp",
           "chestHeight": -0.02,
           "chestSide": 0.095,
           "overlays": {"pocket_l": "front", "pocket_r": "front"},
@@ -126,7 +126,7 @@
           "fit": "Oversized",
           "model": "assets/models/hoodie_oversized.glb",
           "modelVersion": 1,
-          "picture": "assets/images/products/hoodie_oversized.png",
+          "picture": "assets/images/products/hoodie_oversized.webp",
           "chestHeight": -0.02,
           "overlays": {"pocket": "front"},
           "measurements": {}
@@ -147,7 +147,7 @@
           "fit": "Regular",
           "model": "assets/models/sweatshirt.glb",
           "modelVersion": 1,
-          "picture": "assets/images/products/sweatshirt.png",
+          "picture": "assets/images/products/sweatshirt.webp",
           "chestHeight": 0.12,
           "measurements": {}
         }

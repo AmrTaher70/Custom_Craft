@@ -40,7 +40,7 @@ beforeEach(() => {
       run: async (model, input) => {
         calls.push([model, input]);
         if (model.includes('guard')) return guard();
-        if (model.includes('m2m100')) return { translated_text: 'a red cat' };
+        if (model.includes('mistral')) return { response: ' a red cat\n' };
         return { image: btoa('picture') };
       },
     },
@@ -89,7 +89,7 @@ test('translates Arabic before it is checked and drawn', async () => {
   await draw('قطة حمراء');
   assert.deepEqual(
     calls.map(([model]) => model.split('/').at(-1)),
-    ['m2m100-1.2b', 'llama-guard-3-8b', 'flux-1-schnell'],
+    ['mistral-small-3.1-24b-instruct', 'llama-guard-3-8b', 'flux-1-schnell'],
   );
   assert.match(calls[1][1].messages[0].content, /a red cat/);
   assert.equal(calls[2][1].prompt, 'a red cat');

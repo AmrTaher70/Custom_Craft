@@ -20,17 +20,17 @@ Anything else is refused with `{"code": "..."}`; the app has the words for each 
   scrambled form of their internet address that changes every day.
 - **Not protected:** without accounts, anybody who knows the address can use it up to the limits.
 
-## Put it online
+## Where it is
 
-1. Make a free account at https://dash.cloudflare.com/sign-up. Stay on the free plan.
-2. In **Workers & Pages**, choose **Create application**, then **GitHub**, then this repository.
-3. In the build settings set the root directory to `ai_server`, keep the name `custom-craft-ai`, and choose
-   **Save and Deploy**.
-4. Put the address it shows (`https://custom-craft-ai.….workers.dev`) into `AI_URL` in
-   `.github/workflows/preview.yml`. It is no secret.
+https://custom-craft-ai.custom-craft.workers.dev, in the owner's Cloudflare account since 28 December
+2026. The address is in `AI_URL` in `.github/workflows/preview.yml`. It is no secret.
 
-After that, every merge to `master` updates it. A web app at another address has to be added to
-`WEB_APPS` in `wrangler.jsonc`, with spaces between addresses.
+A merge does not update it. Run `npx wrangler login` and `npx wrangler deploy` in this folder, or let
+Cloudflare do it after every merge: in **Workers & Pages**, open `custom-craft-ai`, then **Settings**,
+**Builds**, connect this repository and set the root directory to `ai_server`.
+
+A web app at another address has to be added to `WEB_APPS` in `wrangler.jsonc`, with spaces between
+addresses. Stay on the free plan to be sure that nothing costs money.
 
 ## Work on it
 
@@ -43,6 +43,6 @@ npm run stand-in   # The same server with an invented AI, on http://127.0.0.1:81
 Then build the app with `--dart-define=AI_URL=http://127.0.0.1:8150` and serve it on port 8139,
 because the stand-in only answers that page.
 
-Models: `flux-1-schnell` for pictures, `m2m100` for Arabic, `llama-guard-3-8b` for safety, and
+Models: `flux-1-schnell` for pictures, `mistral-small-3.1` for Arabic, `llama-guard-3-8b` for safety, and
 BiRefNet inside Cloudflare Images for photos. Prices: https://developers.cloudflare.com/workers-ai/platform/pricing/
 and https://developers.cloudflare.com/images/pricing/.

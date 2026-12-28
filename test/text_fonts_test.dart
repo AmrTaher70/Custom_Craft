@@ -4,7 +4,6 @@ import 'package:custom_craft/core/text_fonts.dart';
 import 'package:custom_craft/features/design/tools/text_tool.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'helpers.dart';
 
@@ -66,7 +65,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Done'));
       // The letters on the cards are still being loaded.
-      await tester.runAsync(GoogleFonts.pendingFonts);
+      await tester.runAsync(() => TextFonts.load('Tajawal', 'مرحبا'));
       await tester.pumpAndSettle();
       expect(chosen, 'Tajawal');
     });

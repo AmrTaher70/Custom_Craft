@@ -16,9 +16,10 @@
 | `qr` | Finds the squares of a QR code; we draw them | Phase 3 |
 | `gal` | Puts pictures in the gallery on Android and iOS. Browsers download instead | Phase 4 |
 
-`google_fonts` finds the bundled fonts in `assets/fonts/text/`; downloading is switched off. A new font
-goes there, in `LICENSES.md` and in `lib/core/text_fonts.dart`. `device_preview`, `flutter_lints` and
-`google_fonts` have newer major versions; update them in one separate change. Before adding
+The fonts for designs are in `assets/fonts/text/`. A new font goes there, in `LICENSES.md` and in
+`lib/core/text_fonts.dart`. Do not bring back `google_fonts`: its list of 1,500 fonts made the web
+app's code a third larger. `device_preview` and `flutter_lints` have newer major versions; update
+them in one separate change. Before adding
 anything: is it maintained, does it run on Web and Android, can 50 lines of ours do it?
 
 ## Code layout
