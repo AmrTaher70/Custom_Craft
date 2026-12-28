@@ -1,34 +1,30 @@
 # Current phase
 
-**Phase 6: AI images**
-Approval: Phase 6 started on 28 December 2026. The app and its small server are built, and the
-server is online in the owner's Cloudflare account.
+**Phase 7: product system**
+Approval: the owner approved Phase 6 and asked for Phase 7 on 28 December 2026. Phase 8 waits for
+approval.
 Updated: 28 December 2026
 
 ## Completed
 
-- `ai_server/`, a small Cloudflare Worker that draws pictures and cuts out photos. It holds no key,
-  limits each person and everybody together for each day, and refuses harmful descriptions
-- AI pictures from a description in English or Arabic, if wanted without background
-- "Cut out with AI" for people and busy backgrounds. The photo is only sent when the user taps it.
-  Plain backgrounds are still removed on the device
-- The call to Stability AI from inside the app is gone, because it needed a key in the app
-- `ProductFinder`, the agreement for a later search by photo. Nothing uses it yet
-- Outside the plan, at the owner's request: chosen colors are shown as they are, and 14 Arabic fonts
-
-- Outside the plan, at the owner's request: the web app starts and moves faster. Product pictures are
-  WebP, the 3D engine is fetched in the background, `google_fonts` is gone, a loading screen shows at
-  once, and slow devices draw fewer pixels while something moves
+- One catalog file for all nine products: categories, photos, variants, sizes, measures, sides, export
+  settings, colors and fabrics. The code no longer names a product. `CATALOG.md` explains the format
+- New products from a server without an update of the app. They stay on the device, and a catalog with
+  a mistake is ignored. It is off until the app is built with `CATALOG_URL`
+- Products can be hidden. Old designs on them still open
+- The test of the phase: the bag got a 3D model with new files only. The camera was changed for it, so
+  that tall, narrow products stay in the view while they turn
+- `test/studio/catalog_test.dart` checks every product, for people who add one
 
 ## Waiting for the owner
 
-- Approval of Phase 6, after a try on the team link
+- Approval of Phase 7, after a try on the team link
 - Accounts and designs in the account (Phase 5) stay off until there is a server for them, see
   `SERVER_DESIGNS.md`
 
 ## Checked
 
-- 192 automated tests of the app and 14 of the server
+- 220 automated tests of the app and 14 of the server
 - The server in Cloudflare's own local runtime with an invented AI, and the web app in Chromium at
   390 x 844 against it: draw from an Arabic description, remove its background, cut out a photo,
   reach the daily limit
@@ -69,15 +65,15 @@ Updated: 28 December 2026
 - Without the AI server, background removal works for plain backgrounds only
 - **The size guide has no numbers.** They must be measured on real products
 - The fabrics are looks. The print shop decides what it can offer
-- Caps, tote bags and mugs are not there yet. Women's, baby, bag and cover products stay 2D
+- Caps and mugs are not there yet. Women's, baby and cover products stay 2D
 - In the emulator (no graphics card) a changed print can take 25 seconds. The newest
   Android emulator crashes with the 3D engine; use 36.1.9
 
 ## Next actions
 
-1. The team tries the AI tools on the team link
+1. The team tries the bag on the team link
 2. The owner decides about the server for accounts
-3. Start Phase 7 only after approval
+3. Start Phase 8 only after approval
 
 Steps are described in `IMPLEMENTATION_PHASES.md`.
 
@@ -93,4 +89,4 @@ The commit is the state to go back to.
 | 3 | Yes | 28 December 2026 | `80395ec` |
 | 4 | Yes, with the user experience pass | 28 December 2026 | `00cb06e` |
 | 5 | Yes, the app side; syncing waits for a server | 28 December 2026 | `3b81ed2` |
-| 6 | Yes, with the word to go on with Phase 7 | 28 December 2026 | PR 11 |
+| 6 | Yes, with the word to go on with Phase 7 | 28 December 2026 | `7796bf2` |

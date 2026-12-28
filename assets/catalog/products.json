@@ -242,7 +242,24 @@
         "back": "assets/images/bag.png",
         "frontGrey": 128,
         "backGrey": 128
-      }
+      },
+      "fabrics": ["cotton", "polyester"],
+      "colors": ["#E9E0CF", "#1F201F", "#F4F2EC", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#E3C65B",
+      "sides": ["front", "back"],
+      "styles": [
+        {
+          "id": "tote",
+          "name": "Tote",
+          "note": "Flat bag, two handles",
+          "model": "assets/models/tote.glb",
+          "modelVersion": 1,
+          "extent": [0.358, 0.704, 0.084],
+          "picture": "assets/images/products/tote.webp",
+          "chestHeight": -0.15,
+          "overlays": {"strap_f": "front", "strap_b": "back"}
+        }
+      ]
     },
     {
       "id": "cover",
