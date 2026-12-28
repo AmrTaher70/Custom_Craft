@@ -24,7 +24,7 @@ Updated: 28 December 2026
 
 ## Checked
 
-- 220 automated tests of the app and 14 of the server
+- 212 automated tests of the app and 14 of the server
 - The server in Cloudflare's own local runtime with an invented AI, and the web app in Chromium at
   390 x 844 against it: draw from an Arabic description, remove its background, cut out a photo,
   reach the daily limit
@@ -39,6 +39,7 @@ Updated: 28 December 2026
 - Later visits without a connection, and changing from a stored version to a newer one
 - Safari's engine (WebKitGTK on Linux): start, Home, product page, styles, stored app. It could not
   draw the 3D view there, which needs a feature that this Linux build lacks
+- The bag in Chromium at 390 x 844: from Home to the 3D view, text on it, both sides, export
 - Colors of the T-shirt, hoodies and sweatshirt measured against the picked color
 
 ## Not checked yet

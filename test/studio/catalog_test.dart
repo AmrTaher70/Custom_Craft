@@ -187,7 +187,13 @@ void _checkCatalog(Catalog Function() read) {
         final bytes = await rootBundle.load(style.model);
         expect(bytes.lengthInBytes, lessThan(3 * 1024 * 1024));
         final garment = await read().garment(style);
+        // In metres, and in the middle.
+        expect((garment.max - garment.min).length, inInclusiveRange(0.05, 2));
+        expect((garment.max + garment.min).y.abs(), lessThan(0.05));
         expect(garment.printableParts, isNotEmpty);
+        for (final part in garment.printableParts) {
+          expect(part.texCoords!.every((v) => v > 0 && v < 1), isTrue);
+        }
         expect(
           garment.parts.fold(0, (n, part) => n + part.indices.length ~/ 3),
           lessThanOrEqualTo(30000),
