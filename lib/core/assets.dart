@@ -15,10 +15,10 @@ abstract final class AssetsData {
   static const imageProfile = 'assets/images/ProfilePicture.png';
 
   /// Light grey products, small enough to animate smoothly when tinted.
-  static const introHoodie = 'assets/images/intro/hoodie.png';
-  static const introTshirt = 'assets/images/intro/tshirt.png';
-  static const introLongSleeve = 'assets/images/intro/long_sleeve.png';
-  static const introBodysuit = 'assets/images/intro/bodysuit.png';
+  static const introHoodie = 'assets/images/intro/hoodie.webp';
+  static const introTshirt = 'assets/images/intro/tshirt.webp';
+  static const introLongSleeve = 'assets/images/intro/long_sleeve.webp';
+  static const introBodysuit = 'assets/images/intro/bodysuit.webp';
   static const introBag = 'assets/images/intro/bag.png';
   static const introCover = 'assets/images/intro/cover.png';
   static const introProducts = [

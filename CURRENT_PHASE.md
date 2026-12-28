@@ -16,6 +16,10 @@ Updated: 28 December 2026
 - `ProductFinder`, the agreement for a later search by photo. Nothing uses it yet
 - Outside the plan, at the owner's request: chosen colors are shown as they are, and 14 Arabic fonts
 
+- Outside the plan, at the owner's request: the web app starts and moves faster. Product pictures are
+  WebP, the 3D engine is fetched in the background, `google_fonts` is gone, a loading screen shows at
+  once, and slow devices draw fewer pixels while something moves
+
 ## Waiting for the owner
 
 - Approval of Phase 6, after a try on the team link
@@ -24,7 +28,7 @@ Updated: 28 December 2026
 
 ## Checked
 
-- 188 automated tests of the app and 11 of the AI server
+- 191 automated tests of the app and 11 of the AI server
 - The server in Cloudflare's own local runtime with an invented AI, and the web app in Chromium at
   390 x 844 against it: draw from an Arabic description, remove its background, cut out a photo,
   reach the daily limit
@@ -37,6 +41,7 @@ Updated: 28 December 2026
 - The AI with many people at once, and photos from real phones
 - Any real server for accounts
 - Hundreds of designs in one account, and slow connections
+- The speed with a real graphics card or phone. It was measured in Chromium without one
 - From before: speed on a real phone, Safari on iPhone, Firefox, a trackpad, very large exports on
   a real phone, scanning a QR code from real cloth, the Cloudflare link on the owner's PC
 

@@ -33,7 +33,7 @@ class Fabric {
   final double roughness;
   final double bump;
 
-  String get normalMap => '${texture}_normal.png';
+  String get normalMap => '${texture}_normal.webp';
 
   /// Its transparency says how much ink the cloth takes.
   String get printMap => '${texture}_print.png';
@@ -141,6 +141,11 @@ class StudioProduct {
 /// The products of assets/catalog/products.json and their models.
 class Catalog {
   Catalog._(this.products, this.rib, this._bundle);
+
+  static Catalog? _shared;
+
+  /// The catalog of the app, read once. The models that were opened stay in it.
+  static Future<Catalog> shared() async => _shared ??= await load();
 
   static Future<Catalog> load([AssetBundle? bundle]) async {
     final assets = bundle ?? rootBundle;

@@ -1,5 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/painting.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 /// The fonts for text on products. Their files are in `assets/fonts/text/`.
 abstract final class TextFonts {
@@ -66,17 +68,39 @@ abstract final class TextFonts {
     double? fontSize,
     Color? color,
   }) {
-    final style = GoogleFonts.getFont(font, fontSize: fontSize, color: color);
-    if (font == arabic.first || !hasArabic(text)) return style;
-    return style.copyWith(
-      fontFamilyFallback: [GoogleFonts.getFont(arabic.first).fontFamily!],
+    // Flutter draws the text again when its font arrives.
+    load(font, text).ignore();
+    return TextStyle(
+      fontFamily: _familyOf(font),
+      fontFamilyFallback: [
+        if (font != arabic.first && hasArabic(text)) _familyOf(arabic.first),
+      ],
+      fontSize: fontSize,
+      color: color,
     );
   }
 
   /// Completes when all fonts of [text] can be drawn.
-  static Future<void> load(String font, String text) =>
-      GoogleFonts.pendingFonts([
-        GoogleFonts.getFont(font),
-        if (hasArabic(text)) GoogleFonts.getFont(arabic.first),
+  static Future<void> load(String font, String text) => Future.wait([
+        _load(font),
+        if (hasArabic(text)) _load(arabic.first),
       ]);
+
+  /// Not the plain name, because Flutter has a Roboto of its own.
+  static String _familyOf(String font) => '$font for products';
+
+  static final Map<String, Future<void>> _loads = {};
+
+  // Only fonts that are seen are fetched, which matters in browsers.
+  static Future<void> _load(String font) => _loads[font] ??= () async {
+        try {
+          final file = font.replaceAll(' ', '');
+          final loader = FontLoader(_familyOf(font))
+            ..addFont(rootBundle.load('assets/fonts/text/$file-Regular.ttf'));
+          await loader.load();
+        } catch (_) {
+          _loads.remove(font)?.ignore();
+          rethrow;
+        }
+      }();
 }

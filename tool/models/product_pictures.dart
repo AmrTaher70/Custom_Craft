@@ -3,7 +3,7 @@
 //   flutter build web --no-web-resources-cdn -t tool/models/product_pictures.dart
 //
 // Serve build/web and open it: the browser downloads one PNG for each style of
-// the catalog. Cut off the empty borders and put them in
+// the catalog. Cut off the empty borders, save them as WebP and put them in
 // assets/images/products/.
 import 'dart:math' as math;
 import 'dart:ui' as ui;

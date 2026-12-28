@@ -3,7 +3,7 @@
   "name": "custom-craft-ai-stand-in",
   "main": "stand_in.js",
   "compatibility_date": "2026-12-01",
-  "rules": [{ "type": "Data", "globs": ["**/*.png"] }],
+  "rules": [{ "type": "Data", "globs": ["**/*.webp"] }],
   "durable_objects": {
     "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }]
   },

@@ -88,7 +88,7 @@ class _StudioScreenState extends State<StudioScreen>
     _studio = StudioController(
       model: _model,
       renderer: context.read<ProductRenderer Function()>()(),
-      loadCatalog: Catalog.load,
+      loadCatalog: Catalog.shared,
     );
     _studio.load().then((_) {
       if (mounted && _studio.isReady && widget.startsWithExport) _export();

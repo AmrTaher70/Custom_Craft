@@ -40,6 +40,12 @@ class StudioController extends ChangeNotifier {
   static const _finalPrint = 2048;
   static const _movingPrint = 1024;
 
+  /// While something moves, a print that takes longer than this falls behind
+  /// the finger, so the next ones get smaller.
+  static const _slowPaint = Duration(milliseconds: 45);
+  static const _smallestPrint = 512;
+  int _movingSize = _movingPrint;
+
   /// For large pictures. Too much for a phone to paint again and again.
   static const _picturePrint = 4096;
 
@@ -203,6 +209,7 @@ class StudioController extends ChangeNotifier {
   }
 
   Future<void> _paintOnce({required bool isFinal}) async {
+    final watch = Stopwatch()..start();
     final design = _painted = model.design;
     final (garment, painter) = (this.garment, _painter);
     final fabric = product.fabric(design.fabric);
@@ -227,6 +234,11 @@ class StudioController extends ChangeNotifier {
         _shownColor = design.color;
       }
       if (!_isDisposed) await renderer.setPrint(image, isFinal: isFinal);
+      if (!isFinal &&
+          watch.elapsed > _slowPaint &&
+          _movingSize > _smallestPrint) {
+        _movingSize -= 256;
+      }
     } finally {
       image.dispose();
     }
@@ -534,7 +546,7 @@ class StudioController extends ChangeNotifier {
     if ((_pictureSize?.longestSide ?? 0) > _movingPrint * 1.5) {
       return _picturePrint;
     }
-    return isFinal ? _finalPrint : _movingPrint;
+    return isFinal ? _finalPrint : _movingSize;
   }
 
   @override

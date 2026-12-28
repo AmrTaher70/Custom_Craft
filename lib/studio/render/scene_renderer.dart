@@ -2,9 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/studio/catalog/catalog.dart';
+import 'package:custom_craft/studio/render/moving_pace.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart' hide Matrix4;
 import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter_scene/scene.dart';
@@ -12,6 +14,9 @@ import 'package:vector_math/vector_math.dart'
     show Matrix3, Matrix4, Vector2, Vector3;
 
 final _studioFeatures = SceneFeatures.define(const {SceneFeature.shadows});
+
+/// Fetches the engine's own files, which every scene shares.
+Future<void> loadEngine() => Scene.initializeStaticResources();
 
 /// Draws products with flutter_scene: WebGL 2 in browsers, Flutter GPU on phones.
 ///
@@ -38,6 +43,14 @@ class SceneRenderer implements ProductRenderer {
 
   /// A product that waits for its print.
   (Garment, List<Node>)? _next;
+
+  /// More pixels than this cost a lot of time and are hardly seen.
+  static const _sharpest = 2.0;
+
+  final _pace = MovingPace();
+
+  /// Whether the engine has compiled what it needs to draw a product.
+  bool _isWarm = false;
 
   static const _quickSampling = TextureSampling(mipmaps: false);
 
@@ -96,6 +109,7 @@ class SceneRenderer implements ProductRenderer {
     // The smaller copies that keep a print calm at a distance take time to
     // make, so a print that is still moving goes without them.
     final sampling = isFinal ? const TextureSampling() : _quickSampling;
+    if (!isFinal) _pace.moved();
     if (_print.sampling != sampling) _print.sampling = sampling;
     await _print.update(print, opaque: true);
     if (_next case (final garment, final parts)?) {
@@ -103,6 +117,16 @@ class SceneRenderer implements ProductRenderer {
         ..removeAll()
         ..addAll(parts);
       _next = null;
+      if (!_isWarm) {
+        _isWarm = true;
+        // Otherwise the first frame waits for it, and the page stands still.
+        // Browsers compile everything at once in the background. Phones do it
+        // piece by piece, with room for other frames in between.
+        await _scene.warmUp(
+          [RenderView(camera: _cameraFor(_camera.value, const Size(1, 1)))],
+          sliceBudget: kIsWeb ? null : const Duration(milliseconds: 8),
+        );
+      }
       _shown.value = _garment = garment;
     }
     _view.requestFrame();
@@ -161,6 +185,7 @@ class SceneRenderer implements ProductRenderer {
   @override
   void setCamera(StudioCamera camera) {
     _lightFor(camera);
+    _pace.moved();
     _camera.value = camera;
   }
 
@@ -224,12 +249,14 @@ class SceneRenderer implements ProductRenderer {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (_, constraints) => ListenableBuilder(
-          listenable: Listenable.merge([_camera, _shown]),
+          listenable: Listenable.merge([_camera, _shown, _pace]),
           builder: (_, __) => SceneView(
             _scene,
             camera: _cameraFor(_camera.value, constraints.biggest),
             controller: _view,
             renderMode: SceneRenderMode.onDemand,
+            pixelRatio: _pace.scale *
+                math.min(MediaQuery.devicePixelRatioOf(context), _sharpest),
           ),
         ),
       );
@@ -238,6 +265,7 @@ class SceneRenderer implements ProductRenderer {
   void dispose() {
     _camera.dispose();
     _shown.dispose();
+    _pace.dispose();
     _scene.dispose();
     _print.dispose();
   }

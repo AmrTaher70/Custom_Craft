@@ -49,7 +49,7 @@ class _ProductPageState extends State<ProductPage>
       model: _model,
       renderer: context.read<ProductRenderer Function()>()(),
       loadCatalog: () async {
-        final catalog = await Catalog.load();
+        final catalog = await Catalog.shared();
         _model.start(catalog.product(widget.studioId));
         return catalog;
       },

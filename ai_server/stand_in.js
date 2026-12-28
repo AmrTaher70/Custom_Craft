@@ -1,6 +1,6 @@
 // The real server with an invented AI: `npm run stand-in`.
-import cutout from '../assets/images/hodi.png';
-import picture from '../assets/images/products/hoodie.png';
+import cutout from '../assets/images/hodi.webp';
+import picture from '../assets/images/products/hoodie.webp';
 import server from './src/index.js';
 
 export { Allowance } from './src/index.js';

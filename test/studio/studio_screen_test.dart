@@ -14,17 +14,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../helpers.dart';
 
 void main() {
   late TestApp app;
-  setUp(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-    app = TestApp();
-  });
+  setUp(() => app = TestApp());
 
   // It remembers loads of an earlier test, which never finish in the next one.
   tearDown(rootBundle.clear);
