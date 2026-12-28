@@ -60,7 +60,7 @@ class _SignUpScreenState extends State<SignUpScreen> with FormSubmitter {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => EmailSentDialog(
-        title: 'Confirm Your Email Address',
+        title: 'Confirm your email address',
         email: email,
         instructions: 'Open the confirmation link in it, then log in.',
         buttonLabel: 'Log in',
@@ -77,13 +77,14 @@ class _SignUpScreenState extends State<SignUpScreen> with FormSubmitter {
       children: [
         Center(child: Image.asset(AssetsData.logo, height: 59, width: 70)),
         const SizedBox(height: 16),
-        const Text('Sign Up', style: AppTextStyles.pageTitle),
+        const Text('Create your account', style: AppTextStyles.pageTitle),
         const SizedBox(height: 24),
         AppTextField(
-          label: 'User Name',
+          label: 'User name',
           controller: _userName,
           icon: Icons.person_2_outlined,
-          validator: Validators.required('Username'),
+          validator: Validators.required('User name'),
+          autofillHints: const [AutofillHints.newUsername],
         ),
         const SizedBox(height: 16),
         AppTextField(
@@ -92,6 +93,7 @@ class _SignUpScreenState extends State<SignUpScreen> with FormSubmitter {
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
           validator: Validators.email,
+          autofillHints: const [AutofillHints.email],
         ),
         const SizedBox(height: 16),
         AppTextField(
@@ -99,17 +101,21 @@ class _SignUpScreenState extends State<SignUpScreen> with FormSubmitter {
           controller: _password,
           isPassword: true,
           validator: Validators.newPassword,
+          help: Validators.passwordRule,
+          autofillHints: const [AutofillHints.newPassword],
         ),
         const SizedBox(height: 16),
         AppTextField(
-          label: 'Confirm Password',
+          label: 'Confirm password',
           controller: _confirmPassword,
           isPassword: true,
           validator: Validators.matches(() => _password.text),
+          autofillHints: const [AutofillHints.newPassword],
+          onSubmitted: _signUp,
         ),
         const SizedBox(height: 24),
         SubmitButton(
-          label: 'Sign Up',
+          label: 'Sign up',
           isLoading: isLoading,
           onPressed: _signUp,
         ),

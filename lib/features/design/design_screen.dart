@@ -1,13 +1,13 @@
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/navigation.dart';
+import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/design_canvas.dart';
 import 'package:custom_craft/features/design/layer_strip.dart';
 import 'package:custom_craft/features/design/tool_bar.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/foundation.dart';
@@ -45,6 +45,7 @@ class _DesignScreenState extends State<DesignScreen> {
     if (_isSaving) return;
     setState(() => _isSaving = true);
     final savedDesigns = context.read<SavedDesignsModel>();
+    final design = context.read<DesignModel>();
     try {
       final picture = await _capture();
       if (kIsWeb) {
@@ -57,6 +58,7 @@ class _DesignScreenState extends State<DesignScreen> {
       }
       final isStored = await savedDesigns.add(picture);
       if (!mounted) return;
+      if (isStored) design.markSaved();
       showMessage(
         context,
         isStored
@@ -64,7 +66,13 @@ class _DesignScreenState extends State<DesignScreen> {
             : 'This design will be gone when you close the app, because it '
                 'could not be stored on your device.',
       );
-      openPage(context, SavedDesignScreen(image: picture, canEdit: true));
+      openPage(
+        context,
+        SavedDesignScreen(
+          image: picture,
+          onEdit: () => Navigator.pop(context),
+        ),
+      );
     } catch (error) {
       debugPrint('Could not save the design: $error');
       if (mounted) showMessage(context, 'Failed to save design');
@@ -73,49 +81,83 @@ class _DesignScreenState extends State<DesignScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final design = context.watch<DesignModel>();
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: PageAppBar(
-          title: 'Customize',
-          leading: AppCloseButton(onPressed: () => Navigator.pop(context)),
-          action: AppBarButton(
-            label: 'Save',
-            onPressed: _isSaving ? null : _save,
+  /// Goes back. Work that is not saved is only lost when the user says so.
+  Future<void> _leave() async {
+    if (context.read<DesignModel>().hasUnsavedWork) {
+      final wantsToLeave = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Leave without saving?'),
+          content: const Text(
+            'This design is lost when you close the app or start with another '
+            'product.',
           ),
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ColoredBox(
-                color: const Color(0xffEFEFEF),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        child: DesignCanvas(
-                          boundaryKey: _canvasKey,
-                          design: design,
-                          side: _side,
-                        ),
-                      ),
-                    ),
-                    _SidePicker(
-                      design: design,
-                      side: _side,
-                      onChanged: (side) => setState(() => _side = side),
-                    ),
-                  ],
-                ),
-              ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Leave'),
             ),
-            LayerStrip(design: design),
-            const DesignToolBar(),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep editing'),
+            ),
           ],
         ),
+      );
+      if (!(wantsToLeave ?? false)) return;
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (hasPopped, _) {
+        if (!hasPopped) _leave();
+      },
+      child: _page(context.watch<DesignModel>()),
+    );
+  }
+
+  Widget _page(DesignModel design) {
+    return Scaffold(
+      appBar: PageAppBar(
+        title: 'Customize',
+        leading: AppCloseButton(onPressed: _leave),
+        action: AppBarButton(
+          label: 'Save',
+          onPressed: _isSaving ? null : _save,
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ColoredBox(
+              color: AppColors.stage,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      child: DesignCanvas(
+                        boundaryKey: _canvasKey,
+                        design: design,
+                        side: _side,
+                      ),
+                    ),
+                  ),
+                  _SidePicker(
+                    design: design,
+                    side: _side,
+                    onChanged: (side) => setState(() => _side = side),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          LayerStrip(design: design),
+          const DesignToolBar(),
+        ],
       ),
     );
   }
@@ -138,23 +180,37 @@ class _SidePicker extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (final (index, picture) in design.product.sides.indexed)
+        for (final (index, (picture, grey)) in design.product.sides.indexed)
           Semantics(
             button: true,
             selected: index == side,
-            label: index == 0 ? 'Front' : 'Back',
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(index),
-              child: SizedBox.square(
-                dimension: 88,
-                child: AnimatedScale(
-                  duration: const Duration(milliseconds: 200),
-                  scale: index == side ? 0.95 : 0.65,
-                  child: TintedPicture(
-                    picture,
-                    color: design.productColor,
-                  ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: Column(
+                  children: [
+                    SizedBox.square(
+                      dimension: 60,
+                      child: AnimatedScale(
+                        duration: const Duration(milliseconds: 200),
+                        scale: index == side ? 1 : 0.7,
+                        child: TintedPicture(
+                          picture,
+                          grey: grey,
+                          color: design.productColor,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      index == 0 ? 'Front' : 'Back',
+                      style: AppTextStyles.small.copyWith(
+                        color: index == side ? AppColors.primary : null,
+                        fontWeight: index == side ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

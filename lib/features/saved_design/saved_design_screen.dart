@@ -3,8 +3,8 @@ import 'dart:typed_data';
 import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -51,88 +51,93 @@ class SavedDesignScreen extends StatelessWidget {
   const SavedDesignScreen({
     super.key,
     required this.image,
-    this.canEdit = false,
+    this.onEdit,
+    this.onExport,
   });
 
   final Uint8List image;
 
-  /// True right after saving, while the editor is still open underneath.
-  final bool canEdit;
+  /// Goes back to the editor. Null for pictures that can no longer be edited.
+  final VoidCallback? onEdit;
+
+  /// Makes pictures of all sides. Null for designs without a 3D model.
+  final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: PageAppBar(
-          title: 'Your Design',
-          leading: AppCloseButton(onPressed: () => backToHome(context)),
-          action: canEdit
-              ? AppBarButton(
-                  label: 'Edit',
-                  outlined: true,
-                  onPressed: () => Navigator.pop(context),
-                )
-              : null,
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: InteractiveViewer(
-                maxScale: 5,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Image.memory(image, semanticLabel: 'Your design'),
+    return Scaffold(
+      appBar: PageAppBar(
+        title: 'Your design',
+        leading: AppCloseButton(onPressed: () => backToHome(context)),
+        action: onEdit == null
+            ? null
+            : AppBarButton(
+                label: 'Edit',
+                outlined: true,
+                onPressed: onEdit,
+              ),
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (_, page) => Column(
+            children: [
+              Expanded(
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Image.memory(image, semanticLabel: 'Your design'),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const _FindAndPrintPanel(),
-          ],
+              if (onExport != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Gaps.m),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: onExport,
+                      icon: const Icon(Icons.download_rounded),
+                      label: const Text('Export pictures'),
+                    ),
+                  ),
+                ),
+              // Leaves room for the design when the text is large.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: page.maxHeight * 0.5),
+                child: const SingleChildScrollView(child: _FindAndPrint()),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _FindAndPrintPanel extends StatelessWidget {
-  const _FindAndPrintPanel();
+/// Where to go with the design. Everything opens outside the app.
+class _FindAndPrint extends StatelessWidget {
+  const _FindAndPrint();
 
   @override
   Widget build(BuildContext context) {
-    const hint = TextStyle(fontSize: 16, color: AppColors.mutedText);
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.all(5),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(width: 3, color: Colors.white),
-        color: const Color(0x66FAFAFA),
-      ),
-      child: const Column(
+    return const Padding(
+      padding: EdgeInsets.all(Gaps.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Search for similar design with',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
-          SizedBox(height: 4),
-          Text(
-            'Discover personalized styles effortlessly',
-            textAlign: TextAlign.center,
-            style: hint,
-          ),
-          SizedBox(height: 12),
+          Text('Find similar designs', style: AppTextStyles.label),
+          SizedBox(height: Gaps.s),
           _SiteRow(sites: _searchSites),
-          SizedBox(height: 16),
+          SizedBox(height: Gaps.m),
+          Text('Have it printed', style: AppTextStyles.label),
           Text(
-            'Or print your design with one of these Instagram stores',
-            textAlign: TextAlign.center,
-            style: hint,
+            'Opens a chat with the store on Instagram.',
+            style: AppTextStyles.small,
           ),
-          SizedBox(height: 12),
+          SizedBox(height: Gaps.s),
           _SiteRow(sites: _printShops),
         ],
       ),
@@ -163,28 +168,38 @@ class _SiteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Gaps.s,
       children: [
         for (final site in sites)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Tooltip(
-              message: site.name,
-              child: Material(
-                // Shein's logo is white.
-                color:
-                    site.logo == AssetsData.sheIn ? Colors.black : Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _open(context, site),
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Image.asset(site.logo),
+          Expanded(
+            child: AppCard(
+              onTap: () => _open(context, site),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        // Shein's logo is white.
+                        color:
+                            site.logo == AssetsData.sheIn ? Colors.black : null,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Image.asset(site.logo, excludeFromSemantics: true),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      site.name,
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.small.copyWith(
+                        color: AppColors.icon,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

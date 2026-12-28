@@ -8,10 +8,19 @@ abstract final class AppConfig {
     defaultValue: 'http://customcrafttt.somee.com/api',
   );
 
-  /// Only for trying AI images on your own machine. Anything passed here ends
-  /// up inside the built app, so a published app must call Stability AI through
-  /// the backend instead.
-  static const stabilityApiKey = String.fromEnvironment('STABILITY_API_KEY');
+  /// Whether the server at [apiBaseUrl] can keep designs, as described in
+  /// SERVER_DESIGNS.md. Until it can, designs stay on the device.
+  static const hasCloudDesigns = bool.fromEnvironment('CLOUD_DESIGNS');
+
+  /// The address of the server in `ai_server/`, without a slash at the end.
+  /// Without it, the app hides what needs AI. It is no secret.
+  static const aiUrl = String.fromEnvironment('AI_URL');
+
+  /// True in builds that are shared with the team for review.
+  static const isPreview = bool.fromEnvironment('PREVIEW');
+
+  /// Keep this the same as in pubspec.yaml.
+  static const version = '1.0.0';
 
   static const supportEmail = 'customcraft2024@gmail.com';
 }

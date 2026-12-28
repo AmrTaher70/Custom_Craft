@@ -1,7 +1,6 @@
 /// Paths of the images bundled with the app.
 abstract final class AssetsData {
   static const logo = 'assets/images/ccLogo.png';
-  static const background = 'assets/images/lastBackGround.png';
   static const googleLensLogo = 'assets/images/Google_Lens_Icon.svg.png';
   static const sheIn = 'assets/images/sheinLogo.png';
   static const bingLogo = 'assets/images/Bing-Emblem.png';
@@ -12,16 +11,14 @@ abstract final class AssetsData {
   static const newPassword = 'assets/images/newPasswordImage.png';
   static const createNewPassword = 'assets/images/createNewPassword.png';
   static const goConfirmEmail = 'assets/images/goConfirmYourEmail.png';
-  static const contactUsBackground = 'assets/images/backGroundOfContantUs.png';
   static const homePage = 'assets/images/homePage.png';
   static const imageProfile = 'assets/images/ProfilePicture.png';
-  static const navBarBackground = 'assets/images/navBarBackground.png';
 
   /// Light grey products, small enough to animate smoothly when tinted.
-  static const introHoodie = 'assets/images/intro/hoodie.png';
-  static const introTshirt = 'assets/images/intro/tshirt.png';
-  static const introLongSleeve = 'assets/images/intro/long_sleeve.png';
-  static const introBodysuit = 'assets/images/intro/bodysuit.png';
+  static const introHoodie = 'assets/images/intro/hoodie.webp';
+  static const introTshirt = 'assets/images/intro/tshirt.webp';
+  static const introLongSleeve = 'assets/images/intro/long_sleeve.webp';
+  static const introBodysuit = 'assets/images/intro/bodysuit.webp';
   static const introBag = 'assets/images/intro/bag.png';
   static const introCover = 'assets/images/intro/cover.png';
   static const introProducts = [

@@ -1,0 +1,157 @@
+{
+  "fabrics": [
+    {
+      "id": "cotton",
+      "name": "Cotton",
+      "texture": "assets/fabrics/cotton",
+      "tileMetres": 0.04,
+      "roughness": 0.95,
+      "bump": 0.7
+    },
+    {
+      "id": "polyester",
+      "name": "Polyester",
+      "texture": "assets/fabrics/polyester",
+      "tileMetres": 0.05,
+      "roughness": 0.55,
+      "bump": 0.45
+    },
+    {
+      "id": "fleece",
+      "name": "Fleece",
+      "texture": "assets/fabrics/fleece",
+      "tileMetres": 0.07,
+      "roughness": 1.0,
+      "bump": 0.9
+    }
+  ],
+  "rib": {
+    "id": "rib",
+    "name": "Rib",
+    "texture": "assets/fabrics/rib",
+    "tileMetres": 0.045,
+    "roughness": 0.95,
+    "bump": 0.8
+  },
+  "products": [
+    {
+      "id": "tshirt",
+      "name": "T-Shirt",
+      "fabrics": ["cotton", "polyester"],
+      "sizes": ["S", "M", "L", "XL", "XXL"],
+      "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "styles": [
+        {
+          "id": "regular",
+          "name": "Regular",
+          "note": "Straight cut, short sleeves",
+          "fit": "Regular",
+          "model": "assets/models/tshirt.glb",
+          "modelVersion": 2,
+          "picture": "assets/images/products/tshirt.webp",
+          "chestHeight": 0.1,
+          "measurements": {}
+        },
+        {
+          "id": "slim",
+          "name": "Slim",
+          "note": "Closer to the body",
+          "fit": "Slim",
+          "model": "assets/models/tshirt_slim.glb",
+          "modelVersion": 1,
+          "picture": "assets/images/products/tshirt_slim.webp",
+          "chestHeight": 0.1,
+          "measurements": {}
+        },
+        {
+          "id": "oversized",
+          "name": "Oversized",
+          "note": "Wide cut, low shoulders",
+          "fit": "Oversized",
+          "model": "assets/models/tshirt_oversized.glb",
+          "modelVersion": 1,
+          "picture": "assets/images/products/tshirt_oversized.webp",
+          "chestHeight": 0.1,
+          "measurements": {}
+        },
+        {
+          "id": "long_sleeve",
+          "name": "Long sleeve",
+          "note": "Regular cut, long sleeves",
+          "fit": "Regular",
+          "model": "assets/models/tshirt_long.glb",
+          "modelVersion": 1,
+          "picture": "assets/images/products/tshirt_long.webp",
+          "chestHeight": 0.1,
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "id": "hoodie",
+      "name": "Hoodie",
+      "fabrics": ["fleece", "cotton", "polyester"],
+      "sizes": ["S", "M", "L", "XL", "XXL"],
+      "colors": ["#CBD3D2", "#1F201F", "#8D8F8C", "#F4F2EC", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "styles": [
+        {
+          "id": "pullover",
+          "name": "Pullover",
+          "note": "Regular cut, front pocket",
+          "fit": "Regular",
+          "model": "assets/models/hoodie.glb",
+          "modelVersion": 2,
+          "picture": "assets/images/products/hoodie.webp",
+          "chestHeight": -0.02,
+          "overlays": {"pocket": "front"},
+          "measurements": {}
+        },
+        {
+          "id": "zip_up",
+          "name": "Zip-up",
+          "note": "Full zip, two pockets",
+          "fit": "Regular",
+          "model": "assets/models/hoodie_zip.glb",
+          "modelVersion": 1,
+          "picture": "assets/images/products/hoodie_zip.webp",
+          "chestHeight": -0.02,
+          "chestSide": 0.095,
+          "overlays": {"pocket_l": "front", "pocket_r": "front"},
+          "measurements": {}
+        },
+        {
+          "id": "oversized",
+          "name": "Oversized",
+          "note": "Wide cut, low shoulders",
+          "fit": "Oversized",
+          "model": "assets/models/hoodie_oversized.glb",
+          "modelVersion": 1,
+          "picture": "assets/images/products/hoodie_oversized.webp",
+          "chestHeight": -0.02,
+          "overlays": {"pocket": "front"},
+          "measurements": {}
+        }
+      ]
+    },
+    {
+      "id": "sweatshirt",
+      "name": "Sweatshirt",
+      "fabrics": ["fleece", "cotton", "polyester"],
+      "sizes": ["S", "M", "L", "XL", "XXL"],
+      "colors": ["#CBD3D2", "#1F201F", "#8D8F8C", "#F4F2EC", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "styles": [
+        {
+          "id": "regular",
+          "name": "Regular",
+          "note": "Round neck, no hood",
+          "fit": "Regular",
+          "model": "assets/models/sweatshirt.glb",
+          "modelVersion": 1,
+          "picture": "assets/images/products/sweatshirt.webp",
+          "chestHeight": 0.12,
+          "measurements": {}
+        }
+      ]
+    }
+  ]
+}

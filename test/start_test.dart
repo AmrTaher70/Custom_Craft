@@ -15,7 +15,6 @@ import 'helpers.dart';
 
 const _singleImages = [
   AssetsData.logo,
-  AssetsData.background,
   AssetsData.googleLensLogo,
   AssetsData.sheIn,
   AssetsData.bingLogo,
@@ -26,10 +25,8 @@ const _singleImages = [
   AssetsData.newPassword,
   AssetsData.createNewPassword,
   AssetsData.goConfirmEmail,
-  AssetsData.contactUsBackground,
   AssetsData.homePage,
   AssetsData.imageProfile,
-  AssetsData.navBarBackground,
   AssetsData.rocket,
   ...AssetsData.introProducts,
 ];
@@ -140,7 +137,7 @@ void main() {
         ..._singleImages,
         ...AssetsData.shapes,
         ...AssetsData.icons,
-        for (final product in Product.all) ...product.sides,
+        for (final product in Product.all) ...[product.front, product.back],
       }),
     );
   });

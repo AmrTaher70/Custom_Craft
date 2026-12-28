@@ -50,30 +50,35 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen>
   Widget build(BuildContext context) {
     return AccountPage(
       formKey: formKey,
-      title: 'Create New Password',
+      title: 'Change password',
       image: AssetsData.createNewPassword,
       description: 'Your new password must be different from previously used '
           'passwords',
       children: [
         AppTextField(
-          label: 'Current Password',
+          label: 'Current password',
           controller: _currentPassword,
           isPassword: true,
           validator: Validators.required('Current password'),
+          autofillHints: const [AutofillHints.password],
         ),
         const SizedBox(height: 16),
         AppTextField(
-          label: 'New Password',
+          label: 'New password',
           controller: _newPassword,
           isPassword: true,
           validator: Validators.newPassword,
+          help: Validators.passwordRule,
+          autofillHints: const [AutofillHints.newPassword],
         ),
         const SizedBox(height: 16),
         AppTextField(
-          label: 'Confirm Password',
+          label: 'Confirm password',
           controller: _confirmPassword,
           isPassword: true,
           validator: Validators.matches(() => _newPassword.text),
+          autofillHints: const [AutofillHints.newPassword],
+          onSubmitted: _save,
         ),
         const SizedBox(height: 24),
         SubmitButton(label: 'Save', isLoading: isLoading, onPressed: _save),

@@ -1,5 +1,4 @@
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:flutter/material.dart';
 
@@ -12,20 +11,19 @@ class AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Container(
               padding: const EdgeInsets.all(20),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: const Color(0x66FAFAFA),
-                  border: Border.all(color: const Color(0xffFCFCFC), width: 4),
-                  borderRadius: BorderRadius.circular(20),
-                ),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                border: Border.all(color: AppColors.divider),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: AutofillGroup(
                 child: Form(
                   key: formKey,
                   child: Column(
@@ -61,34 +59,25 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: formKey,
-              child: Column(
-                children: [
-                  const Align(
-                    alignment: Alignment.centerLeft,
-                    child: SquareBackButton(),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(title, style: AppTextStyles.pageTitle),
-                  const SizedBox(height: 24),
-                  Image.asset(image, height: 200),
-                  const SizedBox(height: 24),
-                  Text(
-                    description,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.hint,
-                  ),
-                  const SizedBox(height: 24),
-                  ...children,
-                ],
-              ),
+    return Scaffold(
+      appBar: PageAppBar(title: title, leading: const AppBackButton()),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: formKey,
+            child: Column(
+              children: [
+                Image.asset(image, height: 180, excludeFromSemantics: true),
+                const SizedBox(height: 24),
+                Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.hint,
+                ),
+                const SizedBox(height: 24),
+                ...children,
+              ],
             ),
           ),
         ),

@@ -1,10 +1,8 @@
-import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/core/validators.dart';
 import 'package:custom_craft/services/session.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/app_text_field.dart';
 import 'package:custom_craft/widgets/submit_button.dart';
@@ -73,73 +71,56 @@ class _ContactScreenState extends State<ContactScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: CustomScrollView(
-            slivers: [
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
-                sliver: SliverToBoxAdapter(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SquareBackButton(),
-                  ),
+    return Scaffold(
+      appBar: const PageAppBar(
+        title: 'Help and support',
+        leading: AppBackButton(),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Feel free to contact us any time. We will get back to you '
+                  'as soon as we can.',
+                  style: AppTextStyles.hint,
                 ),
-              ),
-              SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      image: DecorationImage(
-                        image: AssetImage(AssetsData.contactUsBackground),
-                        fit: BoxFit.fitWidth,
-                        alignment: Alignment.topCenter,
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Form(
-                          key: _formKey,
-                          child: Column(children: [
-                            const Icon(Icons.headset_mic_outlined, size: 40),
-                            const SizedBox(height: 24),
-                            const Text('Contact Us',
-                                style: AppTextStyles.pageTitle),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'Feel free to contact us any time. We will get back '
-                              'to you as soon as we can.',
-                              textAlign: TextAlign.center,
-                              style: AppTextStyles.hint,
-                            ),
-                            const SizedBox(height: 24),
-                            AppTextField(
-                              label: 'User Name',
-                              controller: _userName,
-                              icon: Icons.person_2_outlined,
-                              validator: Validators.required('Username'),
-                            ),
-                            const SizedBox(height: 16),
-                            AppTextField(
-                              label: 'Subject',
-                              controller: _subject,
-                              validator: Validators.required('Subject'),
-                            ),
-                            const SizedBox(height: 16),
-                            AppTextField(
-                              label: 'Message',
-                              controller: _message,
-                              maxLines: 5,
-                              validator: Validators.required('Message'),
-                            ),
-                            const SizedBox(height: 24),
-                            SubmitButton(label: 'Send', onPressed: _send),
-                          ])),
-                    ),
-                  )),
-            ],
+                const SizedBox(height: 24),
+                AppTextField(
+                  label: 'Your name',
+                  controller: _userName,
+                  icon: Icons.person_2_outlined,
+                  validator: Validators.required('Your name'),
+                  autofillHints: const [AutofillHints.name],
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: 'Subject',
+                  controller: _subject,
+                  validator: Validators.required('Subject'),
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  label: 'Message',
+                  controller: _message,
+                  maxLines: 5,
+                  validator: Validators.required('Message'),
+                ),
+                const SizedBox(height: 24),
+                SubmitButton(
+                    label: 'Continue in your mail app', onPressed: _send),
+                const SizedBox(height: 16),
+                const SelectableText(
+                  'Or write to ${AppConfig.supportEmail}',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.small,
+                ),
+              ],
+            ),
           ),
         ),
       ),

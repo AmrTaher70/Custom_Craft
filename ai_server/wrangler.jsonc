@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "custom-craft-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "ai": { "binding": "AI" },
+  "images": { "binding": "IMAGES" },
+  "durable_objects": {
+    "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Allowance"] }],
+  "vars": {
+    // The web pages that may use this server. Phones do not send an address.
+    "WEB_APPS": "https://amrtaher70.github.io",
+    // For each day. The free plan allows about 140 pictures a day and 5,000
+    // cut-outs a month; after that it answers with errors, not with a bill.
+    "PICTURES_PER_PERSON": 15,
+    "PICTURES_FOR_ALL": 130,
+    "CUTOUTS_PER_PERSON": 30,
+    "CUTOUTS_FOR_ALL": 160
+  }
+}

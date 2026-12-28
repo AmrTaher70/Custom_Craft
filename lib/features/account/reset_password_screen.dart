@@ -57,7 +57,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
   Widget build(BuildContext context) {
     return AccountPage(
       formKey: formKey,
-      title: 'Create New Password',
+      title: 'Create a new password',
       image: AssetsData.newPassword,
       description: 'Your new password must be different from previously used '
           'passwords',
@@ -72,17 +72,21 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen>
           const SizedBox(height: 16),
         ],
         AppTextField(
-          label: 'New Password',
+          label: 'New password',
           controller: _password,
           isPassword: true,
           validator: Validators.newPassword,
+          help: Validators.passwordRule,
+          autofillHints: const [AutofillHints.newPassword],
         ),
         const SizedBox(height: 16),
         AppTextField(
-          label: 'Confirm Password',
+          label: 'Confirm password',
           controller: _confirmPassword,
           isPassword: true,
           validator: Validators.matches(() => _password.text),
+          autofillHints: const [AutofillHints.newPassword],
+          onSubmitted: _save,
         ),
         const SizedBox(height: 24),
         SubmitButton(label: 'Save', isLoading: isLoading, onPressed: _save),

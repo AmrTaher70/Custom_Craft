@@ -7,7 +7,7 @@ import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
-import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/ai_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -26,9 +26,9 @@ void main() {
         matching: find.byType(GestureDetector),
       );
 
-  testWidgets('every product opens in the editor', (tester) async {
+  testWidgets('products without a model open in the 2D editor', (tester) async {
     await app.open(tester, const ProductScreen());
-    for (final product in Product.all) {
+    for (final product in Product.all.where((p) => p.studioId == null)) {
       await tester.ensureVisible(find.text(product.name));
       await tester.tap(find.text(product.name));
       await tester.pumpAndSettle();
@@ -95,7 +95,7 @@ void main() {
     await app.open(tester, const HomeScreen(), userName: 'Sara');
     await tester.tap(find.byTooltip('New design'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Hoodie'));
+    await tester.tap(find.text('Baby T-shirt'));
     await tester.pumpAndSettle();
     designOf(tester).setShape(AssetsData.shapes.first);
     await tester.pumpAndSettle();
@@ -116,32 +116,67 @@ void main() {
     expect(designOf(tester).shape, isNotNull);
   });
 
+  testWidgets('leaving asks before unsaved work is lost', (tester) async {
+    await app.open(tester, const ProductScreen());
+    await tester.tap(find.text('Baby T-shirt'));
+    await tester.pumpAndSettle();
+    designOf(tester).setShape(AssetsData.shapes.first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DesignScreen), findsOneWidget);
+    expect(designOf(tester).shape, isNotNull);
+
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductScreen), findsOneWidget);
+  });
+
+  test('moving something counts as unsaved work', () {
+    final design = DesignModel()..setShape(AssetsData.shapes.first);
+    expect(design.hasUnsavedWork, isTrue);
+    design.markSaved();
+    expect(design.hasUnsavedWork, isFalse);
+    design.positionOf(DesignLayer.shape).value =
+        Matrix4.translationValues(5, 5, 0);
+    expect(design.hasUnsavedWork, isTrue);
+    design.clear();
+    expect(design.hasUnsavedWork, isFalse);
+  });
+
   testWidgets('a saved design can be deleted from Home', (tester) async {
     app.storage.designs['user:Sara'] = [
       SavedDesign(id: '1', image: testPicture),
     ];
     await app.open(tester, const HomeScreen(), userName: 'Sara');
-    await tester.tap(find.byTooltip('Delete'));
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
     expect(app.storage.designs['user:Sara'], isEmpty);
-    expect(find.text('No Designs Yet'), findsOneWidget);
+    expect(find.text('My designs'), findsNothing);
   });
 
-  testWidgets('AI tool explains a missing key', (tester) async {
+  testWidgets('AI tool explains a missing server', (tester) async {
     await app.open(
       tester,
       const DesignScreen(),
-      imageGenerator: ImageGenerator(apiKey: '', client: app.server.client),
+      aiService: AiService(baseUrl: '', client: app.server.client),
     );
     await tester.tap(find.text('AI'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'a red dragon');
-    await tester.tap(find.text('Generate'));
-    await tester.pumpAndSettle();
-    expect(find.text('AI images are not set up yet.'), findsOneWidget);
+    // Nobody describes a picture for nothing.
+    expect(find.byType(TextField), findsNothing);
+    expect(
+        find.textContaining('AI images are not set up yet.'), findsOneWidget);
     expect(app.server.requests, isEmpty);
   });
 

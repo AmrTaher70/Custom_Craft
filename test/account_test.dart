@@ -6,6 +6,7 @@ import 'package:custom_craft/features/account/profile_screen.dart';
 import 'package:custom_craft/features/account/reset_password_screen.dart';
 import 'package:custom_craft/features/account/sign_up_screen.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/services/design_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,11 +84,11 @@ void main() {
       ..status = 400
       ..answer = 'This email is already in use!';
     await app.open(tester, const SignUpScreen());
-    await tester.enterText(field('User Name'), 'Sara');
+    await tester.enterText(field('User name'), 'Sara');
     await tester.enterText(field('Email'), 'sara@example.com');
     await tester.enterText(field('Password'), 'Secret!1');
-    await tester.enterText(field('Confirm Password'), 'Secret!1');
-    await tap(tester, 'Sign Up');
+    await tester.enterText(field('Confirm password'), 'Secret!1');
+    await tap(tester, 'Sign up');
 
     expect(find.textContaining('already in use'), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
@@ -100,11 +101,11 @@ void main() {
     }) async {
       await app.open(tester, const ProfileScreen(), userName: 'Sara');
       app.server.requests.clear();
-      await tester.tap(find.text('Change Password'));
+      await tester.tap(find.text('Change password'));
       await tester.pumpAndSettle();
-      await tester.enterText(field('Current Password'), 'Secret!1');
-      await tester.enterText(field('New Password'), 'Newer!22');
-      await tester.enterText(field('Confirm Password'), confirm);
+      await tester.enterText(field('Current password'), 'Secret!1');
+      await tester.enterText(field('New password'), 'Newer!22');
+      await tester.enterText(field('Confirm password'), confirm);
       await tap(tester, 'Save');
     }
 
@@ -145,7 +146,7 @@ void main() {
     testWidgets('can be opened again, with empty fields', (tester) async {
       app.server.answer = 'Password Changed';
       await change(tester);
-      await tester.tap(find.text('Change Password'));
+      await tester.tap(find.text('Change password'));
       await tester.pumpAndSettle();
 
       expect(find.byType(ChangePasswordScreen), findsOneWidget);
@@ -173,10 +174,10 @@ void main() {
       await request(tester);
       expect(app.session.isLoggedIn, isFalse);
 
-      await tap(tester, 'Reset Password');
+      await tap(tester, 'Reset password');
       expect(field('Code from the email'), findsNothing);
-      await tester.enterText(field('New Password'), 'Newer!22');
-      await tester.enterText(field('Confirm Password'), 'Newer!22');
+      await tester.enterText(field('New password'), 'Newer!22');
+      await tester.enterText(field('Confirm password'), 'Newer!22');
       await tap(tester, 'Save');
 
       expect(app.server.lastBody['token'], 'reset-token');
@@ -189,10 +190,10 @@ void main() {
         (tester) async {
       app.server.answer = 'Email sent';
       await request(tester);
-      await tap(tester, 'Reset Password');
+      await tap(tester, 'Reset password');
       await tester.enterText(field('Code from the email'), '1234');
-      await tester.enterText(field('New Password'), 'Newer!22');
-      await tester.enterText(field('Confirm Password'), 'Newer!22');
+      await tester.enterText(field('New password'), 'Newer!22');
+      await tester.enterText(field('Confirm password'), 'Newer!22');
       await tap(tester, 'Save');
 
       expect(app.server.lastBody['token'], '1234');
@@ -204,8 +205,8 @@ void main() {
         tester,
         const ResetPasswordScreen(email: 'sara@example.com', token: 'old'),
       );
-      await tester.enterText(field('New Password'), 'Newer!22');
-      await tester.enterText(field('Confirm Password'), 'Newer!22');
+      await tester.enterText(field('New password'), 'Newer!22');
+      await tester.enterText(field('Confirm password'), 'Newer!22');
       await tap(tester, 'Save');
 
       expect(find.textContaining('was not changed'), findsOneWidget);
@@ -242,5 +243,39 @@ void main() {
     );
     expect(email.toString(), contains('subject=Two%20words'));
     expect(email.queryParameters['body'], 'A & B\n\nFrom: Sara');
+  });
+
+  group('designs from before logging in', () {
+    Future<void> openAsSara(WidgetTester tester) async {
+      app.storage.designs['guest'] = [
+        SavedDesign(id: '1', image: testPicture, givenName: 'Beach'),
+        SavedDesign(id: '2', image: testPicture, givenName: 'Forest'),
+      ];
+      await app.open(tester, const HomeScreen(), userName: 'Sara');
+      expect(find.text('Beach'), findsNothing);
+    }
+
+    testWidgets('can be added', (tester) async {
+      await openAsSara(tester);
+      await tap(tester, 'Add them');
+      expect(find.text('Beach'), findsOneWidget);
+      expect(find.text('Forest'), findsOneWidget);
+      expect(find.textContaining('before logging in'), findsNothing);
+      // Without a server that has them, the originals stay.
+      expect(app.storage.designs['guest'], hasLength(2));
+    });
+
+    testWidgets('can stay where they are', (tester) async {
+      await openAsSara(tester);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('before logging in'), findsNothing);
+      expect(app.storage.designs['user:Sara'], isNull);
+    });
+  });
+
+  testWidgets('the profile says where designs are', (tester) async {
+    await app.open(tester, const ProfileScreen());
+    expect(find.text('Your designs are kept on this device.'), findsOneWidget);
   });
 }

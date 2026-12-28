@@ -5,21 +5,28 @@ version: 1.0.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
-  flutter: '>=3.19.0'
+  flutter: '>=3.47.6'
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.2
+  crypto: ^3.0.3
   device_preview: ^1.1.0
   flutter_colorpicker: ^1.1.0
-  google_fonts: ^6.2.1
-  hive_flutter: ^1.1.0
+  flutter_svg: ^2.6.0
+  # Exact on purpose: this engine is young and changes between versions.
+  flutter_scene: 0.25.1
+  gal: ^3.0.2
+  hive_ce: ^2.0.0
+  hive_ce_flutter: ^2.0.0
   http: ^1.2.0
   image_picker: ^1.0.7
   provider: ^6.1.2
+  qr: ^4.0.1
   shared_preferences: ^2.2.3
   url_launcher: ^6.2.5
+  vector_math: ^2.1.4
 
 dev_dependencies:
   flutter_lints: ^3.0.0
@@ -30,7 +37,28 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/images/products/
     - assets/images/intro/
+    - assets/library/
+    - assets/models/
+    - assets/fabrics/
+    - assets/catalog/
+    - assets/fonts/text/
+    - flutter_scene_generated/
+    - path: flutter_scene_generated/metal_ios/
+      platforms:
+        - ios
+    - path: flutter_scene_generated/metal_desktop/
+      platforms:
+        - macos
+    - path: flutter_scene_generated/opengl_es_vulkan/
+      platforms:
+        - android
+        - linux
+        - windows
+    - path: flutter_scene_generated/opengl_es/
+      platforms:
+        - web
   fonts:
     # Licensed under the SIL Open Font License, see Gabarito-OFL.txt.
     - family: Gabarito

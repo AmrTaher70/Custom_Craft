@@ -1,16 +1,19 @@
 import 'dart:typed_data';
 
 import 'package:custom_craft/core/assets.dart';
+import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/account/change_password_screen.dart';
 import 'package:custom_craft/features/account/contact_screen.dart';
 import 'package:custom_craft/features/account/login_screen.dart';
+import 'package:custom_craft/features/account/sync_status.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/session.dart';
-import 'package:custom_craft/widgets/app_background.dart';
+import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/home_navigation.dart';
 import 'package:flutter/material.dart';
@@ -69,78 +72,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await context.read<AccountService>().logOut();
     if (!mounted) return;
     context.read<DesignModel>().clear();
+    context.read<StudioModel>().clear();
     restartAt(context, const LoginScreen());
   }
 
   @override
   Widget build(BuildContext context) {
     final session = context.watch<Session>();
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: PageAppBar(
-          title: 'Profile',
-          leading: IconButton(
-            tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back, color: AppColors.icon),
-            onPressed: () => backToHome(context),
-          ),
-        ),
-        bottomNavigationBar: const HomeNavigationBar(current: HomeTab.profile),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-        floatingActionButton: const NewDesignButton(),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Row(
-              children: [
-                _ProfilePicture(
-                  picture: _picture,
-                  onChange: session.isLoggedIn ? _changePicture : null,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    session.userName ?? 'Guest',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+    return Scaffold(
+      appBar: PageAppBar(
+        title: 'Profile',
+        leading: AppBackButton(onPressed: () => backToHome(context)),
+      ),
+      bottomNavigationBar: const HomeNavigationBar(current: HomeTab.profile),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: const NewDesignButton(),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(
+            children: [
+              _ProfilePicture(
+                picture: _picture,
+                onChange: session.isLoggedIn ? _changePicture : null,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  session.userName ?? 'Guest',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _MenuItem(
-              icon: Icons.brush_outlined,
-              label: 'My Designs',
-              onTap: () => backToHome(context),
-            ),
-            if (session.isLoggedIn)
-              _MenuItem(
-                icon: Icons.key,
-                label: 'Change Password',
-                onTap: () => openPage(context, const ChangePasswordScreen()),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const SyncStatus(),
+          const SizedBox(height: 8),
+          _MenuItem(
+            icon: Icons.brush_outlined,
+            label: 'My designs',
+            onTap: () => openPage(context, const MyDesignsScreen()),
+          ),
+          if (session.isLoggedIn)
             _MenuItem(
-              icon: Icons.headset_mic_outlined,
-              label: 'Help & Support',
-              onTap: () => openPage(context, const ContactScreen()),
+              icon: Icons.key,
+              label: 'Change password',
+              onTap: () => openPage(context, const ChangePasswordScreen()),
             ),
-            if (session.isLoggedIn)
-              _MenuItem(
-                icon: Icons.logout_outlined,
-                label: 'Sign out',
-                onTap: _signOut,
-              )
-            else
-              _MenuItem(
-                icon: Icons.login_outlined,
-                label: 'Log in or sign up',
-                onTap: () => restartAt(context, const LoginScreen()),
-              ),
-          ],
-        ),
+          _MenuItem(
+            icon: Icons.headset_mic_outlined,
+            label: 'Help and support',
+            onTap: () => openPage(context, const ContactScreen()),
+          ),
+          if (session.isLoggedIn)
+            _MenuItem(
+              icon: Icons.logout_outlined,
+              label: 'Sign out',
+              onTap: _signOut,
+            )
+          else if (!AppConfig.isPreview)
+            _MenuItem(
+              icon: Icons.login_outlined,
+              label: 'Log in or sign up',
+              onTap: () => restartAt(context, const LoginScreen()),
+            ),
+        ],
       ),
     );
   }
@@ -208,7 +207,7 @@ class _MenuItem extends StatelessWidget {
         child: ListTile(
           contentPadding: EdgeInsets.zero,
           minVerticalPadding: 20,
-          leading: Icon(icon, color: Colors.black),
+          leading: Icon(icon, color: AppColors.icon),
           title: Text(
             label,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),

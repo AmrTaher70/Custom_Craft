@@ -1,15 +1,18 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/features/account/login_screen.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/features/start/first_page.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/features/start/logo_painter.dart';
 import 'package:custom_craft/services/session.dart';
+import 'package:custom_craft/studio/render/lazy_renderer.dart';
 import 'package:custom_craft/widgets/stitched_ring.dart';
 import 'package:custom_craft/widgets/tinted_picture.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -44,6 +47,9 @@ class _SplashScreenState extends State<SplashScreen>
     vsync: this,
     duration: const Duration(milliseconds: 2800),
   );
+
+  /// For people who have seen it before.
+  static const _shortDuration = Duration(milliseconds: 1500);
   bool _started = false;
 
   @override
@@ -56,14 +62,21 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _openFirstPage() async {
     final session = context.read<Session>();
-    await Future.wait([session.load(), _play()]);
+    await session.load();
     if (!mounted) return;
+    if (session.introSeen) _animation.duration = _shortDuration;
+    await _play();
+    if (!mounted) return;
+    // On the web nothing of the 3D view is here yet. It comes while people look
+    // around, but not during the move to the next page.
+    if (kIsWeb)
+      Timer(const Duration(milliseconds: 1500), LazyRenderer.prefetch);
     restartAt(
       context,
       session.isLoggedIn
           ? const HomeScreen()
           : session.introSeen
-              ? const LoginScreen()
+              ? firstPageForGuests()
               : const IntroScreen(),
       revealFrom:
           MediaQuery.of(context).disableAnimations ? null : _logoAlignment,

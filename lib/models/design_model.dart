@@ -5,10 +5,28 @@ import 'package:custom_craft/models/product.dart';
 import 'package:flutter/material.dart';
 
 /// The things that can be placed on a product, from bottom to top.
-enum DesignLayer { shape, photo, icon, aiImage, text }
+enum DesignLayer {
+  shape('shape'),
+  photo('photo'),
+  icon('icon'),
+  aiImage('AI picture'),
+  text('text');
+
+  const DesignLayer(this.label);
+
+  final String label;
+}
 
 /// The design being edited: the product, its colour and its layers.
 class DesignModel extends ChangeNotifier {
+  DesignModel() {
+    for (final position in _positions.values) {
+      position.addListener(() => _hasChanges = true);
+    }
+  }
+
+  bool _hasChanges = false;
+
   Product _product = Product.all.first;
   Product get product => _product;
 
@@ -96,13 +114,28 @@ class DesignModel extends ChangeNotifier {
     for (final position in _positions.values) {
       position.value = Matrix4.identity();
     }
+    _hasChanges = false;
+    notifyListeners();
+  }
+
+  /// Whether something would be lost with this design.
+  bool get hasUnsavedWork =>
+      _hasChanges && (_productColor != null || layers.isNotEmpty);
+
+  void markSaved() {
+    _hasChanges = false;
+    notifyListeners();
+  }
+
+  void _changed() {
+    _hasChanges = true;
     notifyListeners();
   }
 
   void setProductColor(Color color) {
     _productColor = color;
     if (!_usedColors.contains(color)) _usedColors.add(color);
-    notifyListeners();
+    _changed();
   }
 
   void setText({
@@ -125,7 +158,7 @@ class DesignModel extends ChangeNotifier {
 
   void setShapeColor(Color color) {
     _shapeColor = color;
-    notifyListeners();
+    _changed();
   }
 
   void setIcon(String? icon) {
@@ -135,7 +168,7 @@ class DesignModel extends ChangeNotifier {
 
   void setIconColor(Color color) {
     _iconColor = color;
-    notifyListeners();
+    _changed();
   }
 
   void addPhoto(Uint8List photo) {
@@ -183,7 +216,7 @@ class DesignModel extends ChangeNotifier {
       _positions[layer]!.value = Matrix4.identity();
       if (_activeLayer == layer) _activeLayer = layers.lastOrNull;
     }
-    notifyListeners();
+    _changed();
   }
 
   @override

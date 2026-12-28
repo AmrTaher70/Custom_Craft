@@ -2,39 +2,17 @@
 <html>
 
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- `flutter build` fills in the base address, see its option base-href. -->
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Design your own T-shirts and hoodies in 3D.">
   <base href="$FLUTTER_BASE_HREF">
-  <script type="text/javascript">
-    window.flutterWebRenderer = "canvaskit";
-  </script>
-
-  <!-- <base href="$FLUTTER_BASE_HREF">
-  <script type="text/javascript">
-    window.flutterWebRenderer = "html";
-  </script> -->
-  <!-- <script type="text/javascript">
-    window.flutterWebRenderer = "canvaskit";
-  </script> -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="custom_craft">
+  <meta name="apple-mobile-web-app-title" content="Custom Craft">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -45,35 +23,65 @@
     body {
       background-color: #1E454E;
     }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      color: #fff;
+      font: 600 18px system-ui, sans-serif;
+    }
+
+    #loading div {
+      width: 160px;
+      height: 4px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: #ffffff33;
+    }
+
+    #loading div::after {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: 2px;
+      background: #fff;
+      animation: slide 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes slide {
+      to {
+        transform: translateX(150%);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #loading div::after {
+        animation: none;
+      }
+    }
   </style>
 
-  <title>custom_craft</title>
+  <title>Custom Craft</title>
   <link rel="manifest" href="manifest.json">
 
-  <script>
-    // The value below is injected by flutter build, do not touch.
-    const serviceWorkerVersion = null;
-  </script>
-  <!-- This script adds the flutter initialization JS code -->
-  <script src="flutter.js" defer></script>
+  <!-- Starts the largest download before flutter_bootstrap.js asks for it. -->
+  <link rel="preload" href="main.dart.js" as="script">
+
 </head>
 
 <body>
+  <div id="loading" role="status">Loading Custom Craft<div></div>
+  </div>
   <script>
-    window.addEventListener('load', function (ev) {
-      // Download main.dart.js
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function (engineInitializer) {
-          engineInitializer.initializeEngine().then(function (appRunner) {
-            appRunner.runApp();
-          });
-        }
-      });
-    });
+    addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 
 </html>
