@@ -17,6 +17,7 @@ import 'package:custom_craft/studio/ui/studio_screen.dart';
 import 'package:custom_craft/widgets/app_card.dart';
 import 'package:custom_craft/widgets/home_navigation.dart';
 import 'package:custom_craft/widgets/phone_frame.dart';
+import 'package:custom_craft/widgets/product_picture.dart';
 import 'package:custom_craft/widgets/wide_content.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -153,10 +154,7 @@ class _Welcome extends StatelessWidget {
                 right: isWide ? 90 : -24,
                 top: isWide ? 16 : 20,
                 bottom: isWide ? 8 : 20,
-                child: Image.asset(
-                  Product.inStudio('hoodie').picture,
-                  excludeFromSemantics: true,
-                ),
+                child: ProductPicture(Product.inStudio('hoodie').picture),
               ),
               Padding(
                 padding: EdgeInsets.all(isWide ? 40 : 20),
@@ -227,7 +225,7 @@ class _Continue extends StatelessWidget {
     if (studio.hasUnsavedWork) {
       final product = Product.inStudio(studio.design.productId);
       return _card(
-        picture: Image.asset(product.picture),
+        picture: ProductPicture(product.picture),
         title: product.name,
         note: 'Not saved yet',
         onTap: () => openPage(context, const StudioScreen()),

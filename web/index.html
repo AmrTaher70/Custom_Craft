@@ -31,57 +31,153 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 20px;
       color: #fff;
       font: 600 18px system-ui, sans-serif;
+      text-align: center;
+    }
+
+    #loading svg {
+      width: 104px;
+      margin-bottom: 28px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     #loading div {
       width: 160px;
       height: 4px;
+      margin: 20px 0 16px;
       border-radius: 2px;
       overflow: hidden;
       background: #ffffff33;
     }
 
+    /* Slows down on its way, because nobody knows how fast the connection is. */
     #loading div::after {
       content: "";
       display: block;
-      width: 40%;
       height: 100%;
       border-radius: 2px;
       background: #fff;
-      animation: slide 1.2s ease-in-out infinite alternate;
+      transform-origin: left;
+      animation: fill 14s cubic-bezier(.1, .6, .3, 1) both;
     }
 
-    @keyframes slide {
+    @keyframes fill {
+      from {
+        transform: scaleX(.04);
+      }
+
       to {
-        transform: translateX(150%);
+        transform: scaleX(.94);
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      #loading div::after {
-        animation: none;
-      }
+    #loading small {
+      min-height: 1.4em;
+      padding: 0 24px;
+      font: 400 15px system-ui, sans-serif;
+      color: #cbe6e2;
+      opacity: 0;
+      transition: opacity .3s;
     }
   </style>
 
   <title>Custom Craft</title>
   <link rel="manifest" href="manifest.json">
-
-  <!-- Starts the largest download before flutter_bootstrap.js asks for it. -->
-  <link rel="preload" href="main.dart.js" as="script">
-
 </head>
 
 <body>
-  <div id="loading" role="status">Loading Custom Craft<div></div>
+  <div id="loading" role="status">
+    <svg viewBox="0 0 72 55" aria-hidden="true">
+      <circle cx="36" cy="27.5" r="12.8" />
+      <g id="half">
+        <path d="M36 2.1A25.4 25.4 0 0 1 57.9 40.3" />
+        <path d="M36 14.7H8.8a6.3 6.3 0 0 1 0-12.6H64a6.3 6.3 0 0 1 0 12.6H57.9M8.8 2.1a6.3 6.3 0 0 1 0 12.6" />
+      </g>
+      <use href="#half" transform="rotate(180 36 27.5)" />
+    </svg>
+    Loading Custom Craft
+    <div></div>
+    <small></small>
   </div>
   <script>
-    addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
+    // tool/web_cache.dart fills this in. Without it, sw.js is not used.
+    const VERSION = '';
+    const worker = VERSION && navigator.serviceWorker;
+
+    function add(tag, attributes) {
+      document.head.append(Object.assign(document.createElement(tag), attributes));
+    }
+
+    // Starts the two large downloads now. Flutter asks for them one step later.
+    function preload() {
+      // Flutter makes the same choice between its two engines.
+      const isChromium = (navigator.vendor === 'Google Inc.' || navigator.userAgent.includes('Edg/'))
+        && typeof ImageDecoder !== 'undefined' && Intl.v8BreakIterator && Intl.Segmenter;
+      add('link', { rel: 'preload', as: 'script', href: 'main.dart.js' });
+      add('link', {
+        rel: 'preload',
+        as: 'fetch',
+        crossOrigin: 'anonymous',
+        href: `canvaskit/${isChromium ? 'chromium/' : ''}canvaskit.wasm`,
+      });
+    }
+
+    // Changes what an earlier visit has stored to this version of the app.
+    async function update() {
+      const isChanged = new Promise((resolve) =>
+        worker.addEventListener('controllerchange', resolve, { once: true }));
+      const next = await worker.register(`sw.js?${VERSION}`);
+      const coming = next.installing;
+      const hasFailed = new Promise((resolve) => coming?.addEventListener('statechange', () =>
+        coming.state === 'redundant' && resolve()));
+      // The stored version still works when the new one does not arrive.
+      await Promise.race([isChanged, hasFailed, new Promise((resolve) => setTimeout(resolve, 25000))]);
+    }
+
+    function note(text) {
+      const small = document.querySelector('#loading small');
+      if (!small) return;
+      small.textContent = text;
+      small.style.opacity = 1;
+    }
+
+    async function start() {
+      let stored;
+      try {
+        stored = (await worker?.getRegistration())?.active;
+        if (stored && !stored.scriptURL.endsWith(VERSION)) {
+          note('Getting the newest version');
+          await update();
+        }
+      } catch (error) {
+        console.warn('Could not look for a stored version:', error);
+      }
+      if (!stored) {
+        preload();
+        setTimeout(note, 4000, 'Only the first visit takes this long');
+      }
+      add('script', { src: 'flutter_bootstrap.js' });
+    }
+
+    addEventListener('flutter-first-frame', () => {
+      document.getElementById('loading').remove();
+      // Stores the app for the next visit, after the pages that people see first.
+      if (worker) setTimeout(async () => {
+        try {
+          await worker.register(`sw.js?${VERSION}`);
+          (await worker.ready).active.postMessage('store the rest');
+        } catch (error) {
+          console.warn('Could not store the app:', error);
+        }
+      }, 8000);
+    });
+    start();
   </script>
-  <script src="flutter_bootstrap.js" async></script>
 </body>
 
 </html>

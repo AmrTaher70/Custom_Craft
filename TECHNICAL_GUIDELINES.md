@@ -156,7 +156,8 @@ that is printed, in this order: crop, colours, flip, mask, border, shadow, repea
 
 1. Add the shape to `tool/models/garments.py`, make the GLB and go through the model checklist.
 2. Add it to `assets/catalog/products.json`; a new product also to `lib/models/product.dart`.
-3. Make its picture with `tool/models/product_pictures.dart`.
+3. Make its pictures with `tool/models/product_pictures.dart`: one for the lists, and one ending in
+   `_entrance` that stands in for the model while it loads. `extent` is the model's size in metres.
 4. `measurements` stay empty until someone has measured the real product. Then:
    `"measurements": {"M": {"width": 0, "length": 0, "sleeve": 0}}`, in centimetres.
 
@@ -194,6 +195,11 @@ change to the lights: white, black, dark teal and orange show a mistake first.
 GitHub Pages keeps `master` online with the same build settings as below, whether or not a PC is
 on (`.github/workflows/preview.yml`). It needs no secrets and must not get any. It is for reviews:
 GitHub does not allow Pages as the home of an online shop, so the real launch needs other hosting.
+
+`dart run tool/web_cache.dart` has to follow every build that goes online. It lets `web/sw.js` keep
+the app in the browser, so later visits start without a download. Files are stored with their hash,
+so a new version replaces only what changed, and `index.html` moves people to it when the page
+loads. Without that step the app works, but nothing is kept.
 
 For work that is not merged yet, `tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
 

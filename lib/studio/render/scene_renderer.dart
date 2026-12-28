@@ -15,8 +15,26 @@ import 'package:vector_math/vector_math.dart'
 
 final _studioFeatures = SceneFeatures.define(const {SceneFeature.shadows});
 
-/// Fetches the engine's own files, which every scene shares.
-Future<void> loadEngine() => Scene.initializeStaticResources();
+/// Draws [garment] once out of sight. That fetches and compiles everything that
+/// products share, which takes most of the time that the first one needs.
+Future<void> warmUpEngine(Garment garment, List<Fabric> fabrics) async {
+  final renderer = SceneRenderer();
+  try {
+    await renderer.load(garment);
+    for (final fabric in fabrics) {
+      await renderer.setFabric(fabric, fabrics.last, const Color(0xffffffff));
+    }
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawColor(const Color(0xffffffff), BlendMode.src);
+    final recording = recorder.endRecording();
+    final print = await recording.toImage(16, 16);
+    recording.dispose();
+    await renderer.setPrint(print, isFinal: true);
+    print.dispose();
+  } finally {
+    renderer.dispose();
+  }
+}
 
 /// Draws products with flutter_scene: WebGL 2 in browsers, Flutter GPU on phones.
 ///
@@ -72,7 +90,9 @@ class SceneRenderer implements ProductRenderer {
       ..roughnessFactor = 0.35
       ..setBaseColor(const Color(0xffC3C7CA).toRgba()),
   };
-  final Map<String, Texture2D> _textures = {};
+
+  /// The threads of each fabric, which all products share.
+  static final Map<String, Texture2D> _textures = {};
 
   @override
   Future<void> load(Garment garment) async {
@@ -109,7 +129,8 @@ class SceneRenderer implements ProductRenderer {
     // The smaller copies that keep a print calm at a distance take time to
     // make, so a print that is still moving goes without them.
     final sampling = isFinal ? const TextureSampling() : _quickSampling;
-    if (!isFinal) _pace.moved();
+    // The first picture of a product says little about the pace of the rest.
+    if (!isFinal && _next == null) _pace.moved();
     if (_print.sampling != sampling) _print.sampling = sampling;
     await _print.update(print, opaque: true);
     if (_next case (final garment, final parts)?) {
@@ -159,7 +180,7 @@ class SceneRenderer implements ProductRenderer {
     _view.requestFrame();
   }
 
-  Future<Texture2D> _normalMap(Fabric fabric) async {
+  static Future<Texture2D> _normalMap(Fabric fabric) async {
     final loaded = _textures[fabric.id];
     if (loaded != null) return loaded;
     final data = await rootBundle.load(fabric.normalMap);
@@ -172,7 +193,7 @@ class SceneRenderer implements ProductRenderer {
       opaque: true,
     );
     image.dispose();
-    return _textures[fabric.id] = texture;
+    return _textures[fabric.id] ??= texture;
   }
 
   /// The lights turn with the camera, as if the product turned in front of them.

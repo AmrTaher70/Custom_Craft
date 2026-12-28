@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:custom_craft/features/design/design_screen.dart';
 import 'package:custom_craft/features/home/design_card.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/features/product/entrance_picture.dart';
 import 'package:custom_craft/features/product/product_page.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/services/design_storage.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
@@ -462,6 +466,29 @@ void main() {
     // The zip does not keep prints off the chest.
     await tester.pump(const Duration(seconds: 1));
     expect((await addShape(tester)).anchor.part, 'front');
+  });
+
+  studioTest('options work while the model is still loading', (tester) async {
+    final gate = Completer<void>();
+    app.rendererUntil = gate.future;
+    await app.open(tester, const ProductPage(studioId: 'tshirt'));
+    await waitFor(tester, () => isShown(find.text('Oversized')));
+    expect(find.byType(EntrancePicture), findsOneWidget);
+    expect(find.byType(StudioViewport), findsNothing);
+    await tester.tap(find.text('Oversized'));
+    await tester.pump();
+    gate.complete();
+    await waitFor(tester, () => isShown(find.byType(StudioViewport)));
+    await waitFor(tester, () => app.renderer.prints > 2);
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(EntrancePicture), findsNothing);
+    final catalog = (await tester.runAsync(Catalog.shared))!;
+    final oversized = catalog.product('tshirt').style('oversized');
+    expect(
+      (app.renderer.garment.max - app.renderer.garment.min)
+          .distanceTo(oversized.extent),
+      lessThan(0.002),
+    );
   });
 
   studioTest('prints stay in place when the style changes', (tester) async {

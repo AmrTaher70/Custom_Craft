@@ -44,6 +44,9 @@ jobs:
       - name: Keep it out of search engines
         run: sed -i 's|<head>|<head><meta name="robots" content="noindex">|' build/web/index.html
 
+      - name: Let browsers keep the app
+        run: dart run tool/web_cache.dart
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build/web

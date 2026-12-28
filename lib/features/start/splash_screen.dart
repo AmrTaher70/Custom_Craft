@@ -8,6 +8,7 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/start/first_page.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/features/start/logo_painter.dart';
+import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/render/lazy_renderer.dart';
 import 'package:custom_craft/widgets/stitched_ring.dart';
@@ -48,7 +49,8 @@ class _SplashScreenState extends State<SplashScreen>
     duration: const Duration(milliseconds: 2800),
   );
 
-  /// For people who have seen it before.
+  /// For people who have seen it before, and for browsers, where everyone has
+  /// already waited for the download.
   static const _shortDuration = Duration(milliseconds: 1500);
   bool _started = false;
 
@@ -64,13 +66,12 @@ class _SplashScreenState extends State<SplashScreen>
     final session = context.read<Session>();
     await session.load();
     if (!mounted) return;
-    if (session.introSeen) _animation.duration = _shortDuration;
+    if (session.introSeen || kIsWeb) _animation.duration = _shortDuration;
     await _play();
     if (!mounted) return;
     // On the web nothing of the 3D view is here yet. It comes while people look
     // around, but not during the move to the next page.
-    if (kIsWeb)
-      Timer(const Duration(milliseconds: 1500), LazyRenderer.prefetch);
+    if (kIsWeb) Timer(const Duration(milliseconds: 800), LazyRenderer.prefetch);
     restartAt(
       context,
       session.isLoggedIn
@@ -87,6 +88,10 @@ class _SplashScreenState extends State<SplashScreen>
     if (MediaQuery.of(context).disableAnimations) {
       _animation.value = 1;
       return Future<void>.delayed(const Duration(seconds: 1));
+    }
+    // Home shows these. They arrive while the opening screens are up.
+    for (final product in Product.all) {
+      unawaited(precacheImage(AssetImage(product.picture), context));
     }
     // Decoding pictures during the animation would make it stutter.
     await Future.wait([

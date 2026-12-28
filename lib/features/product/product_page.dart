@@ -1,6 +1,7 @@
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/home/open_design.dart';
+import 'package:custom_craft/features/product/entrance_picture.dart';
 import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -56,12 +57,15 @@ class _ProductPageState extends State<ProductPage>
     );
     _turn();
     _studio.load().then((_) {
-      if (mounted && _studio.isReady) _entrance.forward();
+      if (!mounted || !_studio.isReady) return;
+      _entrance.forward();
+      _studio.prepareStyles();
     });
   }
 
   void _turn() => _studio.camera = StudioCamera(
-        yaw: -0.9 + 1.25 * Curves.easeOutCubic.transform(_entrance.value),
+        yaw: StudioCamera.entrance.yaw +
+            1.25 * Curves.easeOutCubic.transform(_entrance.value),
       );
 
   @override
@@ -89,40 +93,58 @@ class _ProductPageState extends State<ProductPage>
           Navigator.pop(context);
           openFlatEditor(context, product);
         },
-        child: LayoutBuilder(
-          builder: (_, constraints) {
-            final isWide = constraints.maxWidth >= _wide;
-            final preview = Stack(
-              children: [
-                const Positioned.fill(child: StudioBackdrop()),
-                Positioned.fill(
-                  child: Listener(
-                    onPointerDown: (_) => _entrance.stop(),
-                    child: StudioViewport(studio: _studio),
-                  ),
-                ),
-              ],
-            );
-            return Flex(
-              direction: isWide ? Axis.horizontal : Axis.vertical,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (isWide)
-                  Expanded(child: preview)
-                else
-                  SizedBox(
-                    height: constraints.maxHeight * 0.44,
-                    child: preview,
-                  ),
-                if (isWide)
-                  SizedBox(width: 436, child: _options())
-                else
-                  Expanded(child: _options()),
-              ],
-            );
-          },
-        ),
+        whileLoading: _content(isReady: false),
+        child: _content(isReady: true),
       ),
+    );
+  }
+
+  Widget _content({required bool isReady}) {
+    return LayoutBuilder(
+      builder: (_, constraints) {
+        final isWide = constraints.maxWidth >= _wide;
+        final preview = Stack(
+          children: [
+            const Positioned.fill(child: StudioBackdrop()),
+            // Stays below the model, which needs a moment for its first frame.
+            Positioned.fill(child: _entrancePicture()),
+            if (isReady)
+              Positioned.fill(
+                child: Listener(
+                  onPointerDown: (_) => _entrance.stop(),
+                  child: StudioViewport(studio: _studio),
+                ),
+              ),
+          ],
+        );
+        return Flex(
+          direction: isWide ? Axis.horizontal : Axis.vertical,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isWide)
+              Expanded(child: preview)
+            else
+              SizedBox(
+                height: constraints.maxHeight * 0.44,
+                child: preview,
+              ),
+            if (isWide)
+              SizedBox(width: 436, child: _options())
+            else
+              Expanded(child: _options()),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Seen until the model starts to turn.
+  Widget _entrancePicture() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([_entrance, _studio.model]),
+      builder: (_, __) => _entrance.isDismissed
+          ? EntrancePicture(style: _studio.product.style(_studio.chosenStyle))
+          : const SizedBox.expand(),
     );
   }
 

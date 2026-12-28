@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/studio/catalog/catalog.dart';
@@ -6,6 +7,7 @@ import 'package:custom_craft/studio/render/scene_renderer.dart'
     deferred as engine;
 import 'package:custom_craft/studio/render/studio_camera.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// A [ProductRenderer] whose 3D engine is not part of the first download of the
@@ -14,13 +16,39 @@ class LazyRenderer implements ProductRenderer {
   ProductRenderer? _renderer;
   bool _isDisposed = false;
 
-  /// Fetches what every product needs, so that the first one opens faster.
-  static Future<void> prefetch() async {
+  static Future<void>? _prefetching;
+
+  /// Gets ready what every product needs, so that they open at once.
+  static Future<void> prefetch() => _prefetching ??= _prefetch();
+
+  static Future<void> _prefetch() async {
     try {
       final catalog = await Catalog.shared();
-      await catalog.garment(catalog.products.first.styles.first);
-      await engine.loadLibrary();
-      await engine.loadEngine();
+      final first = [
+        for (final product in catalog.products) product.styles.first,
+      ];
+      final fabrics = {
+        for (final product in catalog.products) product.fabrics.first,
+        catalog.rib,
+      };
+      // What a product page shows before its model is there.
+      for (final style in first) {
+        unawaited(rootBundle.load(style.entrancePicture));
+      }
+      // All downloads run side by side.
+      final (garment, _, _) = await (
+        catalog.garment(first.first),
+        engine.loadLibrary(),
+        Future.wait(fabrics.map(catalog.ink)),
+      ).wait;
+      await engine.warmUpEngine(garment, [...fabrics]);
+      for (final product in catalog.products) {
+        for (final style in product.styles) {
+          await rootBundle.load(style.picture);
+          await rootBundle.load(style.entrancePicture);
+        }
+        await catalog.garment(product.styles.first);
+      }
     } catch (error) {
       // Opening a product tries again, and tells people when it fails.
       debugPrint('Could not prepare the 3D engine: $error');

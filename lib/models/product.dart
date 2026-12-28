@@ -35,7 +35,7 @@ class Product {
   /// pictures so far.
   final String? studioId;
 
-  /// A picture of the 3D model for the lists of products.
+  /// A small picture for the lists of products.
   final String? preview;
 
   final ProductCategory category;
@@ -87,6 +87,7 @@ class Product {
       frontGrey: 128,
       backGrey: 103,
       category: ProductCategory.women,
+      preview: 'assets/images/products/long_sleeve_woman_front.webp',
     ),
     Product(
       name: 'T-Shirt Women',
@@ -95,6 +96,7 @@ class Product {
       frontGrey: 145,
       backGrey: 147,
       category: ProductCategory.women,
+      preview: 'assets/images/products/front_tshirt_woman.webp',
     ),
     Product(
       name: 'Baby T-shirt',
@@ -103,6 +105,7 @@ class Product {
       frontGrey: 137,
       backGrey: 134,
       category: ProductCategory.baby,
+      preview: 'assets/images/products/baby_shirt_front.webp',
     ),
     Product(
       name: 'Baby Bodysuit',
@@ -111,6 +114,7 @@ class Product {
       frontGrey: 132,
       backGrey: 110,
       category: ProductCategory.baby,
+      preview: 'assets/images/products/baby_front.webp',
     ),
     Product(
       name: 'Bag',

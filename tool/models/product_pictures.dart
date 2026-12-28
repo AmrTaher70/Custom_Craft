@@ -4,7 +4,8 @@
 //
 // Serve build/web and open it: the browser downloads one PNG for each style of
 // the catalog. Cut off the empty borders, save them as WebP and put them in
-// assets/images/products/.
+// assets/images/products/. The pictures that end in _entrance keep their borders
+// and get 640 x 640 pixels.
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -57,9 +58,11 @@ class _PicturesState extends State<_Pictures> {
         );
         await studio.load();
         await studio.changeStyle(style);
-        model.setColor(_colors[product.id]!);
         await studio.settled;
         final name = style.model.split('/').last.split('.').first;
+        await _save(studio, StudioCamera.entrance, '${name}_entrance');
+        model.setColor(_colors[product.id]!);
+        await studio.settled;
         await _save(studio, const StudioCamera(yaw: 0.35), name);
         if (product.id == 'sweatshirt') {
           // This product has no photos for the 2D editor.
