@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:custom_craft/core/config.dart';
+import 'package:custom_craft/features/start/first_page.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/features/account/login_screen.dart';
 import 'package:custom_craft/features/account/sign_up_screen.dart';
 import 'package:custom_craft/features/start/intro_button.dart';
 import 'package:custom_craft/features/start/intro_wheel.dart';
@@ -84,8 +85,10 @@ class _IntroScreenState extends State<IntroScreen>
   void _leave({required bool toSignUp}) {
     context.read<Session>().markIntroSeen();
     final navigator = Navigator.of(context);
-    restartAt(context, const LoginScreen());
-    if (toSignUp) openPage(navigator.context, const SignUpScreen());
+    restartAt(context, firstPageForGuests());
+    if (toSignUp && !AppConfig.isPreview) {
+      openPage(navigator.context, const SignUpScreen());
+    }
   }
 
   /// A third of the page, or more where a small screen needs it for the text.

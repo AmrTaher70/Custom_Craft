@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/widgets/stitched_ring.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +54,7 @@ class IntroButtons extends StatelessWidget {
                 textStyle: label,
               ),
               onPressed: onLogIn,
-              child: const Text('Log in'),
+              child: const Text(AppConfig.isPreview ? 'Skip' : 'Log in'),
             ),
           ),
           Expanded(
@@ -115,7 +116,7 @@ class IntroButtons extends StatelessWidget {
             Opacity(
               opacity: (stretch * 2 - 1).clamp(0.0, 1.0),
               child: const Text(
-                'Sign up',
+                AppConfig.isPreview ? 'Start' : 'Sign up',
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.visible,

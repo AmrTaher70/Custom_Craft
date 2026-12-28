@@ -1,3 +1,4 @@
+import 'package:custom_craft/core/theme.dart';
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/navigation.dart';
@@ -7,7 +8,6 @@ import 'package:custom_craft/features/design/tool_bar.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/foundation.dart';
@@ -64,7 +64,13 @@ class _DesignScreenState extends State<DesignScreen> {
             : 'This design will be gone when you close the app, because it '
                 'could not be stored on your device.',
       );
-      openPage(context, SavedDesignScreen(image: picture, canEdit: true));
+      openPage(
+        context,
+        SavedDesignScreen(
+          image: picture,
+          onEdit: () => Navigator.pop(context),
+        ),
+      );
     } catch (error) {
       debugPrint('Could not save the design: $error');
       if (mounted) showMessage(context, 'Failed to save design');
@@ -76,46 +82,43 @@ class _DesignScreenState extends State<DesignScreen> {
   @override
   Widget build(BuildContext context) {
     final design = context.watch<DesignModel>();
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: PageAppBar(
-          title: 'Customize',
-          leading: AppCloseButton(onPressed: () => Navigator.pop(context)),
-          action: AppBarButton(
-            label: 'Save',
-            onPressed: _isSaving ? null : _save,
-          ),
+    return Scaffold(
+      appBar: PageAppBar(
+        title: 'Customize',
+        leading: AppCloseButton(onPressed: () => Navigator.pop(context)),
+        action: AppBarButton(
+          label: 'Save',
+          onPressed: _isSaving ? null : _save,
         ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ColoredBox(
-                color: const Color(0xffEFEFEF),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        child: DesignCanvas(
-                          boundaryKey: _canvasKey,
-                          design: design,
-                          side: _side,
-                        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ColoredBox(
+              color: AppColors.stage,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      child: DesignCanvas(
+                        boundaryKey: _canvasKey,
+                        design: design,
+                        side: _side,
                       ),
                     ),
-                    _SidePicker(
-                      design: design,
-                      side: _side,
-                      onChanged: (side) => setState(() => _side = side),
-                    ),
-                  ],
-                ),
+                  ),
+                  _SidePicker(
+                    design: design,
+                    side: _side,
+                    onChanged: (side) => setState(() => _side = side),
+                  ),
+                ],
               ),
             ),
-            LayerStrip(design: design),
-            const DesignToolBar(),
-          ],
-        ),
+          ),
+          LayerStrip(design: design),
+          const DesignToolBar(),
+        ],
       ),
     );
   }

@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// The app is designed for phones, so wide windows show it as a centred column.
+/// A page that uses the whole width of a large window.
+abstract interface class WidePage {}
+
+/// Most pages are designed for phones, so wide windows show them as a centred
+/// column. A [WidePage] is left alone.
+Widget framed(Widget page) => page is WidePage ? page : PhoneFrame(child: page);
+
 class PhoneFrame extends StatelessWidget {
   const PhoneFrame({super.key, required this.child});
 
@@ -13,7 +19,7 @@ class PhoneFrame extends StatelessWidget {
     final media = MediaQuery.of(context);
     if (media.size.width <= maxWidth) return child;
     return ColoredBox(
-      color: const Color(0xffE9EEF0),
+      color: const Color(0xffE3EAEB),
       child: Center(
         child: SizedBox(
           width: maxWidth,

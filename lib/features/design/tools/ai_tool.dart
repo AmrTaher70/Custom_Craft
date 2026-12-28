@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/services/image_generator.dart';
@@ -8,7 +10,10 @@ import 'package:provider/provider.dart';
 
 /// Creates a picture from a description and puts it on the product.
 class AiTool extends StatefulWidget {
-  const AiTool({super.key});
+  const AiTool({super.key, this.onImage});
+
+  /// Where the picture goes. Without it, it becomes a layer of the 2D design.
+  final ValueChanged<Uint8List>? onImage;
 
   @override
   State<AiTool> createState() => _AiToolState();
@@ -31,7 +36,7 @@ class _AiToolState extends State<AiTool> {
       setState(() => _error = 'Describe the picture first.');
       return;
     }
-    final design = context.read<DesignModel>();
+    final onImage = widget.onImage ?? context.read<DesignModel>().setAiImage;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -39,7 +44,7 @@ class _AiToolState extends State<AiTool> {
     try {
       final image = await context.read<ImageGenerator>().generate(prompt);
       if (!mounted) return; // The user closed the tool.
-      design.setAiImage(image);
+      onImage(image);
       Navigator.pop(context);
     } on ImageGeneratorException catch (error) {
       if (!mounted) return;

@@ -1,3 +1,4 @@
+import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/core/assets.dart';
 import 'package:flutter/material.dart';
 
@@ -20,9 +21,9 @@ class EmailSentDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const body = TextStyle(fontSize: 16, color: Colors.black);
+    const body = TextStyle(fontSize: 16, color: AppColors.icon);
     return AlertDialog(
-      backgroundColor: const Color(0xffFAFAFA),
+      backgroundColor: AppColors.card,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       actionsAlignment: MainAxisAlignment.center,
@@ -30,7 +31,7 @@ class EmailSentDialog extends StatelessWidget {
       titleTextStyle: const TextStyle(
         fontSize: 20,
         fontWeight: FontWeight.w600,
-        color: Colors.black,
+        color: AppColors.icon,
       ),
       content: SingleChildScrollView(
         child: Column(

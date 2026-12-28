@@ -1,3 +1,4 @@
+import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/start/splash_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
@@ -7,13 +8,21 @@ import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/image_generator.dart';
 import 'package:custom_craft/services/session.dart';
+import 'package:custom_craft/studio/model/studio_model.dart';
+import 'package:custom_craft/studio/render/product_renderer.dart';
+import 'package:custom_craft/studio/render/scene_renderer.dart';
 import 'package:custom_craft/widgets/phone_frame.dart';
+import 'package:custom_craft/widgets/preview_bar.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  // The fonts of the text tool are part of the app.
+  GoogleFonts.config.allowRuntimeFetching = false;
   runApp(
     DevicePreview(
       // The phone preview is a development tool, so released apps leave it out.
@@ -33,6 +42,7 @@ class CustomCraftApp extends StatelessWidget {
     required this.storage,
     this.accountService,
     this.imageGenerator,
+    this.createRenderer = SceneRenderer.new,
     this.home = const SplashScreen(),
   });
 
@@ -40,6 +50,7 @@ class CustomCraftApp extends StatelessWidget {
   final DesignStorage storage;
   final AccountService? accountService;
   final ImageGenerator? imageGenerator;
+  final ProductRenderer Function() createRenderer;
   final Widget home;
 
   @override
@@ -53,6 +64,8 @@ class CustomCraftApp extends StatelessWidget {
         ),
         Provider(create: (_) => imageGenerator ?? ImageGenerator()),
         ChangeNotifierProvider(create: (_) => DesignModel()),
+        ChangeNotifierProvider(create: (_) => StudioModel()),
+        Provider<ProductRenderer Function()>.value(value: createRenderer),
         ChangeNotifierProxyProvider<Session, SavedDesignsModel>(
           create: (_) => SavedDesignsModel(storage),
           update: (_, session, designs) =>
@@ -63,10 +76,16 @@ class CustomCraftApp extends StatelessWidget {
         title: 'Custom Craft',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
+        // A mouse can also drag the rows that scroll sideways.
+        scrollBehavior: const MaterialScrollBehavior().copyWith(
+          dragDevices: PointerDeviceKind.values.toSet(),
+        ),
         locale: DevicePreview.locale(context),
-        builder: (context, child) =>
-            DevicePreview.appBuilder(context, PhoneFrame(child: child!)),
-        home: home,
+        builder: (context, child) => DevicePreview.appBuilder(
+          context,
+          AppConfig.isPreview ? PreviewBar(child: child!) : child!,
+        ),
+        home: framed(home),
       ),
     );
   }

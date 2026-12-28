@@ -1,16 +1,29 @@
 import 'dart:math' as math;
 
+import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:flutter/material.dart';
 
 Route<T> _fadeRoute<T>(Widget page) => PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
-      transitionsBuilder: (_, animation, __, child) =>
-          FadeTransition(opacity: animation, child: child),
+      pageBuilder: (_, __, ___) => framed(page),
+      transitionsBuilder: (_, animation, __, child) {
+        final arrival = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.025), end: Offset.zero)
+                .animate(arrival),
+            child: child,
+          ),
+        );
+      },
     );
 
 Route<T> _circleRoute<T>(Widget page, Alignment center) => PageRouteBuilder<T>(
       transitionDuration: const Duration(milliseconds: 750),
-      pageBuilder: (_, __, ___) => page,
+      pageBuilder: (_, __, ___) => framed(page),
       transitionsBuilder: (_, animation, __, child) => ClipPath(
         clipper: _CircleClipper(
           CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic),
@@ -51,6 +64,10 @@ class _CircleClipper extends CustomClipper<Path> {
 /// Opens [page] on top of the current one.
 Future<T?> openPage<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(_fadeRoute(page));
+
+/// Opens [page] in the place of the current one.
+void replacePage(BuildContext context, Widget page) =>
+    Navigator.of(context).pushReplacement<void, void>(_fadeRoute(page));
 
 /// Opens [page] and closes everything behind it.
 ///

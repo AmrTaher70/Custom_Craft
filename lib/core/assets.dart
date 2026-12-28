@@ -1,7 +1,6 @@
 /// Paths of the images bundled with the app.
 abstract final class AssetsData {
   static const logo = 'assets/images/ccLogo.png';
-  static const background = 'assets/images/lastBackGround.png';
   static const googleLensLogo = 'assets/images/Google_Lens_Icon.svg.png';
   static const sheIn = 'assets/images/sheinLogo.png';
   static const bingLogo = 'assets/images/Bing-Emblem.png';
@@ -15,7 +14,6 @@ abstract final class AssetsData {
   static const contactUsBackground = 'assets/images/backGroundOfContantUs.png';
   static const homePage = 'assets/images/homePage.png';
   static const imageProfile = 'assets/images/ProfilePicture.png';
-  static const navBarBackground = 'assets/images/navBarBackground.png';
 
   /// Light grey products, small enough to animate smoothly when tinted.
   static const introHoodie = 'assets/images/intro/hoodie.png';

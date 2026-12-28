@@ -13,7 +13,7 @@ class ShapeTool extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = context.watch<DesignModel>();
-    return _PictureTool(
+    return PictureTool(
       title: 'Shapes',
       colorLabel: 'Shape Color',
       pictures: AssetsData.shapes,
@@ -31,7 +31,7 @@ class IconTool extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final design = context.watch<DesignModel>();
-    return _PictureTool(
+    return PictureTool(
       title: 'Icons',
       colorLabel: 'Icon Color',
       pictures: AssetsData.icons,
@@ -44,8 +44,9 @@ class IconTool extends StatelessWidget {
 }
 
 /// Picks one picture and its colour. Tapping the selected picture removes it.
-class _PictureTool extends StatelessWidget {
-  const _PictureTool({
+class PictureTool extends StatelessWidget {
+  const PictureTool({
+    super.key,
     required this.title,
     required this.colorLabel,
     required this.pictures,
@@ -53,6 +54,7 @@ class _PictureTool extends StatelessWidget {
     required this.color,
     required this.onSelected,
     required this.onColorChanged,
+    this.onDone,
   });
 
   final String title;
@@ -63,12 +65,21 @@ class _PictureTool extends StatelessWidget {
   final ValueChanged<String?> onSelected;
   final ValueChanged<Color> onColorChanged;
 
+  /// Runs when "Done" is tapped, before the tool closes.
+  final VoidCallback? onDone;
+
   @override
   Widget build(BuildContext context) {
     final selected = this.selected;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: ToolAppBar(title: title, onDone: () => Navigator.pop(context)),
+      appBar: ToolAppBar(
+        title: title,
+        onDone: () {
+          onDone?.call();
+          Navigator.pop(context);
+        },
+      ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Column(

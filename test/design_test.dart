@@ -26,9 +26,9 @@ void main() {
         matching: find.byType(GestureDetector),
       );
 
-  testWidgets('every product opens in the editor', (tester) async {
+  testWidgets('products without a model open in the 2D editor', (tester) async {
     await app.open(tester, const ProductScreen());
-    for (final product in Product.all) {
+    for (final product in Product.all.where((p) => p.studioId == null)) {
       await tester.ensureVisible(find.text(product.name));
       await tester.tap(find.text(product.name));
       await tester.pumpAndSettle();
@@ -95,7 +95,7 @@ void main() {
     await app.open(tester, const HomeScreen(), userName: 'Sara');
     await tester.tap(find.byTooltip('New design'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Hoodie'));
+    await tester.tap(find.text('Baby T-shirt'));
     await tester.pumpAndSettle();
     designOf(tester).setShape(AssetsData.shapes.first);
     await tester.pumpAndSettle();
@@ -127,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(app.storage.designs['user:Sara'], isEmpty);
-    expect(find.text('No Designs Yet'), findsOneWidget);
+    expect(find.text('No designs yet'), findsOneWidget);
   });
 
   testWidgets('AI tool explains a missing key', (tester) async {

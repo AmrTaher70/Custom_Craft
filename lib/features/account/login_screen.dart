@@ -85,10 +85,13 @@ class _LoginScreenState extends State<LoginScreen> with FormSubmitter {
               ),
             ),
             TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
               onPressed: () => openPage(context, const ForgotPasswordScreen()),
               child: const Text(
                 'Forgot Password?',
-                style: TextStyle(color: Color(0xffD33535)),
+                style: TextStyle(color: AppColors.red),
               ),
             ),
           ],

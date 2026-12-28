@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -51,46 +50,43 @@ class SavedDesignScreen extends StatelessWidget {
   const SavedDesignScreen({
     super.key,
     required this.image,
-    this.canEdit = false,
+    this.onEdit,
   });
 
   final Uint8List image;
 
-  /// True right after saving, while the editor is still open underneath.
-  final bool canEdit;
+  /// Goes back to the editor. Null for pictures that can no longer be edited.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: PageAppBar(
-          title: 'Your Design',
-          leading: AppCloseButton(onPressed: () => backToHome(context)),
-          action: canEdit
-              ? AppBarButton(
-                  label: 'Edit',
-                  outlined: true,
-                  onPressed: () => Navigator.pop(context),
-                )
-              : null,
-        ),
-        body: Column(
-          children: [
-            Expanded(
-              child: InteractiveViewer(
-                maxScale: 5,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Image.memory(image, semanticLabel: 'Your design'),
-                  ),
+    return Scaffold(
+      appBar: PageAppBar(
+        title: 'Your Design',
+        leading: AppCloseButton(onPressed: () => backToHome(context)),
+        action: onEdit == null
+            ? null
+            : AppBarButton(
+                label: 'Edit',
+                outlined: true,
+                onPressed: onEdit,
+              ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: InteractiveViewer(
+              maxScale: 5,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Image.memory(image, semanticLabel: 'Your design'),
                 ),
               ),
             ),
-            const _FindAndPrintPanel(),
-          ],
-        ),
+          ),
+          const _FindAndPrintPanel(),
+        ],
       ),
     );
   }
@@ -108,8 +104,8 @@ class _FindAndPrintPanel extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(width: 3, color: Colors.white),
-        color: const Color(0x66FAFAFA),
+        border: Border.all(color: AppColors.divider),
+        color: AppColors.card,
       ),
       child: const Column(
         children: [

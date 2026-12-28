@@ -27,28 +27,55 @@ const _fonts = [
 ];
 
 /// Writes text on the product, with its own font, colour and alignment.
-class TextTool extends StatefulWidget {
+class TextTool extends StatelessWidget {
   const TextTool({super.key});
 
   @override
-  State<TextTool> createState() => _TextToolState();
+  Widget build(BuildContext context) {
+    final design = context.read<DesignModel>();
+    return TextEditor(
+      text: design.text,
+      color: design.textColor,
+      align: design.textAlign,
+      font: design.font,
+      onDone: design.setText,
+    );
+  }
 }
 
-class _TextToolState extends State<TextTool> {
-  late final TextEditingController _text;
-  late Color _color;
-  late TextAlign _align;
-  late String _font;
+typedef TextChanged = void Function({
+  required String text,
+  required Color color,
+  required TextAlign align,
+  required String font,
+});
+
+/// The page where a text is written and styled.
+class TextEditor extends StatefulWidget {
+  const TextEditor({
+    super.key,
+    this.text = '',
+    this.color = Colors.white,
+    this.align = TextAlign.center,
+    this.font = 'Bitter',
+    required this.onDone,
+  });
+
+  final String text;
+  final Color color;
+  final TextAlign align;
+  final String font;
+  final TextChanged onDone;
 
   @override
-  void initState() {
-    super.initState();
-    final design = context.read<DesignModel>();
-    _text = TextEditingController(text: design.text);
-    _color = design.textColor;
-    _align = design.textAlign;
-    _font = design.font;
-  }
+  State<TextEditor> createState() => _TextEditorState();
+}
+
+class _TextEditorState extends State<TextEditor> {
+  late final _text = TextEditingController(text: widget.text);
+  late Color _color = widget.color;
+  late TextAlign _align = widget.align;
+  late String _font = widget.font;
 
   @override
   void dispose() {
@@ -57,9 +84,7 @@ class _TextToolState extends State<TextTool> {
   }
 
   void _done() {
-    context
-        .read<DesignModel>()
-        .setText(text: _text.text, color: _color, align: _align, font: _font);
+    widget.onDone(text: _text.text, color: _color, align: _align, font: _font);
     Navigator.pop(context);
   }
 
