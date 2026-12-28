@@ -12,6 +12,9 @@ class AppTextField extends StatefulWidget {
     this.isPassword = false,
     this.keyboardType,
     this.maxLines = 1,
+    this.help,
+    this.autofillHints,
+    this.onSubmitted,
   });
 
   final String label;
@@ -21,6 +24,13 @@ class AppTextField extends StatefulWidget {
   final bool isPassword;
   final TextInputType? keyboardType;
   final int maxLines;
+
+  /// What the field accepts, shown under it.
+  final String? help;
+  final Iterable<String>? autofillHints;
+
+  /// Runs on the "done" key. Without it, the key goes to the next field.
+  final VoidCallback? onSubmitted;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -55,13 +65,23 @@ class _AppTextFieldState extends State<AppTextField> {
       obscureText: widget.isPassword && _isHidden,
       keyboardType: widget.keyboardType,
       maxLines: widget.maxLines,
+      autofillHints: widget.autofillHints,
+      textInputAction: widget.maxLines > 1
+          ? null
+          : widget.onSubmitted == null
+              ? TextInputAction.next
+              : TextInputAction.done,
+      onFieldSubmitted:
+          widget.onSubmitted == null ? null : (_) => widget.onSubmitted!(),
       style: const TextStyle(color: AppColors.icon),
       decoration: InputDecoration(
         labelText: widget.label,
         alignLabelWithHint: true,
         labelStyle: const TextStyle(color: AppColors.mutedText),
         floatingLabelStyle: const TextStyle(color: AppColors.primary),
-        errorMaxLines: 2,
+        helperText: widget.help,
+        helperMaxLines: 3,
+        errorMaxLines: 3,
         filled: true,
         fillColor: AppColors.field,
         border: _border(AppColors.divider),

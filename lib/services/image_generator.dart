@@ -27,8 +27,10 @@ class ImageGenerator {
   final http.Client _client;
   final String apiKey;
 
+  bool get isSetUp => apiKey.isNotEmpty;
+
   Future<Uint8List> generate(String prompt) async {
-    if (apiKey.isEmpty) {
+    if (!isSetUp) {
       throw const ImageGeneratorException('AI images are not set up yet.');
     }
 
@@ -66,7 +68,7 @@ class ImageGenerator {
 
     if (response.statusCode != 200) {
       throw const ImageGeneratorException(
-        'The image could not be created. Try a different prompt.',
+        'The image could not be created. Try to describe it differently.',
       );
     }
     return response.bodyBytes;

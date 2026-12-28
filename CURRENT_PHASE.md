@@ -19,6 +19,23 @@ Updated: 28 December 2026
 - Pictures now always show the side that was asked for. Before, a picture taken while the graphics
   chip was busy could show the frame before
 
+## User experience pass over the whole app
+
+Made with the Impeccable skill, after the owner asked for it on 28 December 2026. The logo, the
+colours, the products and all tools stayed.
+
+- The 2D editor asks before unsaved work is left. Before, another product replaced it silently
+- Every page works with the largest text size on a small phone. Log in and the finished design
+  used to run off the screen
+- The finished design shows the names of the sites and print shops, and Export is its main button
+- First visit: Home goes straight to the products, the studio and the drawing page say how to begin
+- The text editor shows the text on the colour of the product
+- Color buttons have an icon, and the 2D editor can use any color too
+- The AI tool says at once when AI is not set up. When it is, it offers ideas to tap
+- Forms: password rules are visible before typing, the keyboard's key goes to the next field, and
+  password managers can fill them in
+- Help and the password pages have the same bar as the other pages. One way of writing titles
+
 ## Changed on purpose
 
 - Save in the 3D studio no longer downloads a picture by itself in browsers. That is Export's work
@@ -27,7 +44,9 @@ Updated: 28 December 2026
 
 ## Checked
 
-- 127 automated tests, one of them with 20 elements through saving, a restart, changes and undo
+- 153 automated tests, one of them with 20 elements through saving, a restart, changes and undo
+- The changed screens of the user experience pass on the web, at 390 x 844 and partly at 1280 x 800.
+  Not in the emulator again
 - Web in Chromium at 390 x 844 with touch: undo of a style change, reload without saving, reopening,
   duplicate, folders, export of every side at 3451 x 4096 pixels without seams or a lost background
 - Android 11 in an emulator, installed over the Phase 3 app: its design opened complete; undo,

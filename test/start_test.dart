@@ -25,7 +25,6 @@ const _singleImages = [
   AssetsData.newPassword,
   AssetsData.createNewPassword,
   AssetsData.goConfirmEmail,
-  AssetsData.contactUsBackground,
   AssetsData.homePage,
   AssetsData.imageProfile,
   AssetsData.rocket,

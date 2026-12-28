@@ -23,11 +23,13 @@ class AccountCard extends StatelessWidget {
                 border: Border.all(color: AppColors.divider),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: children,
+              child: AutofillGroup(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: children,
+                  ),
                 ),
               ),
             ),
@@ -58,6 +60,7 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: PageAppBar(title: title, leading: const AppBackButton()),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -65,14 +68,7 @@ class AccountPage extends StatelessWidget {
             key: formKey,
             child: Column(
               children: [
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: SquareBackButton(),
-                ),
-                const SizedBox(height: 8),
-                Text(title, style: AppTextStyles.pageTitle),
-                const SizedBox(height: 24),
-                Image.asset(image, height: 200),
+                Image.asset(image, height: 180, excludeFromSemantics: true),
                 const SizedBox(height: 24),
                 Text(
                   description,

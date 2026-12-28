@@ -1,5 +1,7 @@
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/design/tools/color_picker_button.dart';
 import 'package:custom_craft/models/design_model.dart';
+import 'package:custom_craft/studio/model/json_values.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -42,30 +44,18 @@ class _ColorToolState extends State<ColorTool> {
     Navigator.pop(context);
   }
 
+  void _pick(Color color) => setState(() => _color = color);
+
   Widget _swatches(List<Color> colors) => Wrap(
         spacing: 10,
         runSpacing: 10,
         children: [
           for (final color in colors)
-            GestureDetector(
-              onTap: () => setState(() => _color = color),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    width: 3,
-                    color: color == _color
-                        ? AppColors.primary
-                        : Colors.transparent,
-                  ),
-                ),
-                child: color == _color
-                    ? const Icon(Icons.check, color: Colors.white, size: 20)
-                    : null,
-              ),
+            ColorSwatchButton(
+              color: color,
+              label: 'Product color ${colorToHex(color)}',
+              isSelected: color == _color,
+              onTap: () => _pick(color),
             ),
         ],
       );
@@ -79,15 +69,22 @@ class _ColorToolState extends State<ColorTool> {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         children: [
-          const Text('Pick Color', style: AppTextStyles.sectionTitle),
-          const SizedBox(height: 16),
+          const Text('Colors', style: AppTextStyles.label),
+          const SizedBox(height: Gaps.s),
           _swatches(_basicColors),
-          const Divider(height: 48),
+          const SizedBox(height: Gaps.m),
+          ColorPickerButton(
+            label: 'Any color',
+            color: _color ?? Colors.white,
+            onChanged: _pick,
+          ),
           if (usedColors.isNotEmpty) ...[
-            const Text('Used Colors', style: AppTextStyles.sectionTitle),
-            const SizedBox(height: 16),
+            const SizedBox(height: Gaps.l),
+            const Text('Used before', style: AppTextStyles.label),
+            const SizedBox(height: Gaps.s),
             _swatches(usedColors),
           ],
+          const SizedBox(height: Gaps.l),
         ],
       ),
     );

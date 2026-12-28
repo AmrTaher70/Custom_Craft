@@ -2,6 +2,7 @@ import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/home/design_card.dart';
 import 'package:custom_craft/features/home/design_menu.dart';
+import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
@@ -108,26 +109,31 @@ class _MyDesignsScreenState extends State<MyDesignsScreen> {
     final shown = all.where(_matches).toList()..sort(_order.compare);
     final isEmpty = all.isEmpty && saved.folders.isEmpty;
     return Scaffold(
-      appBar: const PageAppBar(title: 'My Designs', leading: AppBackButton()),
+      appBar: const PageAppBar(title: 'My designs', leading: AppBackButton()),
       floatingActionButton: isEmpty ? null : const NewDesignButton(),
-      body: isEmpty
-          ? const Center(child: NoDesigns())
-          : CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(child: WideContent(child: _tools(all))),
-                SliverToBoxAdapter(
-                  child: WideContent(isPadded: false, child: _folders(saved)),
+      body: saved.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : isEmpty
+              ? const Center(
+                  child: SingleChildScrollView(child: _NoDesigns()),
+                )
+              : CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(child: WideContent(child: _tools(all))),
+                    SliverToBoxAdapter(
+                      child:
+                          WideContent(isPadded: false, child: _folders(saved)),
+                    ),
+                    if (_folder case final folder?)
+                      SliverToBoxAdapter(
+                        child: WideContent(child: _folderBar(saved, folder)),
+                      ),
+                    if (shown.isEmpty)
+                      SliverToBoxAdapter(child: _nothing())
+                    else
+                      _grid(shown),
+                  ],
                 ),
-                if (_folder case final folder?)
-                  SliverToBoxAdapter(
-                    child: WideContent(child: _folderBar(saved, folder)),
-                  ),
-                if (shown.isEmpty)
-                  SliverToBoxAdapter(child: _nothing())
-                else
-                  _grid(shown),
-              ],
-            ),
     );
   }
 
@@ -340,24 +346,29 @@ class _MyDesignsScreenState extends State<MyDesignsScreen> {
       );
 }
 
-class NoDesigns extends StatelessWidget {
-  const NoDesigns({super.key});
+class _NoDesigns extends StatelessWidget {
+  const _NoDesigns();
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(Gaps.l),
+    return Padding(
+      padding: const EdgeInsets.all(Gaps.l),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.brush_outlined, size: 32, color: AppColors.sky),
-          SizedBox(height: Gaps.s),
-          Text('No designs yet', style: AppTextStyles.label),
-          SizedBox(height: 4),
-          Text(
+          const Icon(Icons.brush_outlined, size: 32, color: AppColors.sky),
+          const SizedBox(height: Gaps.s),
+          const Text('No designs yet', style: AppTextStyles.label),
+          const SizedBox(height: 4),
+          const Text(
             'What you make is saved here, ready to continue.',
             textAlign: TextAlign.center,
             style: AppTextStyles.small,
+          ),
+          const SizedBox(height: Gaps.m),
+          ElevatedButton(
+            onPressed: () => openPage(context, const ProductScreen()),
+            child: const Text('Choose a product'),
           ),
         ],
       ),

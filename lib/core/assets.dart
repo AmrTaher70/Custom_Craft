@@ -11,7 +11,6 @@ abstract final class AssetsData {
   static const newPassword = 'assets/images/newPasswordImage.png';
   static const createNewPassword = 'assets/images/createNewPassword.png';
   static const goConfirmEmail = 'assets/images/goConfirmYourEmail.png';
-  static const contactUsBackground = 'assets/images/backGroundOfContantUs.png';
   static const homePage = 'assets/images/homePage.png';
   static const imageProfile = 'assets/images/ProfilePicture.png';
 

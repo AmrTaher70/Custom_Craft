@@ -389,7 +389,7 @@ void main() {
   studioTest('colors are typed and kept', (tester) async {
     await openStudio(tester);
     await openPart(tester, find.text('Color'));
-    await openPart(tester, find.bySemanticsLabel('Pick Any Color'));
+    await openPart(tester, find.bySemanticsLabel('Pick Any color'));
     await tester.enterText(find.widgetWithText(TextField, 'HEX'), '#12ab34');
     await tester.pump();
     expect(modelOf(tester).design.color, const Color(0xff12AB34));

@@ -5,7 +5,6 @@ import 'package:custom_craft/studio/surface/alignment.dart';
 import 'package:custom_craft/studio/surface/photo_colors.dart';
 import 'package:custom_craft/studio/ui/background_sheet.dart';
 import 'package:custom_craft/studio/ui/crop_sheet.dart';
-import 'package:custom_craft/studio/ui/product_options.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:custom_craft/studio/ui/tool_sheet.dart';
 import 'package:custom_craft/widgets/app_bars.dart';

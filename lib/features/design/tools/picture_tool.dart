@@ -15,7 +15,7 @@ class ShapeTool extends StatelessWidget {
     final design = context.watch<DesignModel>();
     return PictureTool(
       title: 'Shapes',
-      colorLabel: 'Shape Color',
+      colorLabel: 'Shape color',
       pictures: AssetsData.shapes,
       selected: design.shape,
       color: design.shapeColor,
@@ -33,7 +33,7 @@ class IconTool extends StatelessWidget {
     final design = context.watch<DesignModel>();
     return PictureTool(
       title: 'Icons',
-      colorLabel: 'Icon Color',
+      colorLabel: 'Icon color',
       pictures: AssetsData.icons,
       selected: design.icon,
       color: design.iconColor,
@@ -90,10 +90,15 @@ class PictureTool extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.mutedText),
+                border: Border.all(color: AppColors.divider),
               ),
+              alignment: Alignment.center,
               child: selected == null
-                  ? null
+                  ? const Text(
+                      'Tap one to add it, and again to remove it',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.hint,
+                    )
                   : TintedPicture(
                       selected,
                       color: color,

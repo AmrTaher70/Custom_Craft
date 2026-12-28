@@ -3,7 +3,8 @@ import 'package:custom_craft/features/design/design_canvas.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:flutter/material.dart';
 
-/// The layers in use. Tapping one makes it the layer that moves.
+/// The layers in use. Tapping one makes it the layer that moves, and lets it be
+/// removed.
 class LayerStrip extends StatelessWidget {
   const LayerStrip({super.key, required this.design});
 
@@ -53,50 +54,45 @@ class _LayerThumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = layer == design.activeLayer;
-    return SizedBox(
-      width: 76,
-      child: Stack(
-        children: [
-          Center(
-            child: Semantics(
-              button: true,
-              selected: isActive,
-              label: 'Move ${layer.name}',
-              child: GestureDetector(
-                onTap: () => design.selectLayer(layer),
-                child: Container(
-                  height: 60,
-                  width: 60,
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    // Dark enough to see white text and icons.
-                    color: const Color(0xffB0B0B0),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      width: 2,
-                      color: isActive ? AppColors.primary : Colors.transparent,
-                    ),
+    return Row(
+      children: [
+        Semantics(
+          button: true,
+          selected: isActive,
+          label: 'Move ${layer.label}',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => design.selectLayer(layer),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Container(
+                height: 60,
+                width: 60,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  // Dark enough to see white text and icons.
+                  color: const Color(0xffB0B0B0),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    width: 2,
+                    color: isActive ? AppColors.primary : Colors.transparent,
                   ),
-                  child: FittedBox(
-                    child: LayerContent(design: design, layer: layer),
-                  ),
+                ),
+                child: FittedBox(
+                  child: LayerContent(design: design, layer: layer),
                 ),
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.topLeft,
-            child: IconButton(
-              tooltip: 'Remove ${layer.name}',
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-              icon: const Icon(Icons.cancel, color: Colors.red, size: 18),
-              onPressed: () => design.removeLayer(layer),
-            ),
+        ),
+        if (isActive)
+          IconButton(
+            tooltip: 'Remove ${layer.label}',
+            icon: const Icon(Icons.delete_outline_rounded),
+            color: AppColors.red,
+            onPressed: () => design.removeLayer(layer),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

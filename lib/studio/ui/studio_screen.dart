@@ -360,6 +360,12 @@ class _StudioScreenState extends State<StudioScreen>
                       bottom: 8,
                       child: _ViewButtons(studio: _studio, onMove: _flyTo),
                     ),
+                    Positioned(
+                      left: 64,
+                      right: 64,
+                      top: 12,
+                      child: _FirstSteps(studio: _studio),
+                    ),
                   ],
                 ),
               ),
@@ -400,6 +406,34 @@ class _AboveSheet extends StatelessWidget {
           );
         },
         child: child,
+      ),
+    );
+  }
+}
+
+/// Tells how to begin, until something is on the product.
+class _FirstSteps extends StatelessWidget {
+  const _FirstSteps({required this.studio});
+
+  final StudioController studio;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([studio.model, studio.sheetTop]),
+        builder: (_, __) => AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: studio.model.design.elements.isEmpty &&
+                  studio.sheetTop.value == null
+              ? 1
+              : 0,
+          child: const Text(
+            'Drag to turn it. Add text, photos and more with the tools below.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.small,
+          ),
+        ),
       ),
     );
   }
@@ -490,7 +524,13 @@ class _ZoomButtons extends StatelessWidget {
             listenable: studio,
             builder: (_, __) => PopupMenuButton<void>(
               tooltip: 'Grid and snapping',
-              icon: Icon(studio.isGridOn ? Icons.grid_on : Icons.grid_off),
+              icon: Icon(
+                Icons.grid_on,
+                color: studio.isGridOn ? AppColors.primary : AppColors.icon,
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: studio.isGridOn ? AppColors.mint : null,
+              ),
               itemBuilder: (_) => [
                 CheckedPopupMenuItem(
                   checked: studio.isGridOn,

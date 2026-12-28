@@ -136,29 +136,3 @@ class AppBarButton extends StatelessWidget {
     );
   }
 }
-
-/// The small square back button on the account pages.
-class SquareBackButton extends StatelessWidget {
-  const SquareBackButton({super.key, this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      width: 44,
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.divider),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: IconButton(
-        tooltip: 'Back',
-        padding: EdgeInsets.zero,
-        onPressed: onPressed ?? () => Navigator.maybePop(context),
-        icon: const Icon(Icons.arrow_back_outlined, color: AppColors.primary),
-      ),
-    );
-  }
-}
