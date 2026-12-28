@@ -2,13 +2,14 @@ import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/tools/ai_tool.dart';
-import 'package:custom_craft/features/design/tools/color_picker_button.dart';
 import 'package:custom_craft/features/design/tools/picture_tool.dart';
 import 'package:custom_craft/features/design/tools/text_tool.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
+import 'package:custom_craft/studio/ui/product_options.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/tool_buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -26,10 +27,10 @@ class StudioToolBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tools = <(String, IconData, VoidCallback)>[
+      ('Product', Icons.checkroom_rounded, () => _openProduct(context)),
       ('AI', Icons.auto_fix_high_outlined, () => _addAiImage(context)),
       ('Text', Icons.text_fields_outlined, () => _addText(context)),
       ('Color', Icons.color_lens_outlined, () => _openColors(context)),
-      ('Fabric', Icons.texture, () => _openFabrics(context)),
       ('Shapes', Icons.circle_outlined, () => _addPicture(context, 'shape')),
       (
         'Icons',
@@ -38,40 +39,13 @@ class StudioToolBar extends StatelessWidget {
       ),
       ('Photos', Icons.photo_outlined, () => _addPhoto(context)),
     ];
-    return Container(
-      height: 76,
-      margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-      decoration: const BoxDecoration(
-        color: AppColors.panel,
-        border: Border(top: BorderSide(color: Colors.white)),
-      ),
-      child: Row(
-        children: [
-          for (final (label, icon, onTap) in tools)
-            Expanded(
-              child: InkResponse(
-                onTap: onTap,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 26),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      child: Text(label, style: const TextStyle(fontSize: 14)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
+    return ToolButtons(tools: tools);
   }
 
   Future<void> _addText(BuildContext context) => _openSheet(
         context,
         (sheet) => TextEditor(
-          color: _readableOn(studio.model.design.color),
+          color: readableOn(studio.model.design.color),
           onDone: ({
             required text,
             required color,
@@ -93,7 +67,7 @@ class StudioToolBar extends StatelessWidget {
         context,
         (sheet) => _PictureChooser(
           type: type,
-          color: _readableOn(studio.model.design.color),
+          color: readableOn(studio.model.design.color),
           onDone: (content) => _add(
             context,
             content,
@@ -132,13 +106,13 @@ class StudioToolBar extends StatelessWidget {
   Future<void> _openColors(BuildContext context) => _openSheet(
         context,
         (_) => _ColorSheet(studio: studio),
-        height: 0.42,
+        height: 0.4,
       );
 
-  Future<void> _openFabrics(BuildContext context) => _openSheet(
+  Future<void> _openProduct(BuildContext context) => _openSheet(
         context,
-        (_) => _FabricSheet(studio: studio),
-        height: 0.36,
+        (_) => _ProductSheet(studio: studio),
+        height: 0.46,
       );
 }
 
@@ -206,12 +180,6 @@ Future<void> editElement(
   }
 }
 
-/// Black or white, whichever can be seen on [background].
-Color _readableOn(Color background) =>
-    ThemeData.estimateBrightnessForColor(background) == Brightness.light
-        ? AppColors.ink
-        : Colors.white;
-
 Future<void> _openSheet(
   BuildContext context,
   WidgetBuilder builder, {
@@ -221,7 +189,7 @@ Future<void> _openSheet(
       context: context,
       isScrollControlled: true,
       clipBehavior: Clip.antiAlias,
-      backgroundColor: const Color(0xffF5F5F5),
+      backgroundColor: AppColors.page,
       // Low sheets change the product behind them, so keep that visible.
       barrierColor: height < 0.5 ? Colors.transparent : null,
       builder: (context) =>
@@ -279,111 +247,39 @@ class _ColorSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final model = studio.model;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: ToolAppBar(title: 'Color', onDone: () => Navigator.pop(context)),
-      body: ListenableBuilder(
-        listenable: model,
-        builder: (_, __) => ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          children: [
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final color in studio.product.colors)
-                  _Swatch(
-                    color: color,
-                    isSelected: color == model.design.color,
-                    onTap: () => model.setColor(color),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            ColorPickerButton(
-              label: 'Any Color',
-              color: model.design.color,
-              onChanged: model.setColor,
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.m),
+        child: ColorOptions(studio: studio),
       ),
     );
   }
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.color,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: 'Product color ${colorToHex(color)}',
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              width: isSelected ? 3 : 1,
-              color: isSelected ? AppColors.primary : Colors.black26,
-            ),
-          ),
-          child: isSelected
-              ? Icon(Icons.check, color: _readableOn(color), size: 20)
-              : null,
-        ),
-      ),
-    );
-  }
-}
-
-class _FabricSheet extends StatelessWidget {
-  const _FabricSheet({required this.studio});
+/// The product itself, which can change at any time. The design stays.
+class _ProductSheet extends StatelessWidget {
+  const _ProductSheet({required this.studio});
 
   final StudioController studio;
 
   @override
   Widget build(BuildContext context) {
-    final model = studio.model;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: ToolAppBar(title: 'Fabric', onDone: () => Navigator.pop(context)),
-      body: ListenableBuilder(
-        listenable: model,
-        builder: (_, __) => ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+      appBar: ToolAppBar(
+        title: studio.product.name,
+        onDone: () => Navigator.pop(context),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Gaps.l, 0, Gaps.l, Gaps.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: [
-                for (final fabric in studio.product.fabrics)
-                  ButtonSegment(value: fabric.id, label: Text(fabric.name)),
-              ],
-              selected: {model.design.fabric},
-              onSelectionChanged: (value) => model.setFabric(value.single),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Shows how the fabric looks. The print shop decides which '
-              'materials it can offer.',
-              style: TextStyle(fontSize: 15, color: AppColors.mutedText),
-            ),
+            StyleOptions(studio: studio),
+            FabricOptions(studio: studio),
+            SizeOptions(studio: studio),
           ],
         ),
       ),

@@ -127,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(app.storage.designs['user:Sara'], isEmpty);
-    expect(find.text('No Designs Yet'), findsOneWidget);
+    expect(find.text('No designs yet'), findsOneWidget);
   });
 
   testWidgets('AI tool explains a missing key', (tester) async {

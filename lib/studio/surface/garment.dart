@@ -332,4 +332,56 @@ class Garment {
       turn: anchor.turn,
     );
   }
+
+  /// The place for [anchor], which was on a product of another shape: the
+  /// closest one that faces the same way, on the same part if there is one.
+  Anchor adopt(Anchor anchor) {
+    final part = partIndexOf(anchor.part);
+    final (first, last) = part < 0
+        ? (0, _partOf.length)
+        : (firstTriangle[part], firstTriangle[part + 1]);
+    var best = double.infinity;
+    late int triangle;
+    late Vector3 place;
+    for (var t = first; t < last; t++) {
+      final facing = _at(_faceNormals, t).dot(anchor.normal);
+      final corners = [for (var k = 0; k < 3; k++) _corner(t, k)];
+      final point = _closestIn(corners, anchor.position);
+      // Facing away costs as much as being 10 cm further off.
+      final cost = point.distanceTo(anchor.position) + (1 - facing) * 0.05;
+      if (cost < best) (best, triangle, place) = (cost, t, point);
+    }
+    final hit = SurfaceHit(
+      part: printableParts[_partOf[triangle]],
+      triangle: triangle,
+      weights: (1, 0, 0),
+      position: place,
+      normal: _at(_faceNormals, triangle),
+    );
+    return Anchor(
+      part: hit.part.name,
+      position: place,
+      normal: smoothNormal(hit, 0.05),
+      turn: anchor.turn,
+    );
+  }
+
+  /// The point of a triangle that is closest to [p].
+  static Vector3 _closestIn(List<Vector3> triangle, Vector3 p) {
+    final [a, b, c] = triangle;
+    final normal = (b - a).cross(c - a);
+    final flat = p - normal * ((p - a).dot(normal) / normal.length2);
+    var isInside = true;
+    var closest = a;
+    var best = double.infinity;
+    for (final (from, to) in [(a, b), (b, c), (c, a)]) {
+      final edge = to - from;
+      if (edge.cross(flat - from).dot(normal) < 0) isInside = false;
+      final along = ((p - from).dot(edge) / edge.length2).clamp(0.0, 1.0);
+      final point = from + edge * along;
+      final distance = point.distanceToSquared(p);
+      if (distance < best) (best, closest) = (distance, point);
+    }
+    return isInside ? flat : closest;
+  }
 }

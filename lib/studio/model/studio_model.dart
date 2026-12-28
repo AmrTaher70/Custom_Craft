@@ -25,10 +25,15 @@ class StudioModel extends ChangeNotifier {
 
   Uint8List? image(String file) => _images[file];
 
-  /// Starts a new design. Choosing the same product again keeps a design that
-  /// was not saved yet.
-  void start(StudioProduct product) {
-    if (_design?.productId == product.id && !_isSaved) return;
+  bool get isSaved => _isSaved;
+
+  /// Whether there is work that would be lost by opening another design.
+  bool get hasUnsavedWork =>
+      !_isSaved && (_design?.elements.isNotEmpty ?? false);
+
+  /// Starts a new design, with the product as in [options] if given.
+  void start(StudioProduct product, {DesignDocument? options}) {
+    final style = product.style(options?.style);
     final now = DateTime.now();
     _images.clear();
     _selectedId = null;
@@ -39,9 +44,11 @@ class StudioModel extends ChangeNotifier {
       createdAt: now,
       updatedAt: now,
       productId: product.id,
-      modelVersion: product.modelVersion,
-      color: product.colors.first,
-      fabric: product.fabrics.first.id,
+      modelVersion: style.modelVersion,
+      color: options?.color ?? product.colors.first,
+      fabric: options?.fabric ?? product.fabrics.first.id,
+      style: style.id,
+      size: options?.size,
     );
     notifyListeners();
   }
@@ -65,7 +72,10 @@ class StudioModel extends ChangeNotifier {
     _isSaved = false;
   }
 
-  void markSaved() => _isSaved = true;
+  void markSaved() {
+    _isSaved = true;
+    notifyListeners();
+  }
 
   /// Keeps [bytes] for the design. The same picture is kept once.
   ImageContent addImage(Uint8List bytes) {
@@ -149,6 +159,21 @@ class StudioModel extends ChangeNotifier {
   void setColor(Color color) => _change(design.copyWith(color: color));
 
   void setFabric(String fabric) => _change(design.copyWith(fabric: fabric));
+
+  void setSize(String size) => _change(design.copyWith(size: size));
+
+  /// Changes the product's shape. [anchors] are the places of all elements on
+  /// the new shape.
+  void setStyle(ProductStyle style, List<Anchor> anchors) => _change(
+        design.copyWith(
+          style: style.id,
+          modelVersion: style.modelVersion,
+          elements: [
+            for (final (i, element) in design.elements.indexed)
+              element.copyWith(anchor: anchors[i]),
+          ],
+        ),
+      );
 
   void _change(DesignDocument design) {
     _design = design.copyWith(updatedAt: DateTime.now());

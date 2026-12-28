@@ -47,8 +47,7 @@ class _Layers extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 48,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      color: AppColors.panel,
+      color: AppColors.card,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -149,8 +148,7 @@ class _Actions extends StatelessWidget {
     ];
     return Container(
       height: 60,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      color: AppColors.panel,
+      color: AppColors.card,
       child: Row(
         children: [
           Expanded(

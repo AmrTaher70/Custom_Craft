@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/release
 .vs/
 /android/.kotlin/
+
+# Compiled model tools
+__pycache__/

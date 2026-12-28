@@ -13,10 +13,9 @@ class LayerStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final layers = design.layers;
     return Container(
-      height: 84,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
+      height: 76,
       decoration: const BoxDecoration(
-        color: AppColors.panel,
+        color: AppColors.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Row(

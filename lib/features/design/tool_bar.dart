@@ -4,6 +4,7 @@ import 'package:custom_craft/features/design/tools/color_tool.dart';
 import 'package:custom_craft/features/design/tools/photo_tool.dart';
 import 'package:custom_craft/features/design/tools/picture_tool.dart';
 import 'package:custom_craft/features/design/tools/text_tool.dart';
+import 'package:custom_craft/widgets/tool_buttons.dart';
 import 'package:flutter/material.dart';
 
 /// The buttons that open the design tools.
@@ -24,40 +25,18 @@ class DesignToolBar extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       clipBehavior: Clip.antiAlias,
-      backgroundColor: const Color(0xffF5F5F5),
+      backgroundColor: AppColors.page,
       builder: (_) => FractionallySizedBox(heightFactor: 0.8, child: tool),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 88,
-      margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-      decoration: const BoxDecoration(
-        color: AppColors.panel,
-        border: Border(top: BorderSide(color: Colors.white)),
-      ),
-      child: Row(
-        children: [
-          for (final (:label, :icon, :tool) in _tools)
-            Expanded(
-              child: InkResponse(
-                onTap: () => _open(context, tool),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 28),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      child: Text(label, style: const TextStyle(fontSize: 15)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+    return ToolButtons(
+      tools: [
+        for (final (:label, :icon, :tool) in _tools)
+          (label, icon, () => _open(context, tool)),
+      ],
     );
   }
 }

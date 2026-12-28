@@ -244,6 +244,8 @@ class DesignDocument {
     required this.modelVersion,
     required this.color,
     required this.fabric,
+    this.style,
+    this.size,
     this.elements = const [],
   });
 
@@ -262,6 +264,8 @@ class DesignDocument {
       modelVersion: product['modelVersion'] as int,
       color: colorFromHex(product['color'] as String),
       fabric: product['fabric'] as String,
+      style: product['style'] as String?,
+      size: product['size'] as String?,
       elements: [
         for (final element in json['elements'] as List)
           DesignElement.fromJson(element as Map<String, dynamic>),
@@ -281,6 +285,12 @@ class DesignDocument {
   final Color color;
   final String fabric;
 
+  /// Null in designs from before there were styles.
+  final String? style;
+
+  /// Null until one is chosen.
+  final String? size;
+
   /// From bottom to top.
   final List<DesignElement> elements;
 
@@ -294,6 +304,9 @@ class DesignDocument {
     DateTime? updatedAt,
     Color? color,
     String? fabric,
+    String? style,
+    int? modelVersion,
+    String? size,
     List<DesignElement>? elements,
   }) =>
       DesignDocument(
@@ -302,9 +315,11 @@ class DesignDocument {
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         productId: productId,
-        modelVersion: modelVersion,
+        modelVersion: modelVersion ?? this.modelVersion,
         color: color ?? this.color,
         fabric: fabric ?? this.fabric,
+        style: style ?? this.style,
+        size: size ?? this.size,
         elements: elements ?? this.elements,
       );
 
@@ -319,6 +334,8 @@ class DesignDocument {
           'modelVersion': modelVersion,
           'color': colorToHex(color),
           'fabric': fabric,
+          if (style != null) 'style': style,
+          if (size != null) 'size': size,
         },
         'elements': [for (final element in elements) element.toJson()],
       };

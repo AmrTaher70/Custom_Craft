@@ -39,34 +39,98 @@ class Fabric {
   String get printMap => '${texture}_print.png';
 }
 
+/// One cut of a product, with a model of its own.
+class ProductStyle {
+  const ProductStyle({
+    required this.id,
+    required this.name,
+    required this.note,
+    required this.fit,
+    required this.model,
+    required this.modelVersion,
+    required this.picture,
+    required this.chestHeight,
+    required this.overlays,
+    required this.measurements,
+  });
+
+  factory ProductStyle.fromJson(Map<String, dynamic> json) => ProductStyle(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        note: json['note'] as String,
+        fit: json['fit'] as String,
+        model: json['model'] as String,
+        modelVersion: json['modelVersion'] as int,
+        picture: json['picture'] as String,
+        chestHeight: (json['chestHeight'] as num).toDouble(),
+        overlays: (json['overlays'] as Map? ?? {}).cast<String, String>(),
+        measurements: {
+          for (final MapEntry(:key, :value)
+              in (json['measurements'] as Map).entries)
+            key as String: (value as Map).cast<String, num>(),
+        },
+      );
+
+  final String id;
+  final String name;
+  final String note;
+
+  /// How it sits on the body. Styles with the same fit have the same width.
+  final String fit;
+  final String model;
+
+  /// Goes up when the model's shape changes.
+  final int modelVersion;
+  final String picture;
+
+  /// Where new prints go, in metres above the middle of the model.
+  final double chestHeight;
+
+  /// See [Garment.overlays].
+  final Map<String, String> overlays;
+
+  /// Centimetres of the real product for each size, by [Measure.name]. Empty
+  /// until someone has measured it. Never fill this with guesses.
+  final Map<String, Map<String, num>> measurements;
+}
+
+/// What the size guide lists, measured on a product that lies flat.
+enum Measure {
+  width('Width'),
+  length('Length'),
+  sleeve('Sleeve');
+
+  const Measure(this.label);
+
+  final String label;
+}
+
 /// A product that can be designed in 3D.
 class StudioProduct {
   const StudioProduct({
     required this.id,
     required this.name,
-    required this.model,
-    required this.modelVersion,
+    required this.styles,
     required this.fabrics,
     required this.colors,
-    required this.overlays,
-    required this.chestHeight,
+    required this.sizes,
   });
 
   final String id;
   final String name;
-  final String model;
-  final int modelVersion;
 
-  /// The first fabric and colour are the ones a new design starts with.
+  /// The first style, fabric and colour are the ones a new design starts with.
+  final List<ProductStyle> styles;
   final List<Fabric> fabrics;
   final List<Color> colors;
-  final Map<String, String> overlays;
-
-  /// Where new prints go, in metres above the middle of the model.
-  final double chestHeight;
+  final List<String> sizes;
 
   Fabric fabric(String id) =>
       fabrics.firstWhere((f) => f.id == id, orElse: () => fabrics.first);
+
+  /// Designs from before there were styles have none, which is the first one.
+  ProductStyle style(String? id) =>
+      styles.firstWhere((s) => s.id == id, orElse: () => styles.first);
 }
 
 /// The products of assets/catalog/products.json and their models.
@@ -90,15 +154,16 @@ class Catalog {
           StudioProduct(
             id: item['id'] as String,
             name: item['name'] as String,
-            model: item['model'] as String,
-            modelVersion: item['modelVersion'] as int,
+            styles: [
+              for (final style in item['styles'] as List)
+                ProductStyle.fromJson(style as Map<String, dynamic>),
+            ],
             fabrics: [for (final id in item['fabrics'] as List) fabrics[id]!],
             colors: [
               for (final color in item['colors'] as List)
                 colorFromHex(color as String),
             ],
-            chestHeight: (item['chestHeight'] as num).toDouble(),
-            overlays: (item['overlays'] as Map? ?? {}).cast<String, String>(),
+            sizes: (item['sizes'] as List).cast<String>(),
           ),
       ],
       Fabric.fromJson(json['rib'] as Map<String, dynamic>),
@@ -116,9 +181,9 @@ class Catalog {
 
   StudioProduct product(String id) => products.firstWhere((p) => p.id == id);
 
-  Future<Garment> garment(StudioProduct product) async =>
-      _garments[product.id] ??= Garment.fromGlb(
-        Uint8List.sublistView(await _bundle.load(product.model)),
-        overlays: product.overlays,
+  Future<Garment> garment(ProductStyle style) async =>
+      _garments[style.model] ??= Garment.fromGlb(
+        Uint8List.sublistView(await _bundle.load(style.model)),
+        overlays: style.overlays,
       );
 }

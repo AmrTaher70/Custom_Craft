@@ -41,8 +41,11 @@ class StudioController extends ChangeNotifier {
   late final pictures = ElementPictures((file) async => model.image(file)!);
   late final Catalog catalog;
   late final StudioProduct product;
-  late final Garment garment;
-  late final PrintPainter _painter;
+
+  /// The shape of the design's style.
+  late Garment garment;
+  late PrintPainter _painter;
+  Garment? _shownGarment;
 
   bool _isReady = false;
   bool get isReady => _isReady;
@@ -66,10 +69,15 @@ class StudioController extends ChangeNotifier {
     try {
       catalog = await loadCatalog();
       product = catalog.product(model.design.productId);
-      garment = await catalog.garment(product);
-      _painter = PrintPainter(garment, pictures);
-      await renderer.load(garment);
+      final style = product.style(model.design.style);
+      _wear(await catalog.garment(style));
       if (_isDisposed) return;
+      // The model may have changed since the design was saved.
+      if (model.design.modelVersion != style.modelVersion) {
+        final wasSaved = model.isSaved;
+        _setStyle(style);
+        if (wasSaved) model.markSaved();
+      }
       await _paintOnce(isFinal: true);
       if (_isDisposed) return;
       renderer.setCamera(_camera);
@@ -80,6 +88,33 @@ class StudioController extends ChangeNotifier {
       _error = error;
     }
     if (!_isDisposed) notifyListeners();
+  }
+
+  void _wear(Garment garment) {
+    this.garment = garment;
+    _painter = PrintPainter(garment, pictures);
+    _mappedFor = null;
+  }
+
+  void _setStyle(ProductStyle style) => model.setStyle(
+        style,
+        [for (final e in model.design.elements) garment.adopt(e.anchor)],
+      );
+
+  ProductStyle get style => product.style(model.design.style);
+
+  String? _wantedStyle;
+
+  /// Changes the cut of the product. All elements stay where they are.
+  Future<void> changeStyle(ProductStyle style) async {
+    _wantedStyle = style.id;
+    final garment = await catalog.garment(style);
+    // Another one may have been chosen while this was loading.
+    if (_isDisposed || _wantedStyle != style.id || style.id == this.style.id) {
+      return;
+    }
+    _wear(garment);
+    _setStyle(style);
   }
 
   bool _isMoving = false;
@@ -134,8 +169,9 @@ class StudioController extends ChangeNotifier {
 
   Future<void> _paintOnce({required bool isFinal}) async {
     final design = _painted = model.design;
+    final (garment, painter) = (this.garment, _painter);
     final fabric = product.fabric(design.fabric);
-    final image = await _painter.paint(
+    final image = await painter.paint(
       design,
       size: isFinal ? _finalPrint : _movingPrint,
       ink: await _inkOf(fabric),
@@ -143,6 +179,12 @@ class StudioController extends ChangeNotifier {
     );
     try {
       if (_isDisposed) return;
+      if (_shownGarment != garment) {
+        await renderer.load(garment);
+        if (_isDisposed) return;
+        _shownGarment = garment;
+        _shownFabric = null; // Its threads depend on the size of the pieces.
+      }
       if (_shownFabric != fabric.id || _shownColor != design.color) {
         await renderer.setFabric(fabric, catalog.rib, design.color);
         _shownFabric = fabric.id;
@@ -228,7 +270,7 @@ class StudioController extends ChangeNotifier {
   /// Where a new element goes: chest height on the side that the user looks
   /// at, or the middle of the view after zooming in.
   Anchor anchorForNew(double width) {
-    final chest = Vector3(0, product.chestHeight, 0);
+    final chest = Vector3(0, style.chestHeight, 0);
     final front = StudioView(
       const StudioCamera(),
       viewportSize,

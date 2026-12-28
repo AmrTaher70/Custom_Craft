@@ -78,11 +78,9 @@ class CustomCraftApp extends StatelessWidget {
         locale: DevicePreview.locale(context),
         builder: (context, child) => DevicePreview.appBuilder(
           context,
-          PhoneFrame(
-            child: AppConfig.isPreview ? PreviewBar(child: child!) : child!,
-          ),
+          AppConfig.isPreview ? PreviewBar(child: child!) : child!,
         ),
-        home: home,
+        home: framed(home),
       ),
     );
   }

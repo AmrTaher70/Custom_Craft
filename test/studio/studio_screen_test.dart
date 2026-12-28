@@ -1,5 +1,7 @@
 import 'package:custom_craft/features/design/design_screen.dart';
+import 'package:custom_craft/features/home/design_card.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/features/product/product_page.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
@@ -56,16 +58,31 @@ void main() {
 
   bool isShown(Finder finder) => finder.evaluate().isNotEmpty;
 
+  /// From a list of products, through the product's page, to the studio.
+  Future<void> startDesigning(WidgetTester tester, String product) async {
+    await tester.tap(find.text(product));
+    await tester.pump();
+    await waitFor(tester, () => isShown(find.text('Start designing')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Start designing'));
+    await tester.pump();
+    await waitFor(
+      tester,
+      () =>
+          !isShown(find.byType(ProductPage)) &&
+          isShown(find.byType(StudioViewport)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  }
+
   Future<void> openStudio(WidgetTester tester, {Size? size}) async {
     await app.open(
       tester,
       const ProductScreen(),
       size: size ?? const Size(390, 844),
     );
-    await tester.tap(find.text('T-Shirt'));
-    await tester.pump();
-    await waitFor(tester, () => isShown(find.byType(StudioViewport)));
-    await tester.pump(const Duration(seconds: 1));
+    await startDesigning(tester, 'T-Shirt');
   }
 
   Offset middle(WidgetTester tester) =>
@@ -105,7 +122,7 @@ void main() {
       await openStudio(tester, size: size);
       await addShape(tester);
       expect(tester.takeException(), isNull);
-      for (final tool in ['AI', 'Text', 'Color', 'Fabric', 'Icons']) {
+      for (final tool in ['AI', 'Text', 'Color', 'Product', 'Icons']) {
         await tester.tap(find.text(tool));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
@@ -228,9 +245,7 @@ void main() {
     await app.open(tester, const HomeScreen());
     await tester.tap(find.byTooltip('New design'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('T-Shirt'));
-    await waitFor(tester, () => isShown(find.byType(StudioViewport)));
-    await tester.pump(const Duration(seconds: 1));
+    await startDesigning(tester, 'T-Shirt');
     final element = await addShape(tester);
     await tester.tap(find.text('Save'));
     await waitFor(tester, () => isShown(find.byType(SavedDesignScreen)));
@@ -243,7 +258,7 @@ void main() {
     await tester.tap(
       find
           .descendant(
-            of: find.byType(GridView),
+            of: find.byType(DesignCard),
             matching: find.byType(InkWell),
           )
           .first,
@@ -259,6 +274,124 @@ void main() {
     await tester.tap(find.text('Save'));
     await waitFor(tester, () => isShown(find.byType(SavedDesignScreen)));
     expect(app.storage.designs['guest'], hasLength(1));
+  });
+
+  studioTest('what is chosen on the product page is in the studio',
+      (tester) async {
+    await app.open(tester, const ProductScreen());
+    await tester.tap(find.text('Hoodie'));
+    await tester.pump();
+    await waitFor(tester, () => isShown(find.text('Start designing')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    final prints = app.renderer.prints;
+    await tester.tap(find.text('Zip-up'));
+    await waitFor(tester, () => app.renderer.prints > prints);
+    expect(find.text('Full zip, two pockets'), findsOneWidget);
+    for (final option in ['Cotton', 'L']) {
+      await tester.ensureVisible(find.text(option));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text(option));
+      await tester.pump();
+    }
+    await tester.tap(find.text('Start designing'));
+    await waitFor(
+      tester,
+      () => !isShown(find.byType(ProductPage)) && isShown(find.text('Save')),
+    );
+    final design = modelOf(tester).design;
+    expect(
+      (design.style, design.fabric, design.size),
+      ('zip_up', 'cotton', 'L'),
+    );
+  });
+
+  studioTest('prints stay in place when the style changes', (tester) async {
+    await openStudio(tester);
+    final before = await addShape(tester);
+    await tester.tap(find.text('Product'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final garment = app.renderer.garment;
+    await tester.tap(find.text('Oversized'));
+    await waitFor(tester, () => app.renderer.garment != garment);
+    final model = modelOf(tester);
+    final after = model.design.elements.single;
+    expect(model.design.style, 'oversized');
+    expect(after.id, before.id);
+    expect(after.width, before.width);
+    expect(after.anchor.part, 'front');
+    expect(
+      after.anchor.position.distanceTo(before.anchor.position),
+      lessThan(0.05),
+    );
+  });
+
+  studioTest('the size guide says that nothing was measured yet',
+      (tester) async {
+    await openStudio(tester);
+    await tester.tap(find.text('Product'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.ensureVisible(find.text('Size guide'));
+    await tester.pump();
+    await tester.tap(find.text('Size guide'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('has not been measured'), findsOneWidget);
+    expect(find.text('To add'), findsNWidgets(15));
+    await waitFor(
+      tester,
+      () => isShown(find.text('Slim', skipOffstage: false)),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  studioTest('work that is not saved is not lost without asking',
+      (tester) async {
+    await app.open(tester, const HomeScreen());
+    await tester.tap(find.byTooltip('New design'));
+    await tester.pumpAndSettle();
+    await startDesigning(tester, 'T-Shirt');
+    final element = await addShape(tester);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not saved yet'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('New design'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hoodie'));
+    await tester.pump();
+    await waitFor(tester, () => isShown(find.text('Start designing')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Start designing'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Go back to it'));
+    await waitFor(tester, () => isShown(find.text('Save')));
+    expect(modelOf(tester).design.elements.single.id, element.id);
+  });
+
+  studioTest('Home continues the last design in one tap', (tester) async {
+    await app.open(tester, const HomeScreen());
+    await tester.tap(find.byTooltip('New design'));
+    await tester.pumpAndSettle();
+    await startDesigning(tester, 'T-Shirt');
+    final element = await addShape(tester);
+    await tester.tap(find.text('Save'));
+    await waitFor(tester, () => isShown(find.byType(SavedDesignScreen)));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byTooltip('Close').last);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('just now'), findsWidgets);
+    await tester.tap(find.text('Continue your design'));
+    await waitFor(tester, () => isShown(find.byType(StudioViewport)));
+    expect(modelOf(tester).design.elements.single.id, element.id);
   });
 
   studioTest('a device without 3D gets the 2D editor', (tester) async {

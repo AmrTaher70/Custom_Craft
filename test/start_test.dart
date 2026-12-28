@@ -15,7 +15,6 @@ import 'helpers.dart';
 
 const _singleImages = [
   AssetsData.logo,
-  AssetsData.background,
   AssetsData.googleLensLogo,
   AssetsData.sheIn,
   AssetsData.bingLogo,
@@ -29,7 +28,6 @@ const _singleImages = [
   AssetsData.contactUsBackground,
   AssetsData.homePage,
   AssetsData.imageProfile,
-  AssetsData.navBarBackground,
   AssetsData.rocket,
   ...AssetsData.introProducts,
 ];

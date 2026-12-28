@@ -13,6 +13,11 @@ class SavedDesign {
   /// The design itself, to continue editing. Null for designs that were saved
   /// as a picture only.
   final DesignDocument? project;
+
+  /// The ids of designs without a project are the time they were made.
+  DateTime get editedAt =>
+      project?.updatedAt ??
+      DateTime.fromMicrosecondsSinceEpoch(int.tryParse(id) ?? 0);
 }
 
 abstract interface class DesignStorage {
@@ -77,14 +82,8 @@ class HiveDesignStorage implements DesignStorage {
         );
       }
     }
-    return designs..sort((a, b) => _timeOf(a).compareTo(_timeOf(b)));
+    return designs..sort((a, b) => a.editedAt.compareTo(b.editedAt));
   }
-
-  /// Ids are the time a design was made.
-  static int _timeOf(SavedDesign design) =>
-      design.project?.updatedAt.microsecondsSinceEpoch ??
-      int.tryParse(design.id) ??
-      0;
 
   Future<DesignDocument?> _project(String key) async {
     final json = await (await _projects).get(key);

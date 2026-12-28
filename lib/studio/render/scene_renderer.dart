@@ -16,6 +16,7 @@ class SceneRenderer implements ProductRenderer {
   final _scene = Scene();
   final _view = SceneViewController();
   final _camera = ValueNotifier(const StudioCamera());
+  final _shown = ValueNotifier<Garment?>(null);
   final _light = DirectionalLight(
     intensity: 2.2,
     castsShadow: true,
@@ -27,6 +28,9 @@ class SceneRenderer implements ProductRenderer {
     shadowMapResolution: 1024,
   );
   late Garment _garment;
+
+  /// A product that waits for its print.
+  (Garment, List<Node>)? _next;
 
   static const _quickSampling = TextureSampling(mipmaps: false);
 
@@ -40,19 +44,23 @@ class SceneRenderer implements ProductRenderer {
         ..baseColorTexture = _print,
     for (final name in ['inside', 'cord'])
       name: PhysicallyBasedMaterial()..metallicFactor = 0,
+    'zip': PhysicallyBasedMaterial()
+      ..metallicFactor = 0.6
+      ..roughnessFactor = 0.35
+      ..setBaseColor(const Color(0xffC3C7CA).toRgba()),
   };
   final Map<String, Texture2D> _textures = {};
 
   @override
   Future<void> load(Garment garment) async {
     await Scene.initializeStaticResources();
-    _garment = garment;
+    if (_shown.value == null) _garment = garment;
     _scene
       ..features = _studioFeatures
       ..directionalLight = _light
       ..environmentIntensity = 0.85;
-    for (final part in garment.parts) {
-      _scene.add(
+    final parts = [
+      for (final part in garment.parts)
         Node(
           name: part.name,
           mesh: Mesh(
@@ -67,8 +75,8 @@ class SceneRenderer implements ProductRenderer {
             _materials[part.material]!,
           ),
         ),
-      );
-    }
+    ];
+    _next = (garment, parts);
     _lightFor(_camera.value);
   }
 
@@ -79,11 +87,19 @@ class SceneRenderer implements ProductRenderer {
     final sampling = isFinal ? const TextureSampling() : _quickSampling;
     if (_print.sampling != sampling) _print.sampling = sampling;
     await _print.update(print, opaque: true);
+    if (_next case (final garment, final parts)?) {
+      _scene
+        ..removeAll()
+        ..addAll(parts);
+      _next = null;
+      _shown.value = _garment = garment;
+    }
     _view.requestFrame();
   }
 
   @override
   Future<void> setFabric(Fabric fabric, Fabric rib, Color color) async {
+    final cloth = _next?.$1 ?? _garment;
     for (final (material, look) in [
       (_materials['fabric']!, fabric),
       (_materials['rib']!, rib),
@@ -92,7 +108,7 @@ class SceneRenderer implements ProductRenderer {
       material
         ..normalTexture = texture
         ..normalTextureTransform = TextureTransform(
-          scale: Vector2.all(_garment.textureMetres / look.tileMetres),
+          scale: Vector2.all(cloth.textureMetres / look.tileMetres),
         )
         ..normalScale = look.bump
         ..roughnessFactor = look.roughness;
@@ -170,11 +186,11 @@ class SceneRenderer implements ProductRenderer {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (_, constraints) => ValueListenableBuilder(
-          valueListenable: _camera,
-          builder: (_, camera, __) => SceneView(
+        builder: (_, constraints) => ListenableBuilder(
+          listenable: Listenable.merge([_camera, _shown]),
+          builder: (_, __) => SceneView(
             _scene,
-            camera: _cameraFor(camera, constraints.biggest),
+            camera: _cameraFor(_camera.value, constraints.biggest),
             controller: _view,
             renderMode: SceneRenderMode.onDemand,
           ),
@@ -184,6 +200,7 @@ class SceneRenderer implements ProductRenderer {
   @override
   void dispose() {
     _camera.dispose();
+    _shown.dispose();
     _scene.dispose();
     _print.dispose();
   }

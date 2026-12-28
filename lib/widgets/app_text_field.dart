@@ -30,7 +30,7 @@ class _AppTextFieldState extends State<AppTextField> {
   bool _isHidden = true;
 
   OutlineInputBorder _border(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: color),
       );
 
@@ -55,20 +55,20 @@ class _AppTextFieldState extends State<AppTextField> {
       obscureText: widget.isPassword && _isHidden,
       keyboardType: widget.keyboardType,
       maxLines: widget.maxLines,
-      style: const TextStyle(color: Colors.black),
+      style: const TextStyle(color: AppColors.icon),
       decoration: InputDecoration(
         labelText: widget.label,
         alignLabelWithHint: true,
-        labelStyle: const TextStyle(color: Colors.grey),
+        labelStyle: const TextStyle(color: AppColors.mutedText),
         floatingLabelStyle: const TextStyle(color: AppColors.primary),
         errorMaxLines: 2,
         filled: true,
         fillColor: AppColors.field,
-        border: _border(Colors.grey),
-        enabledBorder: _border(Colors.grey),
+        border: _border(AppColors.divider),
+        enabledBorder: _border(AppColors.divider),
         focusedBorder: _border(AppColors.primary),
         suffixIcon: _suffix,
-        suffixIconColor: Colors.grey,
+        suffixIconColor: AppColors.mutedText,
       ),
     );
   }

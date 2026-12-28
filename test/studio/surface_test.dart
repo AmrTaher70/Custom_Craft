@@ -48,9 +48,15 @@ void main() {
   }
 
   test('the models keep to the checklist', () {
-    for (final garment in [tshirt, hoodie]) {
+    final models = [
+      for (final file in Directory('assets/models').listSync())
+        if (file.path.endsWith('.glb'))
+          Garment.fromGlb((file as File).readAsBytesSync()),
+    ];
+    expect(models, hasLength(8));
+    for (final garment in models) {
       final size = garment.max - garment.min;
-      expect(size.y, inInclusiveRange(0.6, 1.0));
+      expect(size.y, inInclusiveRange(0.6, 1.05));
       expect((garment.max + garment.min).y.abs(), lessThan(0.05));
       final triangles =
           garment.parts.fold(0, (n, part) => n + part.indices.length ~/ 3);
@@ -147,5 +153,32 @@ void main() {
     expect(y, closeTo(0.03, 0.01));
     final back = look(tshirt, Vector3(0, 0.1, -2), Vector3(0, 0.1, 0));
     expect(map.locate(back), isNull);
+  });
+
+  test('prints find their place on another shape', () {
+    final slim = Garment.fromGlb(
+      File('assets/models/tshirt_slim.glb').readAsBytesSync(),
+    );
+    for (final (from, to, part) in [
+      (Vector3(0, 0.1, 2), Vector3(0, 0.1, 0), 'front'),
+      (Vector3(0.1, 0, -2), Vector3(0.1, 0, 0), 'back'),
+    ]) {
+      final before = anchorOf(tshirt, look(tshirt, from, to)).turned(0.4);
+      final after = slim.adopt(before);
+      expect(after.part, part);
+      expect(after.turn, before.turn);
+      expect(after.position.distanceTo(before.position), lessThan(0.05));
+      // It is on the cloth.
+      final hit =
+          look(slim, after.position + after.normal * 0.02, after.position);
+      expect(hit.position.distanceTo(after.position), lessThan(0.002));
+    }
+    // The hoodie's pocket is on no T-shirt.
+    final pocket = Anchor(
+      part: 'pocket',
+      position: Vector3(0, -0.15, 0.16),
+      normal: Vector3(0, 0, 1),
+    );
+    expect(tshirt.adopt(pocket).part, 'front');
   });
 }

@@ -140,7 +140,7 @@ def body(px, py, pz, caps, torso, head):
     if over > 0:
         d = math.sqrt(max(d, 0.0) ** 2 + over * over) if d > 0 else max(d, over)
     for c in caps:
-        d = smin(d, capsule(px, py, pz, c[0:3], c[3:6], c[6], c[7]), 5.0)
+        d = smin(d, capsule(px, py, pz, c[0:3], c[3:6], c[6], c[7]), c[8])
     if head[3] > 0:
         ex, ey, ez = px / head[3], (py - head[1]) / head[4], (pz - head[2]) / head[5]
         q = math.sqrt(ex * ex + ey * ey + ez * ez)
@@ -451,29 +451,33 @@ def arms(down, r=5.0, reach=60, full=0.0):
         sh = np.array([17.0, 63.8, -0.6])
         el = sh + d * 29
         wr = el + d * (reach - 29)
-        out += [[*(sh * f), *(el * f), r + 0.6 + full, r - 0.7 + full * 1.5], [*(el * f), *(wr * f), r - 0.7 + full * 1.5, r - 2.0]]
-        out.append([*(np.array([3.5, 68.2, -1.6]) * f), *(sh * f), 4.6, 5.4])
-    out.append([0, 60, -1.2, 0, 80, 1.4, 6.6, 6.2])
+        # The last number is how softly a limb runs into the rest. The elbow would bulge.
+        out += [[*(sh * f), *(el * f), r + 0.6 + full, r - 0.4 + full, 5.0], [*(el * f), *(wr * f), r - 0.4 + full, r - 2.0, 0.1]]
+        out.append([*(np.array([3.5, 68.2, -1.6]) * f), *(sh * f), 4.6, 5.4, 5.0])
+    out.append([0, 60, -1.2, 0, 80, 1.4, 6.6, 6.2, 5.0])
     return out
 
 
-def tshirt(h=1.6):
-    (fr, bk), al, n = bodice(h, 26.5, 0, 48, (22.6, 67.2), (8.8, 71.8), 8.6, 1.9, 5.6)
-    sl, b, nc = sleeve(h, al, n['arm'], 17.6, 23.5, 12.5)
-    down = 52
-    dirn = (math.cos(math.radians(down)), -math.sin(math.radians(down)), 0)
-    ps = [Piece('front', fr, h, wrap(True, 0, 26.5)), Piece('back', bk, h, wrap(False, 0, 26.5))]
-    for s, nm in ((1, 'sleeve_l'), (-1, 'sleeve_r')):  # the wearer's left is on +x
-        ps.append(Piece(nm, sl, h, tube(s, (19.5, 66, -0.6), dirn, b, 8.5, 23.5, 17.6)))
+def collar(fr, bk, y, height=2.1):
     nf, nb_ = fr['neck_r'][1], bk['neck_r'][1]
     neck_len = 2 * (length(fr['neck_r'][0]) + length(bk['neck_r'][0]))
     # Starts at the centre back so its seam is out of sight.
-    col = Piece('collar', band(neck_len, 2.1, [nb_, nf, nf, nb_], 0.9), 1.1, None)
-    col.place = lambda q: ring((0, 69.5, 1), -9.5, -9.5, neck_len, 1.0, -3.0)(q)
+    col = Piece('collar', band(neck_len, height, [nb_, nf, nf, nb_], 0.9), 1.1, None)
+    col.place = lambda q: ring((0, y, 1), -9.5, -9.5, neck_len, 1.0, -3.0)(q)
     col.stretch = (0.93, 1)
     col.stiff = 1e-5 * 2
-    ps.append(col)
-    g = Garment(ps, body_seams() + collar_seams(), arms(down, reach=50), TORSO)
+    return col
+
+
+def tshirt(h=1.6, half=26.5, hem=0, arm_y=48, tip=(22.6, 67.2), cuff=17.6, total=23.5, cap=12.5, down=52, joint=(19.5, 66, -0.6), radius=8.5, reach=50):
+    (fr, bk), al, n = bodice(h, half, hem, arm_y, tip, (8.8, 71.8), 8.6, 1.9, 5.6)
+    sl, b, nc = sleeve(h, al, n['arm'], cuff, total, cap)
+    dirn = (math.cos(math.radians(down)), -math.sin(math.radians(down)), 0)
+    ps = [Piece('front', fr, h, wrap(True, 0, half, half - 1.5)), Piece('back', bk, h, wrap(False, 0, half, half - 1.5))]
+    for s, nm in ((1, 'sleeve_l'), (-1, 'sleeve_r')):  # the wearer's left is on +x
+        ps.append(Piece(nm, sl, h, tube(s, joint, dirn, b, radius, total, cuff)))
+    ps.append(collar(fr, bk, 69.5))
+    g = Garment(ps, body_seams() + collar_seams(), arms(down, reach=reach), TORSO)
     g.drape()
     return g
 
@@ -511,15 +515,15 @@ def lower_band(total, height, parts, h):
     return e
 
 
-def hoodie(h=1.9):
-    (fr, bk), al, n = bodice(h, 29, 0, 38, (24.5, 58.6), (9.4, 63.6), 9.0, 2.0, 5.0)
-    total = 58
-    sl, b, nc = sleeve(h, al, n['arm'], 12.5, total, 12.0)
+def hoodie(h=1.9, half=29, arm_y=38, tip=(24.5, 58.6), total=58, cap=12.0, up=9.0, waist=104, slide=0.0, hood=True):
+    """A hoodie, or a sweatshirt when it has no hood."""
+    (fr, bk), al, n = bodice(h, half, 0, arm_y, tip, (9.4, 63.6), 9.0, 2.0, 5.0)
+    sl, b, nc = sleeve(h, al, n['arm'], 12.5, total, cap)
     down = 63
     dirn = (math.cos(math.radians(down)), -math.sin(math.radians(down)), 0)
-    up = 9.0  # the body shape is as tall as for the T-shirt, the hoodie is shorter
-    ps = [Piece('front', fr, h, wrap(True, up, 29, 27, 18, 42, 65)), Piece('back', bk, h, wrap(False, up, 29, 27, 18, 42, 65))]
-    joint = np.array([17.5, 64.2, -0.6])
+    # `up`: the body shape is as tall as for the T-shirt, the hoodie is shorter.
+    ps = [Piece('front', fr, h, wrap(True, up, half, half - 2, 18, 42, 65)), Piece('back', bk, h, wrap(False, up, half, half - 2, 18, 42, 65))]
+    joint = np.array([17.5, 64.2, -0.6]) + slide * np.array(dirn)
     for s, nm in ((1, 'l'), (-1, 'r')):
         ps.append(Piece('sleeve_' + nm, sl, h, tube(s, joint, dirn, b, 7.5, total, 12.5)))
         c = Piece('cuff_' + nm, lower_band(23, 6.5, [nc], h), h, None)
@@ -529,10 +533,20 @@ def hoodie(h=1.9):
         c.stretch, c.stiff = (0.86, 1), 2e-5
         ps.append(c)
     hem = fr['hem'][1]
-    w = Piece('waist', lower_band(104, 7, [hem, hem], h), h, None)
-    w.place = lambda q: ring((0, up - 7, 0), 24, 17, 104)(q - [26, 0])
+    w = Piece('waist', lower_band(waist, 7, [hem, hem], h), h, None)
+    w.place = lambda q: ring((0, up - 7, 0), waist * 24 / 104, waist * 17 / 104, waist)(q - [waist / 4, 0])
     w.stretch, w.stiff = (0.9, 1), 2e-5
     ps.append(w)
+    seams = body_seams()
+    for s in 'lr':
+        seams += [(('cuff_' + s, 'high0'), ('sleeve_' + s, 'cuff'), True), (('cuff_' + s, 'end_r'), ('cuff_' + s, 'end_l'), True)]
+    seams += [(('waist', 'high0'), ('front', 'hem'), True), (('waist', 'high1'), ('back', 'hem'), True),
+              (('waist', 'end_r'), ('waist', 'end_l'), True)]
+    if not hood:
+        ps.append(collar(fr, bk, 61.3 + up, 2.6))
+        g = Garment(ps, seams + collar_seams(), arms(down, reach=66, full=0.9), TORSO)
+        g.drape(gap=0.9)
+        return g
 
     # Hood: two sides. x is 0 at the face opening and grows to the back of the head.
     nf, nb_ = fr['neck_r'][1], bk['neck_r'][1]
@@ -552,12 +566,7 @@ def hoodie(h=1.9):
         p.stiff = 6e-5
         ps.append(p)
 
-    seams = body_seams()
-    for s in 'lr':
-        seams += [(('cuff_' + s, 'high0'), ('sleeve_' + s, 'cuff'), True), (('cuff_' + s, 'end_r'), ('cuff_' + s, 'end_l'), True)]
-    seams += [(('waist', 'high0'), ('front', 'hem'), True), (('waist', 'high1'), ('back', 'hem'), True),
-              (('waist', 'end_r'), ('waist', 'end_l'), True),
-              (('hood_l', 'neck_f'), ('front', 'neck_r'), True), (('hood_l', 'neck_b'), ('back', 'neck_l'), True),
+    seams += [(('hood_l', 'neck_f'), ('front', 'neck_r'), True), (('hood_l', 'neck_b'), ('back', 'neck_l'), True),
               (('hood_r', 'neck_f'), ('front', 'neck_l'), True), (('hood_r', 'neck_b'), ('back', 'neck_r'), True),
               (('hood_l', 'crown'), ('hood_r', 'crown'), True)]
     g = Garment(ps, seams, arms(down, reach=66, full=0.9), TORSO, (0, 89, 2.0, 8.6, 13.0, 10.6))
@@ -639,7 +648,7 @@ def pack(sizes, gap=1.6):
 
 def write_glb(path, meshes, extras):
     blob, views, acc, nodes, ms = b'', [], [], [], []
-    mats = ['fabric', 'rib', 'inside', 'cord']
+    mats = ['fabric', 'rib', 'inside', 'cord', 'zip']
 
     def add(a, target, kind, comp):
         nonlocal blob
@@ -667,7 +676,7 @@ def write_glb(path, meshes, extras):
     Path(path).write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
 
 
-def export(g, path, extra=(), cords=(), thick=0.2):
+def export(g, path, version, extra=(), cords=(), plain=(), thick=0.2):
     nrm = g.normals()
     parts = []
     for k, p in g.pieces.items():
@@ -708,16 +717,24 @@ def export(g, path, extra=(), cords=(), thick=0.2):
     for i, c in enumerate(cords):
         x, n, t = cord(c, 0.32)
         parts.append(dict(name=f'cord_{"lr"[i]}', x=x, n=n, tri=t, mat='cord'))
+    parts += plain
     for q in parts:
         q['x'] = (q['x'] - centre) / 100
-    write_glb(path, parts, dict(atlasMetres=round(side / 100, 5), version=1))
+    write_glb(path, parts, dict(atlasMetres=round(side / 100, 5), version=version))
     print(path, 'triangles', sum(len(q['tri']) for q in parts), 'vertices', sum(len(q['x']) for q in parts), 'sheet cm', round(side, 1), 'bytes', Path(path).stat().st_size)
 
 
-def hoodie_extras(g):
+def hoodie_extras(g, zipped=False):
     o = np.array([(-17, 1.2), (17, 1.2), (17, 6.5), (10.5, 19.5), (-10.5, 19.5), (-17, 6.5)], float)
-    e = {str(i): (line(o[i], o[(i + 1) % 6]), seg(line(o[i], o[(i + 1) % 6]), 1.7)) for i in range(6)}
-    pocket = patch(g, 'front', e, 1.9, 0.5)
+    if zipped:
+        right = np.array([(1.6, 1.2), *o[1:4], (1.6, 19.5)])
+        pockets = {'pocket_l': right, 'pocket_r': mirror(right)}
+    else:
+        pockets = {'pocket': o}
+    extra = []
+    for name, o in pockets.items():
+        e = {str(i): (line(a, b), seg(line(a, b), 1.7)) for i, (a, b) in enumerate(zip(o, np.roll(o, -1, axis=0)))}
+        extra.append((name, patch(g, 'front', e, 1.9, 0.5)))
     cords = []
     top = g.pieces['front'].edge['neck_r']
     y0 = g.pieces['front'].flat[top[-1]][1]
@@ -727,12 +744,78 @@ def hoodie_extras(g):
         q[:, 1] = np.minimum(q[:, 1], y0 - 0.2)
         x, n = g.on_surface('front', q)
         cords.append(x + n * 0.5)
-    return [('pocket', pocket)], cords
+    return dict(extra=extra, cords=cords, plain=zipper(g, y0) if zipped else ())
 
+
+def zipper(g, top):
+    """A closed zip down the middle of the front: the tape, the teeth and the puller."""
+    ys = np.arange(-6.6, top - 0.4, 0.3)
+    waist = g.pieces['waist'].flat
+    middle = np.ptp(waist[:, 0]) / 4
+
+    def across(x):
+        down, up = ys[ys < -0.15], ys[ys >= 0.15]
+        a = g.on_surface('waist', np.c_[np.full(len(down), middle + x), 7 + down])
+        b = g.on_surface('front', np.c_[np.full(len(up), x), up])
+        return np.vstack([a[0], b[0]]), np.vstack([a[1], b[1]])
+
+    centre, nrm = across(0)
+    # The cloth has small steps that a stiff zip does not follow.
+    for _ in range(12):
+        centre[1:-1] = (centre[:-2] + 2 * centre[1:-1] + centre[2:]) / 4
+        nrm[1:-1] = (nrm[:-2] + 2 * nrm[1:-1] + nrm[2:]) / 4
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+    along = np.gradient(centre, axis=0)
+    side = np.cross(along, nrm)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+
+    def strip(profile, bump=0.0):
+        rows = []
+        for i in range(len(centre)):
+            for x, z in profile:
+                rows.append(centre[i] + side[i] * x + nrm[i] * (z + (bump * (i % 2) if abs(x) < 0.4 else 0)))
+        k, x, tri = len(profile), np.array(rows), []
+        for i in range(len(centre) - 1):
+            for j in range(k - 1):
+                a, b = i * k + j, i * k + j + 1
+                tri += [[a, b, a + k], [b, b + k, a + k]]
+        tri = np.array(tri)
+        f = np.cross(x[tri[:, 1]] - x[tri[:, 0]], x[tri[:, 2]] - x[tri[:, 0]])
+        if (f * nrm[tri[:, 0] // k]).sum() < 0:
+            tri, f = tri[:, ::-1], -f
+        n = np.zeros_like(x)
+        for c in range(3):
+            np.add.at(n, tri[:, c], f)
+        return dict(x=x, n=n / np.linalg.norm(n, axis=1, keepdims=True), tri=tri)
+
+    t = np.linspace(0, 1, 6)
+    puller = centre[-6] + nrm[-6] * 1.1 - along[-6] / np.linalg.norm(along[-6]) * 3.2 * t[:, None]
+    x, n, tri = cord(puller, 0.35)
+    return [
+        dict(name='tape', mat='cord', **strip([(-1.5, 0.0), (-1.4, 0.55), (0, 0.6), (1.4, 0.55), (1.5, 0.0)])),
+        dict(name='teeth', mat='zip', **strip([(-0.42, 0.55), (-0.32, 0.8), (0.32, 0.8), (0.42, 0.55)], 0.16)),
+        dict(name='puller', mat='zip', x=x, n=n, tri=tri),
+    ]
+
+
+# The numbers change the cut of the pattern pieces. Raise the version when a shape
+# changes: the app then moves the prints of saved designs onto the new shape.
+PRODUCTS = {
+    'tshirt': (1, lambda: tshirt()),
+    'tshirt_slim': (1, lambda: tshirt(half=24.8, hem=1, arm_y=50.5, tip=(20.8, 67.2), cuff=14.6, total=21.5, cap=12.0)),
+    'tshirt_oversized': (1, lambda: tshirt(half=31.5, hem=-3, arm_y=43, tip=(28.0, 65.2), cuff=20.5, total=24, cap=8.0, joint=(23, 60.5, -0.6), radius=9.5)),
+    'tshirt_long': (1, lambda: tshirt(cuff=10.5, total=61, down=63, joint=(17.5, 64.2, -0.6), radius=7.0, reach=66)),
+    'hoodie': (2, lambda: hoodie(slide=4.0)),
+    'hoodie_zip': (1, lambda: hoodie(slide=4.0)),
+    'hoodie_oversized': (1, lambda: hoodie(half=33.5, arm_y=34, tip=(29.5, 57.0), total=54, cap=8.0, up=8.0, waist=112, slide=6.0)),
+    'sweatshirt': (1, lambda: hoodie(slide=4.0, hood=False)),
+}
 
 if __name__ == '__main__':
     folder = Path(sys.argv[1])
     folder.mkdir(parents=True, exist_ok=True)
-    for name in sys.argv[2:] or ['tshirt', 'hoodie']:
-        g = tshirt() if name == 'tshirt' else hoodie()
-        export(g, folder / f'{name}.glb', *(hoodie_extras(g) if name == 'hoodie' else ()))
+    for name in sys.argv[2:] or PRODUCTS:
+        version, make = PRODUCTS[name]
+        g = make()
+        extras = hoodie_extras(g, name == 'hoodie_zip') if name.startswith('hoodie') else {}
+        export(g, folder / f'{name}.glb', version, **extras)

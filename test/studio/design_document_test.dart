@@ -1,9 +1,10 @@
 import 'dart:convert';
 
+import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
 
@@ -97,28 +98,60 @@ void main() {
     expect(model.selected, isNull);
   });
 
-  test('an unsaved design is kept, a saved one makes room', () async {
+  test('a design knows whether it would be lost', () async {
     final catalog = await Catalog.load();
     final model = StudioModel()..start(catalog.product('tshirt'));
-    model
-      ..add(text, anchor, 0.2)
-      ..start(catalog.product('tshirt'));
-    expect(model.design.elements, hasLength(1));
-    model
-      ..markSaved()
-      ..start(catalog.product('tshirt'));
+    expect(model.hasUnsavedWork, isFalse, reason: 'nothing is on it yet');
+    model.add(text, anchor, 0.2);
+    expect(model.hasUnsavedWork, isTrue);
+    model.markSaved();
+    expect(model.hasUnsavedWork, isFalse);
+    model.start(catalog.product('tshirt'));
     expect(model.design.elements, isEmpty);
+  });
+
+  test('style and size are saved, and designs without them still open',
+      () async {
+    final catalog = await Catalog.load();
+    final hoodie = catalog.product('hoodie');
+    final model = StudioModel()..start(hoodie);
+    model
+      ..setStyle(hoodie.style('zip_up'), [])
+      ..setSize('L');
+    final json = model.design.toJson();
+    final opened = DesignDocument.fromJson(json);
+    expect((opened.style, opened.size), ('zip_up', 'L'));
+
+    (json['product'] as Map)
+      ..remove('style')
+      ..remove('size');
+    final old = DesignDocument.fromJson(json);
+    expect((old.style, old.size), (null, null));
+    expect(hoodie.style(old.style).id, 'pullover');
+  });
+
+  test('no size has invented measurements', () async {
+    // Remove this when real products have been measured.
+    for (final product in (await Catalog.load()).products) {
+      for (final style in product.styles) {
+        expect(style.measurements, isEmpty);
+      }
+    }
   });
 
   test('every product has a model and textures', () async {
     final catalog = await Catalog.load();
     for (final product in catalog.products) {
-      final garment = await catalog.garment(product);
-      expect(garment.partIndexOf('front'), greaterThanOrEqualTo(0));
       expect(product.colors.toSet(), hasLength(product.colors.length));
-      for (final MapEntry(:key, :value) in product.overlays.entries) {
-        expect(garment.partIndexOf(key), greaterThanOrEqualTo(0));
-        expect(garment.partIndexOf(value), greaterThanOrEqualTo(0));
+      expect(Product.inStudio(product.id).name, product.name);
+      for (final style in product.styles) {
+        final garment = await catalog.garment(style);
+        expect(garment.partIndexOf('front'), greaterThanOrEqualTo(0));
+        await rootBundle.load(style.picture);
+        for (final MapEntry(:key, :value) in style.overlays.entries) {
+          expect(garment.partIndexOf(key), greaterThanOrEqualTo(0));
+          expect(garment.partIndexOf(value), greaterThanOrEqualTo(0));
+        }
       }
     }
   });

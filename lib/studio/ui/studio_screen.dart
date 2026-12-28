@@ -13,10 +13,11 @@ import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
 import 'package:custom_craft/studio/ui/element_bar.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
+import 'package:custom_craft/studio/ui/studio_loader.dart';
 import 'package:custom_craft/studio/ui/studio_tools.dart';
 import 'package:custom_craft/studio/ui/studio_viewport.dart';
-import 'package:custom_craft/widgets/app_background.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,18 +30,10 @@ Future<void> openFlatEditor(BuildContext context, Product product) {
   return openPage<void>(context, const DesignScreen());
 }
 
-/// The studio, where a 3D product is turned and decorated.
-class StudioScreen extends StatefulWidget {
-  const StudioScreen({
-    super.key,
-    required this.productId,
-    this.isNew = true,
-  });
-
-  final String productId;
-
-  /// False to continue the design that is open in [StudioModel].
-  final bool isNew;
+/// The studio, where the design that is open in [StudioModel] is turned and
+/// decorated.
+class StudioScreen extends StatefulWidget implements WidePage {
+  const StudioScreen({super.key});
 
   @override
   State<StudioScreen> createState() => _StudioScreenState();
@@ -65,11 +58,7 @@ class _StudioScreenState extends State<StudioScreen>
     _studio = StudioController(
       model: model,
       renderer: context.read<ProductRenderer Function()>()(),
-      loadCatalog: () async {
-        final catalog = await Catalog.load();
-        if (widget.isNew) model.start(catalog.product(widget.productId));
-        return catalog;
-      },
+      loadCatalog: Catalog.load,
     )..load();
     // The right mouse button moves the view.
     if (kIsWeb) BrowserContextMenu.disableContextMenu();
@@ -142,133 +131,57 @@ class _StudioScreenState extends State<StudioScreen>
 
   @override
   Widget build(BuildContext context) {
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: PageAppBar(
-          title: 'Customize',
-          leading: AppCloseButton(onPressed: () => Navigator.pop(context)),
-          action: ListenableBuilder(
-            listenable: _studio,
-            builder: (_, __) => AppBarButton(
-              label: 'Save',
-              onPressed: _isSaving || !_studio.isReady ? null : _save,
-            ),
-          ),
-        ),
-        // Only the first load rebuilds this. What changes while turning the
-        // product listens for itself.
-        body: _WhenLoaded(
-          studio: _studio,
-          onFlatEditor: () {
-            final product = Product.all
-                .firstWhere((product) => product.studioId == widget.productId);
-            Navigator.pop(context);
-            openFlatEditor(context, product);
-          },
-          child: Column(
-            children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    const Positioned.fill(child: _Backdrop()),
-                    Positioned.fill(
-                      child: Listener(
-                        // A touch takes over from a camera move.
-                        onPointerDown: (_) => _flight.stop(),
-                        child: StudioViewport(studio: _studio),
-                      ),
-                    ),
-                    Positioned(
-                      right: 8,
-                      top: 8,
-                      child: _ZoomButtons(studio: _studio, onMove: _flyTo),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 8,
-                      child: _ViewButtons(studio: _studio, onMove: _flyTo),
-                    ),
-                  ],
-                ),
-              ),
-              ElementBar(studio: _studio),
-              StudioToolBar(studio: _studio),
-            ],
+    return Scaffold(
+      appBar: PageAppBar(
+        title: 'Customize',
+        leading: AppCloseButton(onPressed: () => Navigator.pop(context)),
+        action: ListenableBuilder(
+          listenable: _studio,
+          builder: (_, __) => AppBarButton(
+            label: 'Save',
+            onPressed: _isSaving || !_studio.isReady ? null : _save,
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Shows [child] once the product is there.
-class _WhenLoaded extends StatelessWidget {
-  const _WhenLoaded({
-    required this.studio,
-    required this.onFlatEditor,
-    required this.child,
-  });
-
-  final StudioController studio;
-  final VoidCallback onFlatEditor;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: studio,
-      builder: (_, __) {
-        if (studio.isReady) return child;
-        if (studio.error == null) {
-          return const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Preparing the 3D studio', style: AppTextStyles.hint),
-              ],
+      // Only the first load rebuilds this. What changes while turning the
+      // product listens for itself.
+      body: StudioLoader(
+        studio: _studio,
+        onFlatEditor: () {
+          final product = Product.inStudio(_studio.model.design.productId);
+          Navigator.pop(context);
+          openFlatEditor(context, product);
+        },
+        child: Column(
+          children: [
+            Expanded(
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: StudioBackdrop()),
+                  Positioned.fill(
+                    child: Listener(
+                      // A touch takes over from a camera move.
+                      onPointerDown: (_) => _flight.stop(),
+                      child: StudioViewport(studio: _studio),
+                    ),
+                  ),
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: _ZoomButtons(studio: _studio, onMove: _flyTo),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 8,
+                    child: _ViewButtons(studio: _studio, onMove: _flyTo),
+                  ),
+                ],
+              ),
             ),
-          );
-        }
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'The 3D studio could not start on this device.',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.sectionTitle,
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: onFlatEditor,
-                  child: const Text('Use the 2D editor'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _Backdrop extends StatelessWidget {
-  const _Backdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0, -0.2),
-          radius: 1.1,
-          colors: [Color(0xffF4F6F7), Color(0xffC9D5D9)],
+            ElementBar(studio: _studio),
+            StudioToolBar(studio: _studio),
+          ],
         ),
       ),
     );
