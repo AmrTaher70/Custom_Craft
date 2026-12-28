@@ -28,7 +28,9 @@ Updated: 28 December 2026
   different changes, a deletion against a change, a user who logs out in the middle, a full device
 - Web in Chromium, two browsers with the stand-in server: a guest's design, log in, add it, open and
   change it in the other browser, and the change back in the first
-ANDROID
+- Android 11 in an emulator, installed over the Phase 4 app: a design from the browser arrived, the
+  guest's design from before was offered, added and sent, and both were there after a restart
+
 ## Not checked yet
 
 - Any real server
