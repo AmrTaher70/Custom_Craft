@@ -227,8 +227,9 @@ void main() {
     expect(gap(grown), closeTo(gap([a, b]) * 1.5, 0.015));
     expect(grown.last.width, closeTo(0.09, 1e-6));
 
-    // One of them would be past the collar.
-    expect(cluster.placed(frontAt(-0.05, 0.6)), isNull);
+    // One of them would hang below the hem.
+    final low = frontAt(-0.05, tshirt.min.y + 0.04).turned(-math.pi / 2);
+    expect(cluster.placed(low), isNull);
   });
 
   test('one element lines up with its part, several with each other', () {

@@ -315,7 +315,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await drag.up();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(
       [for (final element in model.design.elements) element.id],
       [second.id, first.id],

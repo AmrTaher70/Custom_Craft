@@ -420,7 +420,12 @@ class _Effects extends StatelessWidget {
     final (border, shadow, gradient) =
         (effects.border, effects.shadow, effects.gradient);
     void set(Effects effects) => _setEffects(studio, element, effects);
+    // To be seen, it must differ from the cloth and from the element.
     final contrast = readableOn(studio.model.design.color);
+    final own = switch (element.content) {
+      TextContent(:final color) || PictureContent(:final color) => color,
+      _ => null,
+    };
     // A photo has its own colours, and a code must stay easy to read.
     final canFade =
         element.content is! ImageContent && element.content is! QrContent;
@@ -432,7 +437,10 @@ class _Effects extends StatelessWidget {
           value: border != null,
           onChanged: (isOn) => set(
             effects.copyWith(
-              border: () => isOn ? Outline(color: contrast) : null,
+              border: () => isOn
+                  ? Outline(
+                      color: own == contrast ? AppColors.orange : contrast)
+                  : null,
             ),
           ),
         ),
