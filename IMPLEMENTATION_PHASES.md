@@ -65,7 +65,8 @@ Ship in four parts, each reviewable:
 4. Creative: drawing, patterns, QR code, filters, masks, background removal, and a projection
    that follows curved surfaces.
 
-Background removal needs a decision first: on the device or on a server, and its cost.
+Background removal runs on the device and is made for plain backgrounds, which costs nothing.
+Cutting out people needs an AI service, so it moved to Phase 6. The owner can decide otherwise.
 
 ## Phase 4: projects, history, export (L)
 
@@ -88,6 +89,7 @@ access to it or choose a new one.
 
 ## Phase 6: AI images (M)
 
+- Cut people and things out of any photo, with an AI service on the server.
 - A small server function holds the key, limits use per person and checks prompts.
 - The current code calls Stability AI's older SDXL address. Check that it is still offered,
   the price and other providers before building.

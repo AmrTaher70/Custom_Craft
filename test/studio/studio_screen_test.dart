@@ -97,17 +97,11 @@ void main() {
   }
 
   Future<DesignElement> addShape(WidgetTester tester) async {
-    await tester.tap(find.text('Shapes'));
+    await tester.tap(find.text('Library'));
+    await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.tap(
-      find
-          .descendant(
-            of: find.byType(GridView),
-            matching: find.byType(GestureDetector),
-          )
-          .first,
-    );
+    await waitFor(tester, () => isShown(find.byType(GridView)));
+    await tester.tap(find.byTooltip('Circle'));
     await tester.pump();
     final prints = app.renderer.prints;
     await tester.tap(find.text('Done'));
@@ -122,7 +116,10 @@ void main() {
       await openStudio(tester, size: size);
       await addShape(tester);
       expect(tester.takeException(), isNull);
-      for (final tool in ['AI', 'Text', 'Color', 'Product', 'Icons']) {
+      for (final tool in [
+        ...['AI', 'Text', 'Color', 'Product', 'Library', 'Draw', 'QR'],
+        ...['Adjust', 'Layers'],
+      ]) {
         await tester.tap(find.text(tool));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
@@ -239,6 +236,167 @@ void main() {
     final long = modelOf(tester).selected!;
     expect(long.id, short.id);
     expect(long.width, greaterThan(short.width * 1.5));
+  });
+
+  Future<void> openPart(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(finder);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  studioTest('effects are switched on and off', (tester) async {
+    await openStudio(tester);
+    await addShape(tester);
+    await openPart(tester, find.text('Adjust'));
+    Effects effects() => modelOf(tester).selected!.effects;
+
+    await openPart(tester, find.text('Flip left to right'));
+    expect(effects().flipX, isTrue);
+    await openPart(tester, find.text('Flat print'));
+    expect(modelOf(tester).selected!.print, PrintLook.flat);
+
+    expect(find.text('Photo'), findsNothing);
+    await openPart(tester, find.text('Effects'));
+    for (final name in ['Border', 'Shadow', 'Gradient']) {
+      await openPart(tester, find.text(name));
+    }
+    expect(effects().toJson().keys, [
+      'gradient',
+      'flipX',
+      'border',
+      'shadow',
+    ]);
+    await openPart(tester, find.text('Border'));
+    expect(effects().border, isNull);
+
+    final width = modelOf(tester).selected!.width;
+    await openPart(tester, find.text('Pattern'));
+    await openPart(tester, find.text('Repeat as a pattern'));
+    expect(effects().repeat!.columns, 3);
+    expect(modelOf(tester).selected!.width, closeTo(width * 3.4, 0.001));
+    expect(tester.takeException(), isNull);
+  });
+
+  studioTest('layers are hidden, locked, renamed, grouped and sorted',
+      (tester) async {
+    await openStudio(tester);
+    final first = await addShape(tester);
+    final second = await addShape(tester);
+    final model = modelOf(tester);
+    await openPart(tester, find.text('Layers'));
+
+    // The topmost comes first.
+    await openPart(tester, find.byTooltip('Hide').first);
+    expect(model.design.elements.last.visible, isFalse);
+    await openPart(tester, find.byTooltip('Show'));
+    await openPart(tester, find.byTooltip('Lock').last);
+    expect(model.design.elements.first.locked, isTrue);
+    await openPart(tester, find.byTooltip('Unlock'));
+
+    await openPart(tester, find.byTooltip('More for Circle').first);
+    await openPart(tester, find.text('Rename'));
+    await tester.enterText(find.byType(TextField), 'Sun');
+    await openPart(tester, find.widgetWithText(TextButton, 'Rename'));
+    expect(model.design.elements.last.name, 'Sun');
+
+    await openPart(tester, find.text('Group'));
+    await openPart(tester, find.byType(Checkbox).first);
+    await openPart(tester, find.byType(Checkbox).last);
+    await openPart(tester, find.text('Group 2'));
+    expect(model.selection, hasLength(2));
+
+    final handle = find.byIcon(Icons.drag_handle).first;
+    final drag = await tester.startGesture(tester.getCenter(handle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 5; i++) {
+      await drag.moveBy(const Offset(0, 16));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(
+      [for (final element in model.design.elements) element.id],
+      [second.id, first.id],
+    );
+  });
+
+  studioTest('a group moves together, a locked element stays', (tester) async {
+    await openStudio(tester);
+    final first = await addShape(tester);
+    final model = modelOf(tester);
+    model.duplicate([first], [first.anchor]);
+    model.group({for (final element in model.design.elements) element.id});
+    await tester.pump();
+    final at = placeOf(tester, first);
+    await tester.dragFrom(at, const Offset(20, 60));
+    await tester.pump();
+    for (final element in model.design.elements) {
+      expect(
+        element.anchor.position.y,
+        lessThan(first.anchor.position.y - 0.06),
+      );
+    }
+
+    model.updateAll([
+      for (final element in model.design.elements)
+        element.copyWith(locked: true),
+    ]);
+    await tester.pump();
+    final before = model.design.elements.first.anchor.position;
+    await tester.dragFrom(at + const Offset(20, 60), const Offset(0, -60));
+    await tester.pump();
+    expect(model.design.elements.first.anchor.position, before);
+  });
+
+  studioTest('a drawing and a QR code can be added and changed',
+      (tester) async {
+    await openStudio(tester);
+    final model = modelOf(tester);
+    Finder page() => find.bySemanticsLabel('Drawing page');
+    await openPart(tester, find.text('Draw'));
+    await tester.dragFrom(
+      tester.getCenter(page()),
+      const Offset(80, 40),
+    );
+    await tester.pump();
+    await openPart(tester, find.text('Done'));
+    final drawing = model.selected!;
+    expect((drawing.content as DrawingContent).strokes, hasLength(1));
+
+    // A second line does not move or resize the first one.
+    await openPart(tester, find.text('Edit'));
+    await tester.dragFrom(
+      tester.getCenter(page()),
+      const Offset(-80, -40),
+    );
+    await tester.pump();
+    await openPart(tester, find.text('Done'));
+    final longer = model.selected!;
+    expect((longer.content as DrawingContent).strokes, hasLength(2));
+    expect(longer.width, greaterThan(drawing.width * 1.2));
+
+    await openPart(tester, find.text('QR'));
+    await tester.enterText(find.byType(TextField), 'https://example.com');
+    await tester.pump();
+    await openPart(tester, find.text('Done'));
+    expect(model.selected!.content, isA<QrContent>());
+    expect(tester.takeException(), isNull);
+  });
+
+  studioTest('colors are typed and kept', (tester) async {
+    await openStudio(tester);
+    await openPart(tester, find.text('Color'));
+    await openPart(tester, find.bySemanticsLabel('Pick Any Color'));
+    await tester.enterText(find.widgetWithText(TextField, 'HEX'), '#12ab34');
+    await tester.pump();
+    expect(modelOf(tester).design.color, const Color(0xff12AB34));
+    await openPart(tester, find.byTooltip('Save this color'));
+    expect(find.text('Saved'), findsOneWidget);
+    await openPart(tester, find.text('Mixer'));
+    await openPart(tester, find.text('Photo'));
+    expect(tester.takeException(), isNull);
   });
 
   studioTest('a saved design can be edited again from Home', (tester) async {

@@ -1,5 +1,10 @@
+import 'package:custom_craft/studio/model/effects.dart';
+import 'package:custom_craft/studio/model/json_values.dart';
 import 'package:flutter/painting.dart';
 import 'package:vector_math/vector_math.dart' show Vector3;
+
+export 'package:custom_craft/studio/model/effects.dart';
+export 'package:custom_craft/studio/model/json_values.dart';
 
 /// Where an element sits: a point on the product and the direction it faces.
 ///
@@ -45,7 +50,7 @@ class Anchor {
         'part': part,
         'position': _numbers(position),
         'normal': _numbers(normal),
-        'turn': _short(turn),
+        'turn': shortNumber(turn),
       };
 
   static Vector3 _vector(Object? json) {
@@ -54,10 +59,7 @@ class Anchor {
   }
 
   static List<double> _numbers(Vector3 v) =>
-      [_short(v.x), _short(v.y), _short(v.z)];
-
-  /// Five decimals are a hundredth of a millimetre.
-  static double _short(double value) => double.parse(value.toStringAsFixed(5));
+      [shortNumber(v.x), shortNumber(v.y), shortNumber(v.z)];
 }
 
 /// What an element shows.
@@ -75,7 +77,18 @@ sealed class ElementContent {
             color: colorFromHex(json['color'] as String),
             align: TextAlign.values.byName(json['align'] as String),
           ),
-        'image' => ImageContent(json['file'] as String),
+        'image' => ImageContent(
+            json['file'] as String,
+            original: json['original'] as String?,
+          ),
+        'drawing' => DrawingContent.fromJson(json),
+        'qr' => QrContent(
+            data: json['value'] as String,
+            color: colorFromHex(json['color'] as String),
+            background: json['background'] == null
+                ? null
+                : colorFromHex(json['background'] as String),
+          ),
         'shape' || 'icon' => PictureContent(
             type: type,
             asset: json['asset'] as String,
@@ -112,18 +125,24 @@ class TextContent extends ElementContent {
 
 /// A photo or an AI picture, stored apart from the design under [file].
 class ImageContent extends ElementContent {
-  const ImageContent(this.file);
+  const ImageContent(this.file, {this.original});
 
   final String file;
+
+  /// The photo from before its background was removed.
+  final String? original;
 
   @override
   String get type => 'image';
 
   @override
-  Map<String, dynamic> toJson() => {'file': file};
+  Map<String, dynamic> toJson() => {
+        'file': file,
+        if (original != null) 'original': original,
+      };
 }
 
-/// A shape or an icon that comes with the app, in one colour.
+/// A shape or an icon from the library, in one colour.
 class PictureContent extends ElementContent {
   const PictureContent({
     required this.type,
@@ -140,6 +159,88 @@ class PictureContent extends ElementContent {
   Map<String, dynamic> toJson() => {
         'asset': asset,
         'color': colorToHex(color),
+      };
+}
+
+/// One line of a drawing. The points are shares of the drawing's width.
+class Stroke {
+  const Stroke({
+    required this.points,
+    required this.color,
+    required this.width,
+  });
+
+  factory Stroke.fromJson(Map<String, dynamic> json) {
+    final numbers = (json['points'] as List).map(numberFrom).toList();
+    return Stroke(
+      points: [
+        for (var i = 0; i < numbers.length; i += 2)
+          Offset(numbers[i], numbers[i + 1]),
+      ],
+      color: colorFromHex(json['color'] as String),
+      width: numberFrom(json['width']),
+    );
+  }
+
+  final List<Offset> points;
+  final Color color;
+  final double width;
+
+  Map<String, dynamic> toJson() => {
+        'color': colorToHex(color),
+        'width': shortNumber(width),
+        'points': [
+          for (final point in points) ...[
+            shortNumber(point.dx),
+            shortNumber(point.dy),
+          ],
+        ],
+      };
+}
+
+/// Something drawn by hand.
+class DrawingContent extends ElementContent {
+  const DrawingContent({required this.strokes, required this.aspect});
+
+  factory DrawingContent.fromJson(Map<String, dynamic> json) => DrawingContent(
+        strokes: [
+          for (final stroke in json['strokes'] as List)
+            Stroke.fromJson(stroke as Map<String, dynamic>),
+        ],
+        aspect: numberFrom(json['aspect']),
+      );
+
+  final List<Stroke> strokes;
+
+  /// Height divided by width.
+  final double aspect;
+
+  @override
+  String get type => 'drawing';
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'aspect': shortNumber(aspect),
+        'strokes': [for (final stroke in strokes) stroke.toJson()],
+      };
+}
+
+/// A QR code. Without a [background] the cloth shows between its squares.
+class QrContent extends ElementContent {
+  const QrContent({required this.data, required this.color, this.background});
+
+  final String data;
+  final Color color;
+  final Color? background;
+
+  @override
+  String get type => 'qr';
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'value': data,
+        'color': colorToHex(color),
+        if (background != null) 'background': colorToHex(background!),
       };
 }
 
@@ -163,6 +264,8 @@ class DesignElement {
     this.visible = true,
     this.locked = false,
     this.print = PrintLook.fabric,
+    this.effects = Effects.none,
+    this.group,
   });
 
   factory DesignElement.fromJson(Map<String, dynamic> json) {
@@ -180,6 +283,10 @@ class DesignElement {
       visible: json['visible'] as bool,
       locked: json['locked'] as bool,
       print: PrintLook.values.byName(json['print'] as String),
+      effects: Effects.fromJson(
+        json['effects'] as Map<String, dynamic>? ?? const {},
+      ),
+      group: json['group'] as String?,
     );
   }
 
@@ -191,12 +298,17 @@ class DesignElement {
   final ElementContent content;
   final Anchor anchor;
 
-  /// In metres. The height follows from the picture.
+  /// In metres, without its border and shadow. The height follows from the
+  /// picture.
   final double width;
   final double opacity;
   final bool visible;
   final bool locked;
   final PrintLook print;
+  final Effects effects;
+
+  /// Elements with the same group are moved together.
+  final String? group;
 
   DesignElement copyWith({
     String? id,
@@ -205,7 +317,11 @@ class DesignElement {
     Anchor? anchor,
     double? width,
     double? opacity,
+    bool? visible,
+    bool? locked,
     PrintLook? print,
+    Effects? effects,
+    String? Function()? group,
   }) =>
       DesignElement(
         id: id ?? this.id,
@@ -214,9 +330,11 @@ class DesignElement {
         anchor: anchor ?? this.anchor,
         width: (width ?? this.width).clamp(minWidth, maxWidth),
         opacity: opacity ?? this.opacity,
-        visible: visible,
-        locked: locked,
+        visible: visible ?? this.visible,
+        locked: locked ?? this.locked,
         print: print ?? this.print,
+        effects: effects ?? this.effects,
+        group: group == null ? this.group : group(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -224,11 +342,14 @@ class DesignElement {
         'type': content.type,
         'name': name,
         'anchor': anchor.toJson(),
-        'width': Anchor._short(width),
-        'opacity': Anchor._short(opacity),
+        'width': shortNumber(width),
+        'opacity': shortNumber(opacity),
         'visible': visible,
         'locked': locked,
         'print': print.name,
+        if (effects.toJson() case final json when json.isNotEmpty)
+          'effects': json,
+        if (group != null) 'group': group,
         content.type: content.toJson(),
       };
 }
@@ -297,7 +418,11 @@ class DesignDocument {
   /// The files of all photos in the design.
   Set<String> get imageFiles => {
         for (final element in elements)
-          if (element.content case ImageContent(:final file)) file,
+          if (element.content
+              case ImageContent(:final file, :final original)) ...[
+            file,
+            if (original != null) original
+          ],
       };
 
   DesignDocument copyWith({
@@ -340,10 +465,3 @@ class DesignDocument {
         'elements': [for (final element in elements) element.toJson()],
       };
 }
-
-String colorToHex(Color color) =>
-    '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}'
-        .toUpperCase();
-
-Color colorFromHex(String hex) =>
-    Color(0xff000000 | int.parse(hex.substring(1), radix: 16));

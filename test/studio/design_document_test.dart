@@ -86,16 +86,116 @@ void main() {
     expect(model.design.elements.first.id, second.id);
     expect(model.canMove(second, -1), isFalse);
 
-    model.duplicate(second, anchor);
+    model.duplicate([second], [anchor]);
     expect(model.design.elements, hasLength(3));
     expect(model.selected!.id, model.design.elements.last.id);
 
     model.update(second.copyWith(width: 9));
     expect(model.design.elements.first.width, DesignElement.maxWidth);
 
-    model.remove(model.selected!);
+    model.removeAll(model.selection);
     expect(model.design.elements, hasLength(2));
     expect(model.selected, isNull);
+  });
+
+  test('everything about an element is saved', () async {
+    final model = await newDesign();
+    final photo = model.addImage(testPicture, original: 'before');
+    model
+      ..addImage(testPicture)
+      ..add(photo, anchor, 0.2)
+      ..add(
+        const DrawingContent(
+          aspect: 0.5,
+          strokes: [
+            Stroke(
+              points: [Offset(0.1, 0.1), Offset(0.9, 0.4)],
+              color: Color(0xffE4474B),
+              width: 0.05,
+            ),
+          ],
+        ),
+        anchor,
+        0.2,
+      )
+      ..add(
+        const QrContent(data: 'https://example.com', color: Color(0xff000000)),
+        anchor,
+        0.1,
+      );
+    model.update(
+      model.design.elements.first.copyWith(
+        visible: false,
+        locked: true,
+        effects: const Effects(
+          crop: Rect.fromLTRB(0.1, 0.2, 0.9, 1),
+          filter: PhotoFilter.sepia,
+          brightness: 0.2,
+          contrast: -0.3,
+          saturation: 1,
+          gradient: TwoColors(Color(0xff000000), Color(0xffFFFFFF), angle: 45),
+          flipX: true,
+          flipY: true,
+          mask: MaskShape.heart,
+          border: Outline(color: Color(0xff123456), width: 0.02),
+          shadow: DropShadow(color: Color(0xff000000)),
+          repeat: Repeat(columns: 4, rows: 2, isShifted: true),
+        ),
+      ),
+    );
+    model.group({for (final element in model.design.elements) element.id});
+
+    final json = jsonEncode(model.design.toJson());
+    final opened =
+        DesignDocument.fromJson(jsonDecode(json) as Map<String, dynamic>);
+    expect(jsonEncode(opened.toJson()), json);
+    final [first, second, third] = opened.elements;
+    expect(first.effects.toJson(), hasLength(12));
+    expect((first.visible, first.locked), (false, true));
+    expect({first.group, second.group, third.group}, hasLength(1));
+    expect(first.group, isNotNull);
+    expect(opened.imageFiles, {photo.file, 'before'});
+  });
+
+  test('elements without the new settings are written as before', () async {
+    final model = await newDesign();
+    model.add(text, anchor, 0.2);
+    final json = model.design.elements.single.toJson();
+    expect(json.keys, isNot(contains('effects')));
+    expect(json.keys, isNot(contains('group')));
+    final element = DesignElement.fromJson(json);
+    expect(element.effects.toJson(), isEmpty);
+    expect(element.group, isNull);
+  });
+
+  test('a group is selected, copied and removed as one', () async {
+    final model = await newDesign();
+    for (var i = 0; i < 4; i++) {
+      model.add(text, anchor, 0.2);
+    }
+    final [a, b, c, d] = [for (final e in model.design.elements) e.id];
+    Set<String> selection() => {for (final e in model.selection) e.id};
+
+    model.group({a, b, c});
+    model.select(b);
+    expect(selection(), {a, b, c});
+    model.select(b, alone: true);
+    expect(selection(), {b});
+    model
+      ..select(a)
+      ..update(model.design.elements[2].copyWith(locked: true));
+    expect(selection(), {a, b});
+
+    model.duplicate(model.selection, [anchor, anchor]);
+    expect(model.design.elements, hasLength(6));
+    expect(model.selection, hasLength(2));
+    expect(selection().intersection({a, b, c, d}), isEmpty);
+
+    model.removeAll(model.selection);
+    model.ungroup(model.design.elements.first.group!);
+    expect(model.design.elements.map((e) => e.group), everyElement(isNull));
+    model.reorder(0, 3);
+    expect([for (final e in model.design.elements) e.id], [b, c, d, a]);
   });
 
   test('a design knows whether it would be lost', () async {

@@ -6,7 +6,9 @@ import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
+import 'package:custom_craft/studio/surface/alignment.dart';
 import 'package:custom_craft/studio/surface/cloth_map.dart';
+import 'package:custom_craft/studio/surface/cluster.dart';
 import 'package:custom_craft/studio/surface/element_pictures.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
 import 'package:custom_craft/studio/surface/print_painter.dart';
@@ -93,7 +95,7 @@ class StudioController extends ChangeNotifier {
   void _wear(Garment garment) {
     this.garment = garment;
     _painter = PrintPainter(garment, pictures);
-    _mappedFor = null;
+    _maps.clear();
   }
 
   void _setStyle(ProductStyle style) => model.setStyle(
@@ -125,6 +127,21 @@ class StudioController extends ChangeNotifier {
     if (value == _isMoving) return;
     _isMoving = value;
     if (!value) _paint();
+  }
+
+  bool _isGridOn = false;
+  bool get isGridOn => _isGridOn;
+  set isGridOn(bool value) {
+    _isGridOn = value;
+    notifyListeners();
+    _paint();
+  }
+
+  bool _isSnapping = true;
+  bool get isSnapping => _isSnapping;
+  set isSnapping(bool value) {
+    _isSnapping = value;
+    notifyListeners();
   }
 
   DesignDocument? _painted;
@@ -163,7 +180,7 @@ class StudioController extends ChangeNotifier {
       await Future<void>.delayed(Duration.zero);
     }
     if (_isDisposed) return;
-    pictures.keepOnly([for (final e in model.design.elements) e.content]);
+    pictures.keepOnly(model.design.elements);
     notifyListeners(); // Sizes of new pictures are known now.
   }
 
@@ -176,6 +193,7 @@ class StudioController extends ChangeNotifier {
       size: isFinal ? _finalPrint : _movingPrint,
       ink: await _inkOf(fabric),
       inkMetres: fabric.tileMetres,
+      hasGrid: _isGridOn && !_isTakingPicture,
     );
     try {
       if (_isDisposed) return;
@@ -207,6 +225,9 @@ class StudioController extends ChangeNotifier {
         return image;
       }();
 
+  /// Where a low sheet starts, from the top of the page. Null without one.
+  final ValueNotifier<double?> sheetTop = ValueNotifier(null);
+
   /// The size of the 3D view on the screen.
   Size viewportSize = Size.zero;
 
@@ -218,25 +239,24 @@ class StudioController extends ChangeNotifier {
     final hit = garment.raycast(view.rayThrough(point));
     if (hit == null) return null;
     for (final element in model.design.elements.reversed) {
-      if (element.visible && _covers(element, hit)) return element;
+      if (element.visible && !element.locked && _covers(element, hit)) {
+        return element;
+      }
     }
     return null;
   }
 
   double heightOf(DesignElement element) =>
-      element.width * pictures.aspectOf(element.content);
+      element.width * pictures.aspectOf(element);
 
-  (Anchor, double, double)? _mappedFor;
-  ClothMap? _map;
+  final Map<(Anchor, double, double), ClothMap> _maps = {};
 
-  /// How [element] lies on the cloth. Remembers the last one asked for.
+  /// How [element] lies on the cloth.
   ClothMap _mapOf(DesignElement element) {
+    // Everything that is not moving stays the same for many frames.
+    if (_maps.length > 40) _maps.clear();
     final key = (element.anchor, element.width, heightOf(element));
-    if (key != _mappedFor) {
-      _mappedFor = key;
-      _map = ClothMap(garment, key.$1, key.$2, key.$3);
-    }
-    return _map!;
+    return _maps[key] ??= ClothMap(garment, key.$1, key.$2, key.$3);
   }
 
   bool _covers(DesignElement element, SurfaceHit hit) {
@@ -260,12 +280,7 @@ class StudioController extends ChangeNotifier {
   }
 
   Anchor _anchorOn(SurfaceHit hit, {required double width, double turn = 0}) =>
-      Anchor(
-        part: hit.part.name,
-        position: hit.position,
-        normal: garment.smoothNormal(hit, math.max(0.03, width * 0.45)),
-        turn: turn,
-      );
+      garment.anchorOn(hit, turn: turn, radius: math.max(0.03, width * 0.45));
 
   /// Where a new element goes: chest height on the side that the user looks
   /// at, or the middle of the view after zooming in.
@@ -287,6 +302,117 @@ class StudioController extends ChangeNotifier {
         garment.raycast(view.rayTo(chest)) ??
         garment.raycast(front.rayTo(chest))!;
     return _anchorOn(hit, width: width);
+  }
+
+  List<Guide> _guides = const [];
+
+  /// What the element that is being dragged is lined up with.
+  List<Guide> get guides => _guides;
+
+  /// Moves [cluster] to [anchor], or to a better place next to it.
+  void moveTo(Cluster cluster, Anchor anchor, {double scale = 1}) {
+    var guides = const <Guide>[];
+    if (_isSnapping) {
+      final moving = {for (final element in model.selection) element.id};
+      (anchor, guides) = Snapping(
+        garment: garment,
+        others: [
+          for (final element in model.design.elements)
+            if (element.visible && !moving.contains(element.id)) element,
+        ],
+        isGridOn: _isGridOn,
+      ).snap(anchor);
+    }
+    final elements = cluster.placed(anchor, scale: scale);
+    if (elements == null) return;
+    if (!listEquals(guides, _guides)) {
+      _guides = guides;
+      notifyListeners();
+    }
+    model.updateAll(elements);
+  }
+
+  /// Turns [cluster] by [turn] where it is.
+  void turnTo(Cluster cluster, double turn, {double scale = 1}) {
+    final anchor = cluster.lead.anchor.turned(turn);
+    final elements = cluster.placed(
+      _isSnapping
+          ? anchor.turned(Snapping.snapTurn(anchor.turn) - anchor.turn)
+          : anchor,
+      scale: scale,
+    );
+    if (elements != null) model.updateAll(elements);
+  }
+
+  void clearGuides() {
+    if (_guides.isEmpty) return;
+    _guides = const [];
+    notifyListeners();
+  }
+
+  /// What is selected, as one thing.
+  Cluster? get cluster {
+    final lead = model.selected;
+    return lead == null ? null : Cluster(garment, lead, model.selection);
+  }
+
+  void scaleSelection(double by) {
+    final cluster = this.cluster;
+    final elements = cluster?.placed(cluster.lead.anchor, scale: by);
+    if (elements != null) model.updateAll(elements);
+  }
+
+  void turnSelection(double by) {
+    final cluster = this.cluster;
+    final elements = cluster?.placed(cluster.lead.anchor.turned(by));
+    if (elements != null) model.updateAll(elements);
+  }
+
+  void duplicateSelection() {
+    // The copy of the touched element comes last, which selects it.
+    final lead = model.selected!;
+    final elements = model.selection;
+    final (right, up) = lead.anchor.axes;
+    final offset = (right - up) * math.min(0.04, lead.width / 3);
+    model.duplicate(elements, [
+      for (final element in elements) garment.nearest(element.anchor, offset),
+    ]);
+  }
+
+  /// Lines up the selection. See [align].
+  void alignSelection(AlignTo to) => model.updateAll(
+        align(garment, model.selection, to, heightOf: heightOf),
+      );
+
+  /// [guide] on the screen, as pairs of points.
+  List<Offset> lineOf(Guide guide) {
+    final view = this.view;
+    final part = garment.printableParts[garment.partIndexOf(guide.part)];
+    final points = <Offset>[];
+    cutPart(part, guide.axis, guide.value, (triangle, ends) {
+      final hit = [
+        for (final (a, b, share) in ends) _between(part, a, b, share),
+      ];
+      final towards = view.position - hit.first.$1;
+      if (towards.dot(hit.first.$2) <= 0) return;
+      final places = [for (final (position, _) in hit) view.project(position)];
+      if (places case [final from?, final to?]) points.addAll([from, to]);
+    });
+    return points;
+  }
+
+  static (Vector3, Vector3) _between(
+    GarmentPart part,
+    int a,
+    int b,
+    double share,
+  ) {
+    Vector3 mix(Float32List values) => Vector3(
+          values[a * 3] + (values[b * 3] - values[a * 3]) * share,
+          values[a * 3 + 1] + (values[b * 3 + 1] - values[a * 3 + 1]) * share,
+          values[a * 3 + 2] + (values[b * 3 + 2] - values[a * 3 + 2]) * share,
+        );
+    return (mix(part.positions), mix(part.normals));
   }
 
   /// The frame of [element] on the screen, running along the cloth. Null when
@@ -314,7 +440,7 @@ class StudioController extends ChangeNotifier {
     for (final (i, (x, y)) in places.indexed) {
       // Past the edge of the cloth the frame goes on straight.
       final point = view.project(
-        cloth[i] ?? anchor.position + right * x + up * y,
+        cloth[i]?.position ?? anchor.position + right * x + up * y,
       );
       if (point == null) return null;
       points.add(point);
@@ -324,7 +450,25 @@ class StudioController extends ChangeNotifier {
 
   /// A picture for the list of saved designs, from the side with most prints.
   Future<Uint8List> takePicture() async {
-    await settled;
+    if (_isGridOn) {
+      _isTakingPicture = true;
+      _paint();
+    }
+    try {
+      await settled;
+      return await _capture();
+    } finally {
+      if (_isTakingPicture) {
+        _isTakingPicture = false;
+        _paint();
+      }
+    }
+  }
+
+  /// Keeps the grid out of saved pictures.
+  bool _isTakingPicture = false;
+
+  Future<Uint8List> _capture() async {
     final front = model.design.elements
         .where((element) => element.anchor.normal.z >= 0)
         .length;
@@ -343,6 +487,7 @@ class StudioController extends ChangeNotifier {
     _isDisposed = true;
     model.removeListener(_designChanged);
     pictures.dispose();
+    sheetTop.dispose();
     renderer.dispose();
     super.dispose();
   }

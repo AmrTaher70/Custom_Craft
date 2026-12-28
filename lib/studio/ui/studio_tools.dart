@@ -1,13 +1,16 @@
-import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/tools/ai_tool.dart';
-import 'package:custom_craft/features/design/tools/picture_tool.dart';
 import 'package:custom_craft/features/design/tools/text_tool.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
+import 'package:custom_craft/studio/surface/photo_import.dart';
+import 'package:custom_craft/studio/ui/draw_sheet.dart';
+import 'package:custom_craft/studio/ui/library_sheet.dart';
 import 'package:custom_craft/studio/ui/product_options.dart';
+import 'package:custom_craft/studio/ui/qr_sheet.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
+import 'package:custom_craft/studio/ui/tool_sheet.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/tool_buttons.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +20,7 @@ const _textWidth = 0.2;
 const _photoWidth = 0.2;
 const _shapeWidth = 0.14;
 const _iconWidth = 0.1;
+const _qrWidth = 0.09;
 
 /// The buttons that open the studio's tools.
 class StudioToolBar extends StatelessWidget {
@@ -28,23 +32,20 @@ class StudioToolBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final tools = <(String, IconData, VoidCallback)>[
       ('Product', Icons.checkroom_rounded, () => _openProduct(context)),
-      ('AI', Icons.auto_fix_high_outlined, () => _addAiImage(context)),
       ('Text', Icons.text_fields_outlined, () => _addText(context)),
-      ('Color', Icons.color_lens_outlined, () => _openColors(context)),
-      ('Shapes', Icons.circle_outlined, () => _addPicture(context, 'shape')),
-      (
-        'Icons',
-        Icons.insert_emoticon_outlined,
-        () => _addPicture(context, 'icon'),
-      ),
       ('Photos', Icons.photo_outlined, () => _addPhoto(context)),
+      ('Library', Icons.category_outlined, () => _addPicture(context)),
+      ('Draw', Icons.draw_outlined, () => _addDrawing(context)),
+      ('QR', Icons.qr_code_2, () => _addQr(context)),
+      ('Color', Icons.color_lens_outlined, () => _openColors(context)),
+      ('AI', Icons.auto_fix_high_outlined, () => _addAiImage(context)),
     ];
     return ToolButtons(tools: tools);
   }
 
-  Future<void> _addText(BuildContext context) => _openSheet(
+  Future<void> _addText(BuildContext context) => openTool(
         context,
-        (sheet) => TextEditor(
+        (_) => TextEditor(
           color: readableOn(studio.model.design.color),
           onDone: ({
             required text,
@@ -63,22 +64,39 @@ class StudioToolBar extends StatelessWidget {
         ),
       );
 
-  Future<void> _addPicture(BuildContext context, String type) => _openSheet(
+  Future<void> _addPicture(BuildContext context) => openTool(
         context,
-        (sheet) => _PictureChooser(
-          type: type,
+        (_) => LibrarySheet(
           color: readableOn(studio.model.design.color),
+          background: studio.model.design.color,
           onDone: (content) => _add(
             context,
             content,
-            type == 'icon' ? _iconWidth : _shapeWidth,
+            content.type == 'icon' ? _iconWidth : _shapeWidth,
           ),
         ),
       );
 
-  Future<void> _addAiImage(BuildContext context) => _openSheet(
+  Future<void> _addDrawing(BuildContext context) => openTool(
         context,
-        (sheet) => AiTool(
+        (_) => DrawSheet(
+          color: readableOn(studio.model.design.color),
+          background: studio.model.design.color,
+          onDone: (content, width, _) => _add(context, content, width),
+        ),
+      );
+
+  Future<void> _addQr(BuildContext context) => openTool(
+        context,
+        (_) => QrSheet(
+          cloth: studio.model.design.color,
+          onDone: (content) => _add(context, content, _qrWidth),
+        ),
+      );
+
+  Future<void> _addAiImage(BuildContext context) => openTool(
+        context,
+        (_) => AiTool(
           onImage: (bytes) =>
               _add(context, studio.model.addImage(bytes), _photoWidth),
         ),
@@ -88,9 +106,10 @@ class StudioToolBar extends StatelessWidget {
     try {
       final file = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (file == null) return;
-      final content = studio.model.addImage(await file.readAsBytes());
+      final content =
+          studio.model.addImage(await importPhoto(await file.readAsBytes()));
       // Finds out now whether this is a picture that can be shown.
-      await studio.pictures.pictureOf(content);
+      await studio.pictures.sourceOf(content);
       if (context.mounted) _add(context, content, _photoWidth);
     } catch (error) {
       debugPrint('Could not open the photo: $error');
@@ -103,17 +122,11 @@ class StudioToolBar extends StatelessWidget {
     studio.model.add(content, studio.anchorForNew(width), width);
   }
 
-  Future<void> _openColors(BuildContext context) => _openSheet(
-        context,
-        (_) => _ColorSheet(studio: studio),
-        height: 0.4,
-      );
+  Future<void> _openColors(BuildContext context) =>
+      openLowTool(context, studio, (_) => _ColorSheet(studio: studio));
 
-  Future<void> _openProduct(BuildContext context) => _openSheet(
-        context,
-        (_) => _ProductSheet(studio: studio),
-        height: 0.46,
-      );
+  Future<void> _openProduct(BuildContext context) =>
+      openLowTool(context, studio, (_) => _ProductSheet(studio: studio));
 }
 
 /// Changes what [element] shows. It stays where it is.
@@ -122,21 +135,28 @@ Future<void> editElement(
   StudioController studio,
   DesignElement element,
 ) async {
-  Future<void> replace(ElementContent content) async {
-    final width =
-        await studio.pictures.widthFor(content, element.content, element.width);
+  final old = element.content;
+  // A name that the user chose stays.
+  final isNamed = element.name != StudioModel.nameOf(old);
+  Future<void> replace(
+    ElementContent content, {
+    double? width,
+    Anchor? anchor,
+  }) async {
+    width ??= await studio.pictures.widthFor(content, old, element.width);
     studio.model.update(
       element.copyWith(
         content: content,
-        name: StudioModel.nameOf(content),
+        name: isNamed ? null : StudioModel.nameOf(content),
         width: width,
+        anchor: anchor,
       ),
     );
   }
 
-  switch (element.content) {
-    case final TextContent old:
-      await _openSheet(
+  switch (old) {
+    case TextContent():
+      await openTool<void>(
         context,
         (_) => TextEditor(
           text: old.text,
@@ -151,7 +171,7 @@ Future<void> editElement(
           }) {
             final value = text.trim();
             if (value.isEmpty) {
-              studio.model.remove(element);
+              studio.model.removeAll([element]);
             } else {
               replace(
                 TextContent(
@@ -165,78 +185,49 @@ Future<void> editElement(
           },
         ),
       );
-    case final PictureContent old:
-      await _openSheet(
+    case PictureContent():
+      await openTool<void>(
         context,
-        (_) => _PictureChooser(
-          type: old.type,
-          asset: old.asset,
+        (_) => LibrarySheet(
+          current: old,
           color: old.color,
+          background: studio.model.design.color,
+          onDone: replace,
+        ),
+      );
+    case DrawingContent():
+      await openTool<void>(
+        context,
+        (_) => DrawSheet(
+          current: old,
+          currentWidth: element.width,
+          color: old.strokes.last.color,
+          background: studio.model.design.color,
+          onDone: (content, width, middle) {
+            // What was there before stays in its place.
+            final (right, up) = element.anchor.axes;
+            replace(
+              content,
+              width: width,
+              anchor: studio.garment.nearest(
+                element.anchor,
+                right * middle.dx - up * middle.dy,
+              ),
+            );
+          },
+        ),
+      );
+    case QrContent():
+      await openTool<void>(
+        context,
+        (_) => QrSheet(
+          current: old,
+          cloth: studio.model.design.color,
           onDone: replace,
         ),
       );
     case ImageContent():
       break;
-  }
-}
-
-Future<void> _openSheet(
-  BuildContext context,
-  WidgetBuilder builder, {
-  double height = 0.8,
-}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      clipBehavior: Clip.antiAlias,
-      backgroundColor: AppColors.page,
-      // Low sheets change the product behind them, so keep that visible.
-      barrierColor: height < 0.5 ? Colors.transparent : null,
-      builder: (context) =>
-          FractionallySizedBox(heightFactor: height, child: builder(context)),
-    );
-
-/// Picks a shape or an icon and its colour.
-class _PictureChooser extends StatefulWidget {
-  const _PictureChooser({
-    required this.type,
-    required this.color,
-    required this.onDone,
-    this.asset,
-  });
-
-  final String type;
-  final String? asset;
-  final Color color;
-  final ValueChanged<PictureContent> onDone;
-
-  @override
-  State<_PictureChooser> createState() => _PictureChooserState();
-}
-
-class _PictureChooserState extends State<_PictureChooser> {
-  late String? _asset = widget.asset;
-  late Color _color = widget.color;
-
-  @override
-  Widget build(BuildContext context) {
-    final isShape = widget.type == 'shape';
-    return PictureTool(
-      title: isShape ? 'Shapes' : 'Icons',
-      colorLabel: isShape ? 'Shape Color' : 'Icon Color',
-      pictures: isShape ? AssetsData.shapes : AssetsData.icons,
-      selected: _asset,
-      color: _color,
-      onSelected: (asset) => setState(() => _asset = asset),
-      onColorChanged: (color) => setState(() => _color = color),
-      onDone: () {
-        final asset = _asset;
-        if (asset == null) return;
-        widget.onDone(
-          PictureContent(type: widget.type, asset: asset, color: _color),
-        );
-      },
-    );
   }
 }
 

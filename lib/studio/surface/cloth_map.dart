@@ -401,15 +401,18 @@ class ClothMap {
 
   /// The points of the product at the given [places] on the picture. Null
   /// where there is no cloth, such as in the neck opening.
-  List<Vector3?> pointsAt(List<(double, double)> places) => _pointsAt(places);
+  List<SurfaceHit?> pointsAt(List<(double, double)> places) =>
+      _pointsAt(places);
 
-  List<Vector3?> _pointsAt(List<(double, double)> places, {_Sheet? except}) {
-    final points = List<Vector3?>.filled(places.length, null);
+  List<SurfaceHit?> _pointsAt(
+    List<(double, double)> places, {
+    _Sheet? except,
+  }) {
+    final points = List<SurfaceHit?>.filled(places.length, null);
     for (final sheet in _sheets) {
       if (sheet == except) continue;
       final xy = sheet.places;
-      final positions = garment.printableParts[sheet.part].positions;
-      _forEachTriangle(sheet, (_, a, b, c) {
+      _forEachTriangle(sheet, (triangle, a, b, c) {
         final (ax, ay) = (xy[a * 2], xy[a * 2 + 1]);
         final (ux, uy) = (xy[b * 2] - ax, xy[b * 2 + 1] - ay);
         final (vx, vy) = (xy[c * 2] - ax, xy[c * 2 + 1] - ay);
@@ -421,11 +424,7 @@ class ClothMap {
           final s = (x * vy - y * vx) / det;
           final t = (ux * y - uy * x) / det;
           if (s < -1e-3 || t < -1e-3 || s + t > 1.001) continue;
-          double mix(int k) =>
-              positions[a * 3 + k] * (1 - s - t) +
-              positions[b * 3 + k] * s +
-              positions[c * 3 + k] * t;
-          points[i] = Vector3(mix(0), mix(1), mix(2));
+          points[i] = garment.hitOn(triangle, (1 - s - t, s, t));
         }
       });
     }

@@ -155,34 +155,69 @@ class _StudioScreenState extends State<StudioScreen>
         child: Column(
           children: [
             Expanded(
-              child: Stack(
-                children: [
-                  const Positioned.fill(child: StudioBackdrop()),
-                  Positioned.fill(
-                    child: Listener(
-                      // A touch takes over from a camera move.
-                      onPointerDown: (_) => _flight.stop(),
-                      child: StudioViewport(studio: _studio),
+              child: _AboveSheet(
+                sheetTop: _studio.sheetTop,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: StudioBackdrop()),
+                    Positioned.fill(
+                      child: Listener(
+                        // A touch takes over from a camera move.
+                        onPointerDown: (_) => _flight.stop(),
+                        child: StudioViewport(studio: _studio),
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    right: 8,
-                    top: 8,
-                    child: _ZoomButtons(studio: _studio, onMove: _flyTo),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 8,
-                    child: _ViewButtons(studio: _studio, onMove: _flyTo),
-                  ),
-                ],
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: _ZoomButtons(studio: _studio, onMove: _flyTo),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 8,
+                      child: _ViewButtons(studio: _studio, onMove: _flyTo),
+                    ),
+                  ],
+                ),
               ),
             ),
             ElementBar(studio: _studio),
             StudioToolBar(studio: _studio),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Keeps [child] out from under a low sheet.
+class _AboveSheet extends StatelessWidget {
+  const _AboveSheet({required this.sheetTop, required this.child});
+
+  final ValueNotifier<double?> sheetTop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = Navigator.of(context).overlay!.context;
+    return LayoutBuilder(
+      builder: (_, constraints) => ValueListenableBuilder(
+        valueListenable: sheetTop,
+        builder: (_, sheetTop, child) {
+          final box = context.findRenderObject() as RenderBox?;
+          if (sheetTop == null || box == null) return child!;
+          final top = box
+              .localToGlobal(Offset.zero, ancestor: page.findRenderObject())
+              .dy;
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: math.max(0, top + constraints.maxHeight - sheetTop),
+            ),
+            child: child,
+          );
+        },
+        child: child,
       ),
     );
   }
@@ -218,6 +253,25 @@ class _ZoomButtons extends StatelessWidget {
             tooltip: 'Reset the view',
             icon: const Icon(Icons.restart_alt),
             onPressed: () => onMove(const StudioCamera()),
+          ),
+          ListenableBuilder(
+            listenable: studio,
+            builder: (_, __) => PopupMenuButton<void>(
+              tooltip: 'Grid and snapping',
+              icon: Icon(studio.isGridOn ? Icons.grid_on : Icons.grid_off),
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(
+                  checked: studio.isGridOn,
+                  onTap: () => studio.isGridOn = !studio.isGridOn,
+                  child: const Text('Show grid (2.5 cm)'),
+                ),
+                CheckedPopupMenuItem(
+                  checked: studio.isSnapping,
+                  onTap: () => studio.isSnapping = !studio.isSnapping,
+                  child: const Text('Snap while moving'),
+                ),
+              ],
+            ),
           ),
         ],
       ),

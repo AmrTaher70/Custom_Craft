@@ -289,18 +289,24 @@ class Garment {
       if (part.isPrintable) first += index.length ~/ 3;
     }
     if (hitPart == null || !hitPart.isPrintable) return null;
-    final local = hitTriangle - firstTriangle[printableParts.indexOf(hitPart)];
-    Vector3 normalOf(int k) =>
-        _at(hitPart!.normals, hitPart.indices[local * 3 + k]);
+    return hitOn(hitTriangle, (1 - hitU - hitV, hitU, hitV));
+  }
+
+  /// The point of [triangle] where its corners count as much as [weights].
+  SurfaceHit hitOn(int triangle, (double, double, double) weights) {
+    final index = _partOf[triangle];
+    final part = printableParts[index];
+    final corner = (triangle - firstTriangle[index]) * 3;
+    Vector3 mix(Float32List values) =>
+        _at(values, part.indices[corner]) * weights.$1 +
+        _at(values, part.indices[corner + 1]) * weights.$2 +
+        _at(values, part.indices[corner + 2]) * weights.$3;
     return SurfaceHit(
-      part: hitPart,
-      triangle: hitTriangle,
-      weights: (1 - hitU - hitV, hitU, hitV),
-      position: ray.at(nearest),
-      normal: (normalOf(0) * (1 - hitU - hitV) +
-          normalOf(1) * hitU +
-          normalOf(2) * hitV)
-        ..normalize(),
+      part: part,
+      triangle: triangle,
+      weights: weights,
+      position: mix(part.positions),
+      normal: mix(part.normals)..normalize(),
     );
   }
 
@@ -317,24 +323,29 @@ class Garment {
     return sum..normalize();
   }
 
+  /// The point of the cloth under [anchor] moved by [offset].
+  SurfaceHit? hitAt(Anchor anchor, [Vector3? offset]) {
+    // Looks at the product from just above the anchor.
+    final place = anchor.position + (offset ?? Vector3.zero());
+    return raycast(
+      Ray.originDirection(place + anchor.normal * 0.05, -anchor.normal),
+    );
+  }
+
+  Anchor anchorOn(SurfaceHit hit, {double turn = 0, double radius = 0.05}) =>
+      Anchor(
+        part: hit.part.name,
+        position: hit.position,
+        normal: smoothNormal(hit, radius),
+        turn: turn,
+      );
+
   /// The place on the cloth closest to [anchor] moved by [offset].
   Anchor nearest(Anchor anchor, Vector3 offset) {
-    // Looks at the product from just above the anchor.
-    final hit = raycast(
-      Ray.originDirection(
-        anchor.position + offset + anchor.normal * 0.05,
-        -anchor.normal,
-      ),
-    );
-    if (hit == null || hit.position.distanceTo(anchor.position) > 0.1) {
-      return anchor;
-    }
-    return Anchor(
-      part: hit.part.name,
-      position: hit.position,
-      normal: smoothNormal(hit, 0.05),
-      turn: anchor.turn,
-    );
+    final hit = hitAt(anchor, offset);
+    final isFar =
+        hit == null || hit.position.distanceTo(anchor.position + offset) > 0.1;
+    return isFar ? anchor : anchorOn(hit, turn: anchor.turn);
   }
 
   /// The place for [anchor], which was on a product of another shape: the
