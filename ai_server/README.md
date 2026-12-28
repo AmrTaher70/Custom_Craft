@@ -22,9 +22,9 @@ Anything else is refused with `{"code": "..."}`; the app has the words for each 
 
 ## Put it online
 
-1. Make a free account at https://dash.cloudflare.com/sign-up. It needs no payment card.
+1. Make a free account at https://dash.cloudflare.com/sign-up. Stay on the free plan.
 2. In **Workers & Pages**, choose **Create application**, then **GitHub**, then this repository.
-3. Set the root directory to `ai_server`, keep the name `custom-craft-ai`, and choose
+3. In the build settings set the root directory to `ai_server`, keep the name `custom-craft-ai`, and choose
    **Save and Deploy**.
 4. Put the address it shows (`https://custom-craft-ai.….workers.dev`) into `AI_URL` in
    `.github/workflows/preview.yml`. It is no secret.
