@@ -2,7 +2,7 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/tools/color_dialog.dart';
 import 'package:flutter/material.dart';
 
-/// A bar in the current colour that opens the colour picker.
+/// A button in the current colour that opens the colour picker.
 class ColorPickerButton extends StatelessWidget {
   const ColorPickerButton({
     super.key,
@@ -35,7 +35,7 @@ class ColorPickerButton extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+            style: AppTextStyles.label,
           ),
         ),
         const SizedBox(width: 16),
@@ -52,7 +52,13 @@ class ColorPickerButton extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => _pick(context),
-                child: const SizedBox(height: 40),
+                child: SizedBox(
+                  height: 48,
+                  child: Icon(
+                    Icons.palette_outlined,
+                    color: readableOn(color),
+                  ),
+                ),
               ),
             ),
           ),

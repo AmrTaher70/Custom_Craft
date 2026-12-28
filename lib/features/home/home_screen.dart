@@ -51,14 +51,13 @@ class HomeScreen extends StatelessWidget implements WidePage {
               )
             else ...[
               _Continue(designs: newestFirst),
-              _SectionTitle(
-                title: 'My designs',
-                action: newestFirst.isEmpty ? null : 'See all',
-                onAction: () => openPage(context, const MyDesignsScreen()),
-              ),
-              if (newestFirst.isEmpty)
-                const NoDesigns()
-              else
+              // Newcomers see the products right away.
+              if (newestFirst.isNotEmpty) ...[
+                _SectionTitle(
+                  title: 'My designs',
+                  action: 'See all',
+                  onAction: () => openPage(context, const MyDesignsScreen()),
+                ),
                 WideContent(
                   isPadded: false,
                   child: SizedBox(
@@ -76,6 +75,7 @@ class HomeScreen extends StatelessWidget implements WidePage {
                     ),
                   ),
                 ),
+              ],
             ],
             const _SectionTitle(title: 'Products'),
             const ProductGrid(),
@@ -233,8 +233,8 @@ class _Continue extends StatelessWidget {
     }
     if (last == null) return const SizedBox.shrink();
     return _card(
-      picture: Image.memory(last.image, excludeFromSemantics: true),
-      title: nameOfDesign(last),
+      picture: DesignPicture(design: last),
+      title: last.name,
       note: 'Edited ${timeAgo(last.editedAt)}',
       onTap: () => continueDesign(context, last),
     );

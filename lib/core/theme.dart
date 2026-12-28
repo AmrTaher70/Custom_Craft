@@ -32,6 +32,12 @@ abstract final class Gaps {
   static const xl = 32.0;
 }
 
+/// Black or white, whichever can be seen on [background].
+Color readableOn(Color background) =>
+    ThemeData.estimateBrightnessForColor(background) == Brightness.light
+        ? AppColors.ink
+        : Colors.white;
+
 abstract final class AppTextStyles {
   static const headline = TextStyle(
     fontSize: 30,
@@ -74,6 +80,8 @@ ThemeData buildAppTheme() {
   );
   return ThemeData(
     fontFamily: displayFont,
+    // Browsers on computers would get smaller buttons.
+    visualDensity: VisualDensity.standard,
     scaffoldBackgroundColor: AppColors.page,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primary,
@@ -93,6 +101,7 @@ ThemeData buildAppTheme() {
         disabledForegroundColor: Colors.white,
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 18),
+        minimumSize: const Size(64, 48),
         shape: shape,
         textStyle: buttonText,
       ),
@@ -132,6 +141,10 @@ ThemeData buildAppTheme() {
       ),
     ),
     dialogTheme: const DialogThemeData(backgroundColor: AppColors.card),
+    popupMenuTheme: PopupMenuThemeData(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
     bottomSheetTheme:
         const BottomSheetThemeData(backgroundColor: AppColors.page),
     snackBarTheme: const SnackBarThemeData(

@@ -1,3 +1,4 @@
+import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/tools/color_picker_button.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
@@ -38,6 +39,7 @@ class TextTool extends StatelessWidget {
       color: design.textColor,
       align: design.textAlign,
       font: design.font,
+      background: design.productColor ?? TextEditor.anyProduct,
       onDone: design.setText,
     );
   }
@@ -58,13 +60,20 @@ class TextEditor extends StatefulWidget {
     this.color = Colors.white,
     this.align = TextAlign.center,
     this.font = 'Bitter',
+    this.background = anyProduct,
     required this.onDone,
   });
+
+  /// Dark enough to read the default white text on.
+  static const anyProduct = Color(0xff616161);
 
   final String text;
   final Color color;
   final TextAlign align;
   final String font;
+
+  /// The colour of the product, so that the text looks as it will on it.
+  final Color background;
   final TextChanged onDone;
 
   @override
@@ -91,6 +100,7 @@ class _TextEditorState extends State<TextEditor> {
   @override
   Widget build(BuildContext context) {
     final style = GoogleFonts.getFont(_font, fontSize: 28, color: _color);
+    final readable = readableOn(widget.background);
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: ToolAppBar(title: 'Text', onDone: _done),
@@ -102,8 +112,8 @@ class _TextEditorState extends State<TextEditor> {
             alignment: Alignment.center,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              // Dark enough to read the default white text on.
-              color: const Color(0xff9A9A9A),
+              color: widget.background,
+              border: Border.all(color: AppColors.divider),
               borderRadius: BorderRadius.circular(12),
             ),
             child: TextField(
@@ -112,10 +122,12 @@ class _TextEditorState extends State<TextEditor> {
               maxLines: null,
               textAlign: _align,
               style: style,
-              cursorColor: _color,
+              cursorColor: readable,
               decoration: InputDecoration(
                 hintText: 'Type your text',
-                hintStyle: style.copyWith(color: Colors.white70),
+                hintStyle: style.copyWith(
+                  color: readable.withValues(alpha: 0.75),
+                ),
                 border: InputBorder.none,
               ),
             ),
@@ -161,7 +173,7 @@ class _TextEditorState extends State<TextEditor> {
           ),
           const Divider(height: 32),
           ColorPickerButton(
-            label: 'Text Color',
+            label: 'Text color',
             color: _color,
             onChanged: (color) => setState(() => _color = color),
           ),

@@ -8,6 +8,12 @@ import 'package:custom_craft/widgets/submit_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+const _ideas = [
+  'A red dragon breathing fire',
+  'Sunflowers painted in watercolor',
+  'A cat in a space suit, as a sticker',
+];
+
 /// Creates a picture from a description and puts it on the product.
 class AiTool extends StatefulWidget {
   const AiTool({super.key, this.onImage});
@@ -57,6 +63,7 @@ class _AiToolState extends State<AiTool> {
 
   @override
   Widget build(BuildContext context) {
+    final isSetUp = context.read<ImageGenerator>().isSetUp;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: const ToolAppBar(title: 'AI'),
@@ -69,35 +76,55 @@ class _AiToolState extends State<AiTool> {
             color: AppColors.primary,
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Create an image from text prompt',
+          Text(
+            isSetUp
+                ? 'Describe a picture and AI draws it for your design.'
+                : 'AI images are not set up yet.\n'
+                    'Photos, text and pictures work without them.',
             textAlign: TextAlign.center,
             style: AppTextStyles.hint,
           ),
           const SizedBox(height: 24),
-          TextField(
-            controller: _prompt,
-            enabled: !_isLoading,
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              hintText: 'Enter your prompt',
-              errorText: _error,
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SubmitButton(
-            label: 'Generate',
-            isLoading: _isLoading,
-            onPressed: _generate,
-          ),
+          if (isSetUp) ..._form(),
         ],
       ),
     );
   }
+
+  List<Widget> _form() => [
+        TextField(
+          controller: _prompt,
+          enabled: !_isLoading,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: 'What should it show?',
+            alignLabelWithHint: true,
+            errorText: _error,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        const SizedBox(height: Gaps.s),
+        Wrap(
+          spacing: Gaps.s,
+          runSpacing: Gaps.s,
+          children: [
+            for (final idea in _ideas)
+              ActionChip(
+                label: Text(idea),
+                onPressed: _isLoading ? null : () => _prompt.text = idea,
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SubmitButton(
+          label: 'Generate',
+          isLoading: _isLoading,
+          onPressed: _generate,
+        ),
+      ];
 }

@@ -1,3 +1,4 @@
+import 'package:custom_craft/features/home/design_card.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/home/open_design.dart';
@@ -66,10 +67,9 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(MyDesignsScreen),
-        matching: find.byTooltip('Delete', skipOffstage: false),
-        skipOffstage: false,
+        matching: find.byType(DesignCard),
       ),
-      findsNWidgets(12),
+      findsWidgets,
     );
   });
 

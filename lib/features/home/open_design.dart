@@ -34,12 +34,18 @@ Future<bool> mayReplaceDesign(BuildContext context) async {
   return discard ?? false;
 }
 
-/// Opens a saved [design] in the studio, on top of Home.
-Future<void> continueDesign(BuildContext context, SavedDesign design) async {
+/// Opens a saved [design] in the studio, on top of Home. With [toExport], to
+/// make pictures of it.
+Future<void> continueDesign(
+  BuildContext context,
+  SavedDesign design, {
+  bool toExport = false,
+}) async {
   final studio = context.read<StudioModel>();
   final saved = context.read<SavedDesignsModel>();
-  // Coming back to the design that is still open keeps its latest changes.
-  final isOpen = studio.hasUnsavedWork && studio.design.id == design.id;
+  // Coming back to the design that is still open keeps its history, and changes
+  // that could not be stored.
+  final isOpen = studio.openId == design.id;
   if (!isOpen) {
     if (!await mayReplaceDesign(context)) return;
     try {
@@ -54,7 +60,7 @@ Future<void> continueDesign(BuildContext context, SavedDesign design) async {
   }
   if (!context.mounted) return;
   backToHome(context);
-  openPage(context, const StudioScreen());
+  openPage(context, StudioScreen(startsWithExport: toExport));
 }
 
 /// How long ago [time] was, in words.

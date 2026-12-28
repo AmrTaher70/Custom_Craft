@@ -81,11 +81,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       appBar: PageAppBar(
         title: 'Profile',
-        leading: IconButton(
-          tooltip: 'Back',
-          icon: const Icon(Icons.arrow_back, color: AppColors.icon),
-          onPressed: () => backToHome(context),
-        ),
+        leading: AppBackButton(onPressed: () => backToHome(context)),
       ),
       bottomNavigationBar: const HomeNavigationBar(current: HomeTab.profile),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
@@ -114,18 +110,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 16),
           _MenuItem(
             icon: Icons.brush_outlined,
-            label: 'My Designs',
+            label: 'My designs',
             onTap: () => openPage(context, const MyDesignsScreen()),
           ),
           if (session.isLoggedIn)
             _MenuItem(
               icon: Icons.key,
-              label: 'Change Password',
+              label: 'Change password',
               onTap: () => openPage(context, const ChangePasswordScreen()),
             ),
           _MenuItem(
             icon: Icons.headset_mic_outlined,
-            label: 'Help & Support',
+            label: 'Help and support',
             onTap: () => openPage(context, const ContactScreen()),
           ),
           if (session.isLoggedIn)

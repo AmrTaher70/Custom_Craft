@@ -47,6 +47,7 @@ class StudioToolBar extends StatelessWidget {
         context,
         (_) => TextEditor(
           color: readableOn(studio.model.design.color),
+          background: studio.model.design.color,
           onDone: ({
             required text,
             required color,
@@ -163,6 +164,7 @@ Future<void> editElement(
           color: old.color,
           align: old.align,
           font: old.font,
+          background: studio.model.design.color,
           onDone: ({
             required text,
             required color,

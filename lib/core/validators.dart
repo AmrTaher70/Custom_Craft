@@ -12,6 +12,9 @@ abstract final class Validators {
     return null;
   }
 
+  static const passwordRule =
+      'A capital letter, a number and a special character';
+
   static String? newPassword(String? value) {
     final text = value ?? '';
     if (text.isEmpty) return 'Password is required';
@@ -29,7 +32,7 @@ abstract final class Validators {
 
   static String? Function(String?) matches(String Function() password) =>
       (value) {
-        if ((value ?? '').isEmpty) return 'Confirm Password is required';
+        if ((value ?? '').isEmpty) return 'Confirm your password';
         return value == password() ? null : 'Passwords do not match';
       };
 }

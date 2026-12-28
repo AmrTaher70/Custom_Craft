@@ -10,12 +10,6 @@ import 'package:flutter/material.dart';
 // What can be chosen about a product. The product page and the studio both
 // show these, and each change is on the 3D model at once.
 
-/// Black or white, whichever can be seen on [background].
-Color readableOn(Color background) =>
-    ThemeData.estimateBrightnessForColor(background) == Brightness.light
-        ? AppColors.ink
-        : Colors.white;
-
 class _Option extends StatelessWidget {
   const _Option({
     required this.title,
@@ -138,7 +132,7 @@ class ColorOptions extends StatelessWidget {
           ),
           const SizedBox(height: Gaps.m),
           ColorPickerButton(
-            label: 'Any Color',
+            label: 'Any color',
             color: model.design.color,
             onChanged: model.setColor,
           ),

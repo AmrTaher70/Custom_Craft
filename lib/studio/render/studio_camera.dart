@@ -18,6 +18,15 @@ class StudioCamera {
   static const minZoom = 0.6;
   static const maxZoom = 6.0;
 
+  /// The [yaw] of each side. Left and right are the wearer's, as in "left
+  /// sleeve".
+  static const sides = [
+    ('Front', 0.0),
+    ('Left', math.pi / 2),
+    ('Back', math.pi),
+    ('Right', -math.pi / 2),
+  ];
+
   /// How far the camera has gone round to the wearer's left, in radians. Zero
   /// looks at the front.
   final double yaw;

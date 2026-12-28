@@ -155,6 +155,17 @@ class _DrawSheetState extends State<DrawSheet> {
                           child: CustomPaint(
                             size: page,
                             painter: _DrawingPainter(_strokes),
+                            child: _strokes.isNotEmpty
+                                ? null
+                                : Center(
+                                    child: ExcludeSemantics(
+                                        child: Text(
+                                      'Draw here',
+                                      style: AppTextStyles.hint.copyWith(
+                                        color: readableOn(widget.background),
+                                      ),
+                                    )),
+                                  ),
                           ),
                         ),
                       );

@@ -14,7 +14,7 @@
 | `hive_ce` and `hive_ce_flutter` | Maintained successor of `hive_flutter` | Phase 1, with a test that old designs still open |
 | `flutter_svg` | Icons of the library, uploaded SVG files | Phase 3 |
 | `qr` | Finds the squares of a QR code; we draw them | Phase 3 |
-| A gallery saver | Export on Android | Phase 4; compare then |
+| `gal` | Puts pictures in the gallery on Android and iOS. Browsers download instead | Phase 4 |
 
 `google_fonts` finds the bundled fonts in `assets/fonts/text/`; downloading is switched off. `device_preview`, `flutter_lints` and
 `google_fonts` have newer major versions; update them in one separate change. Before adding
@@ -83,6 +83,20 @@ abstract interface class ProductRenderer {
   design, or changing the style, moves each anchor to the nearest point on the same part
   (`Garment.adopt`).
 - The current saved pictures stay in the box `designs` and are shown as "Picture only".
+
+## Storage, history and export
+
+- Hive boxes: `designs` (pictures), `projects` (JSON), `project_photos`, `design_labels` (given name
+  and folder) and `design_folders`. Labels are apart because old designs are only a picture.
+- A design may have no picture yet: it is stored while it is made, and the picture follows. Photos
+  are written before the project that needs them.
+- `StudioModel` changes a design only through `_change`, which adds a step to `History`. Steps are
+  whole documents that share everything unchanged, so undo needs no opposite of each change.
+  Something that is dragged sets `isHeld`, which makes it one step.
+- Undo can change the style of the product. `StudioController.goTo` loads that model first.
+- Pictures are drawn in pieces of at most 2048 pixels, for phones with little graphics memory.
+  The engine's `maxGpuFramesInFlight` must be 0 meanwhile, or it may repeat the frame before.
+  The tests use a stand-in for the engine and cannot see this: look at every exported side.
 
 ## Placing and painting a print
 
@@ -200,7 +214,7 @@ flutter build web --release
 flutter build apk --release
 ```
 
-- `flutter analyze` reports 79 notes on 3.50.4 today, all about the Material package move.
+- `flutter analyze` reports 85 notes on 3.50.4 today, all about the Material package move.
   Add no new ones.
 - Unit tests: JSON in both directions, painting (compare small pictures), picking, history.
 - Browser test at 390 x 844 with touch: add, drag, turn, zoom, save, reopen, with screenshots.

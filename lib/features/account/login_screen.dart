@@ -53,9 +53,7 @@ class _LoginScreenState extends State<LoginScreen> with FormSubmitter {
       children: [
         Center(child: Image.asset(AssetsData.logo, height: 59, width: 70)),
         const SizedBox(height: 16),
-        const Text('Welcome Back!', style: TextStyle(fontSize: 24)),
-        const SizedBox(height: 8),
-        const Text('Log In', style: AppTextStyles.pageTitle),
+        const Text('Welcome back', style: AppTextStyles.pageTitle),
         const SizedBox(height: 24),
         AppTextField(
           label: 'Email',
@@ -63,6 +61,7 @@ class _LoginScreenState extends State<LoginScreen> with FormSubmitter {
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
           validator: Validators.email,
+          autofillHints: const [AutofillHints.email],
         ),
         const SizedBox(height: 16),
         AppTextField(
@@ -70,31 +69,45 @@ class _LoginScreenState extends State<LoginScreen> with FormSubmitter {
           controller: _password,
           isPassword: true,
           validator: Validators.required('Password'),
+          autofillHints: const [AutofillHints.password],
+          onSubmitted: _logIn,
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Checkbox(
-              value: _remember,
-              onChanged: (value) => setState(() => _remember = value!),
-            ),
-            const Expanded(
-              child: Text(
-                'Remember me',
-                style: TextStyle(color: AppColors.mutedText),
+        SizedBox(
+          width: double.infinity,
+          // Two lines when the text is large.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              MergeSemantics(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => _remember = !_remember),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Checkbox(
+                        value: _remember,
+                        onChanged: (value) =>
+                            setState(() => _remember = value!),
+                      ),
+                      const Flexible(child: Text('Remember me')),
+                      const SizedBox(width: Gaps.s),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            TextButton(
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                ),
+                onPressed: () =>
+                    openPage(context, const ForgotPasswordScreen()),
+                child: const Text('Forgot password?'),
               ),
-              onPressed: () => openPage(context, const ForgotPasswordScreen()),
-              child: const Text(
-                'Forgot Password?',
-                style: TextStyle(color: AppColors.red),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         SubmitButton(label: 'Log in', isLoading: isLoading, onPressed: _logIn),

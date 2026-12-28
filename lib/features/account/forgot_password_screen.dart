@@ -43,11 +43,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => EmailSentDialog(
-        title: 'Check Your Email',
+        title: 'Check your email',
         email: email,
         instructions: 'Follow the instructions in it, then choose a new '
             'password.',
-        buttonLabel: 'Reset Password',
+        buttonLabel: 'Reset password',
         onContinue: () {
           Navigator.pop(dialogContext);
           openPage(context, ResetPasswordScreen(email: email, token: token));
@@ -60,7 +60,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Widget build(BuildContext context) {
     return AccountPage(
       formKey: formKey,
-      title: 'Forgot Password',
+      title: 'Forgot password',
       image: AssetsData.forgetPassword,
       description: 'Please enter your email address to receive a '
           'verification email',
@@ -71,6 +71,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           icon: Icons.email_outlined,
           keyboardType: TextInputType.emailAddress,
           validator: Validators.email,
+          autofillHints: const [AutofillHints.email],
+          onSubmitted: _send,
         ),
         const SizedBox(height: 24),
         SubmitButton(label: 'Send', isLoading: isLoading, onPressed: _send),

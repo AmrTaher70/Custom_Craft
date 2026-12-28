@@ -66,9 +66,11 @@ class _ProductGridState extends State<ProductGrid> {
             child: GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 260,
-                mainAxisExtent: 216,
+                // Larger text gets more room.
+                mainAxisExtent:
+                    176 + MediaQuery.textScalerOf(context).scale(40),
                 mainAxisSpacing: Gaps.m,
                 crossAxisSpacing: Gaps.m,
               ),
@@ -115,7 +117,7 @@ class _ProductCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Text(
               product.name,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.label,
             ),

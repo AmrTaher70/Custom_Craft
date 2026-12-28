@@ -1,13 +1,15 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart' hide Matrix4;
+import 'package:flutter/widgets.dart' hide Matrix4;
 import 'package:flutter_scene/scene.dart';
-import 'package:vector_math/vector_math.dart' show Matrix3, Vector2, Vector3;
+import 'package:vector_math/vector_math.dart'
+    show Matrix3, Matrix4, Vector2, Vector3;
 
 final _studioFeatures = SceneFeatures.define(const {SceneFeature.shadows});
 
@@ -165,16 +167,42 @@ class SceneRenderer implements ProductRenderer {
     );
   }
 
+  /// Larger pictures are drawn in pieces of at most this size, because a phone
+  /// may not have the graphics memory for one piece.
+  static const _pieceSize = 2048.0;
+
   @override
   Future<ui.Image> capture(StudioCamera camera, Size size) async {
     _lightFor(camera);
+    // While the graphics chip is busy, the engine shows the frame before again.
+    // That is fine on the screen, but here it would be the wrong picture.
+    final framesInFlight = _scene.maxGpuFramesInFlight;
+    _scene.maxGpuFramesInFlight = 0;
     final recorder = ui.PictureRecorder();
-    _scene.render(
-      _cameraFor(camera, size),
-      Canvas(recorder),
-      viewport: Offset.zero & size,
-      pixelRatio: 1,
-    );
+    final canvas = Canvas(recorder);
+    final columns = (size.width / _pieceSize).ceil();
+    final rows = (size.height / _pieceSize).ceil();
+    // Whole pixels, so that no seam shows between two pieces.
+    int cut(double length, int i, int count) => (length * i / count).round();
+    for (var row = 0; row < rows; row++) {
+      for (var column = 0; column < columns; column++) {
+        final piece = Rect.fromLTRB(
+          cut(size.width, column, columns).toDouble(),
+          cut(size.height, row, rows).toDouble(),
+          cut(size.width, column + 1, columns).toDouble(),
+          cut(size.height, row + 1, rows).toDouble(),
+        );
+        _scene.render(
+          rows * columns == 1
+              ? _cameraFor(camera, size)
+              : _PieceCamera(_cameraFor(camera, size), size, piece),
+          canvas,
+          viewport: piece,
+          pixelRatio: 1,
+        );
+      }
+    }
+    _scene.maxGpuFramesInFlight = framesInFlight;
     final recording = recorder.endRecording();
     final image =
         await recording.toImage(size.width.round(), size.height.round());
@@ -204,4 +232,38 @@ class SceneRenderer implements ProductRenderer {
     _scene.dispose();
     _print.dispose();
   }
+}
+
+/// Sees only [piece] of what [whole] sees in a view of [size].
+class _PieceCamera extends Camera {
+  _PieceCamera(this.whole, this.size, this.piece);
+
+  final PerspectiveCamera whole;
+  final Size size;
+  final Rect piece;
+
+  @override
+  Vector3 get position => whole.position;
+
+  @override
+  Vector3 get forward => whole.forward;
+
+  @override
+  Vector3 get up => whole.up;
+
+  @override
+  Matrix4 getViewMatrix() => whole.getViewMatrix();
+
+  @override
+  late final CameraProjection projection = () {
+    final scale = math.tan(whole.fovRadiansY / 2) / (size.height / 2);
+    return OffAxisProjection(
+      tanLeft: (piece.left - size.width / 2) * scale,
+      tanRight: (piece.right - size.width / 2) * scale,
+      tanDown: (size.height / 2 - piece.bottom) * scale,
+      tanUp: (size.height / 2 - piece.top) * scale,
+      near: whole.fovNear,
+      far: whole.fovFar,
+    );
+  }();
 }

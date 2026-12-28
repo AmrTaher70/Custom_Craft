@@ -40,6 +40,9 @@ class StudioController extends ChangeNotifier {
   static const _finalPrint = 2048;
   static const _movingPrint = 1024;
 
+  /// For large pictures. Too much for a phone to paint again and again.
+  static const _picturePrint = 4096;
+
   late final pictures = ElementPictures((file) async => model.image(file)!);
   late final Catalog catalog;
   late final StudioProduct product;
@@ -76,9 +79,7 @@ class StudioController extends ChangeNotifier {
       if (_isDisposed) return;
       // The model may have changed since the design was saved.
       if (model.design.modelVersion != style.modelVersion) {
-        final wasSaved = model.isSaved;
-        _setStyle(style);
-        if (wasSaved) model.markSaved();
+        model.refit(style, _anchorsOnGarment());
       }
       await _paintOnce(isFinal: true);
       if (_isDisposed) return;
@@ -98,10 +99,9 @@ class StudioController extends ChangeNotifier {
     _maps.clear();
   }
 
-  void _setStyle(ProductStyle style) => model.setStyle(
-        style,
-        [for (final e in model.design.elements) garment.adopt(e.anchor)],
-      );
+  /// Where the elements belong on the garment that is worn now.
+  List<Anchor> _anchorsOnGarment() =>
+      [for (final e in model.design.elements) garment.adopt(e.anchor)];
 
   ProductStyle get style => product.style(model.design.style);
 
@@ -116,7 +116,24 @@ class StudioController extends ChangeNotifier {
       return;
     }
     _wear(garment);
-    _setStyle(style);
+    model.setStyle(style, _anchorsOnGarment());
+  }
+
+  void undo() => goTo(model.history.current - 1);
+  void redo() => goTo(model.history.current + 1);
+
+  /// Shows the design as it was at [step] of its history.
+  Future<void> goTo(int step) async {
+    final history = model.history;
+    if (_isMoving || step < 0 || step >= history.length) return;
+    final style = product.style(history.steps[step].design.style);
+    _wantedStyle = style.id;
+    if (style.id != this.style.id) {
+      final garment = await catalog.garment(style);
+      if (_isDisposed || _wantedStyle != style.id) return;
+      _wear(garment);
+    }
+    model.goTo(step);
   }
 
   bool _isMoving = false;
@@ -126,6 +143,7 @@ class StudioController extends ChangeNotifier {
   set isMoving(bool value) {
     if (value == _isMoving) return;
     _isMoving = value;
+    model.history.isHeld = value;
     if (!value) _paint();
   }
 
@@ -190,10 +208,10 @@ class StudioController extends ChangeNotifier {
     final fabric = product.fabric(design.fabric);
     final image = await painter.paint(
       design,
-      size: isFinal ? _finalPrint : _movingPrint,
+      size: _printSize(isFinal: isFinal),
       ink: await _inkOf(fabric),
       inkMetres: fabric.tileMetres,
-      hasGrid: _isGridOn && !_isTakingPicture,
+      hasGrid: _isGridOn && _pictureSize == null,
     );
     try {
       if (_isDisposed) return;
@@ -450,36 +468,73 @@ class StudioController extends ChangeNotifier {
 
   /// A picture for the list of saved designs, from the side with most prints.
   Future<Uint8List> takePicture() async {
-    if (_isGridOn) {
-      _isTakingPicture = true;
-      _paint();
-    }
-    try {
-      await settled;
-      return await _capture();
-    } finally {
-      if (_isTakingPicture) {
-        _isTakingPicture = false;
-        _paint();
-      }
-    }
-  }
-
-  /// Keeps the grid out of saved pictures.
-  bool _isTakingPicture = false;
-
-  Future<Uint8List> _capture() async {
     final front = model.design.elements
         .where((element) => element.anchor.normal.z >= 0)
         .length;
     final isBack = front * 2 < model.design.elements.length;
-    final image = await renderer.capture(
-      StudioCamera(yaw: isBack ? math.pi : 0),
+    late Uint8List picture;
+    await takePictures(
+      [StudioCamera(yaw: isBack ? math.pi : 0)],
       const Size(1029, 1221), // The size of pictures from the 2D editor.
+      (image) async {
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        picture = data!.buffer.asUint8List();
+      },
     );
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    return data!.buffer.asUint8List();
+    return picture;
+  }
+
+  Future<void> _taking = Future.value();
+
+  /// Calls [use] with what each of the [cameras] sees, on a see-through
+  /// background. Large pictures get a print with more detail.
+  Future<void> takePictures(
+    List<StudioCamera> cameras,
+    Size size,
+    Future<void> Function(ui.Image image) use,
+  ) {
+    // One after the other, because each may need a print of its own.
+    final taking = _taking.then((_) => _takePictures(cameras, size, use));
+    _taking = taking.catchError((_) {});
+    return taking;
+  }
+
+  Future<void> _takePictures(
+    List<StudioCamera> cameras,
+    Size size,
+    Future<void> Function(ui.Image image) use,
+  ) async {
+    final needsPrint = _isGridOn || size.longestSide > _movingPrint * 1.5;
+    if (needsPrint) {
+      _pictureSize = size;
+      _paint();
+    }
+    try {
+      await settled;
+      for (final camera in cameras) {
+        final image = await renderer.capture(camera, size);
+        try {
+          await use(image);
+        } finally {
+          image.dispose();
+        }
+      }
+    } finally {
+      if (needsPrint) {
+        _pictureSize = null;
+        if (!_isDisposed) _paint();
+      }
+    }
+  }
+
+  /// The size of the pictures that are being taken. They never show the grid.
+  Size? _pictureSize;
+
+  int _printSize({required bool isFinal}) {
+    if ((_pictureSize?.longestSide ?? 0) > _movingPrint * 1.5) {
+      return _picturePrint;
+    }
+    return isFinal ? _finalPrint : _movingPrint;
   }
 
   @override
