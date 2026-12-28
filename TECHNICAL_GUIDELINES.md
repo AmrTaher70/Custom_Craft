@@ -12,8 +12,9 @@
 | `flutter_scene` `0.25.1` (exact, no `^`) | 3D | Phase 1 |
 | `vector_math` | 3D maths, already used by Flutter | Phase 1 |
 | `hive_ce` and `hive_ce_flutter` | Maintained successor of `hive_flutter` | Phase 1, with a test that old designs still open |
-| `flutter_svg` | Sharp shapes and icons | Phase 3 |
-| A QR package, a gallery saver | QR codes, export on Android | Phases 3 and 4; compare then |
+| `flutter_svg` | Icons of the library, uploaded SVG files | Phase 3 |
+| `qr` | Finds the squares of a QR code; we draw them | Phase 3 |
+| A gallery saver | Export on Android | Phase 4; compare then |
 
 `google_fonts` finds the bundled fonts in `assets/fonts/text/`; downloading is switched off. `device_preview`, `flutter_lints` and
 `google_fonts` have newer major versions; update them in one separate change. Before adding
@@ -29,8 +30,10 @@ lib/studio/
   surface/    garment mesh, picking, print painting    plain Dart and dart:ui
   render/     ProductRenderer, scene_renderer.dart     the only place that imports flutter_scene
   catalog/    product definitions and loading
+  library/    shapes drawn in code, icons, search
   ui/         studio page, tool panels, view buttons
 assets/catalog/products.json
+assets/library/icons.json    made by tool/library/icons.py
 assets/models/<product>_<style>.glb    one model for each style
 ```
 
@@ -69,8 +72,12 @@ abstract interface class ProductRenderer {
 
 - `style` and `size` can be missing. No style means the first one, no size means not chosen.
 - Positions and widths are in metres, in the model's own space. List order is layer order.
-- Types in schema 1: `text`, `image`, `shape`, `icon`. Images point to stored files by the
+- Types in schema 1: `text`, `image`, `shape`, `icon`, `drawing`, `qr`. Images point to stored files by the
   hash of their bytes, so the same photo is kept once.
+- Optional since Phase 3: `group` (elements with the same value move together) and `effects`.
+  Both are left out when they are not used, so older designs stay as they were.
+- `asset` of a shape or an icon is `library:<id>`, or in older designs a picture's path. Ids and
+  those pictures must stay.
 - Never change the meaning of a field. Raise `schema` and write a converter with a test.
 - When the shape of a model changes, raise its `modelVersion` in the catalog. Opening an older
   design, or changing the style, moves each anchor to the nearest point on the same part
@@ -95,6 +102,17 @@ Rules: extend pattern pieces by 8 pixels past their edge in the texture, so no l
 a seam. Use 1024 pixels while dragging and 2048 when released; confirm both numbers on a
 phone. Never start a paint while one is running; keep only the newest request.
 
+## Effects
+
+An effect is a setting, never a change to the photo itself. `applyEffects` makes the picture
+that is printed, in this order: crop, colours, flip, mask, border, shadow, repeat.
+
+- `width` is the width without border and shadow, so an element keeps its size when they change.
+- Sources and finished pictures are kept apart, so a slider does not decode the photo again.
+- `ElementPictures.withEffects` keeps the scale of what is shown when a crop or a pattern
+  changes the outline.
+- New settings go into `Effects`, with a default that is not written to the file.
+
 ## Touch
 
 - One finger that starts on the selected element moves it. Anywhere else it turns the product.
@@ -102,6 +120,9 @@ phone. Never start a paint while one is running; keep only the newest request.
   so turning a fully printed shirt stays possible.
 - Two fingers zoom and move the view. With an element selected and both fingers on it, they
   resize and turn it. Mouse: wheel zooms, right button moves the view.
+- An element that is being moved snaps to the middle of the product, to other elements on the same
+  side and, when it is shown, to the grid. Turning snaps to 45 degrees. It can be switched off.
+- Locked elements ignore touch. They are selected from the layers.
 - Every gesture also has a button.
 
 ## Look
@@ -110,6 +131,10 @@ phone. Never start a paint while one is running; keep only the newest request.
 - Cards are `AppCard`. Buttons, chips and fields get their look from the theme.
 - Pages are a phone-sized column in large windows, unless they are a `WidePage`.
 - Animations are short (under 0.3 s) and show what changed. No decoration that moves.
+
+- Tools that change what is on the product open with `openLowTool`, which keeps the product in
+  view. Tools that need room open with `openTool`.
+- Show the few controls that everybody needs. The rest belongs to a page of the Adjust panel.
 
 ## Adding a product or a style
 
@@ -175,7 +200,7 @@ flutter build web --release
 flutter build apk --release
 ```
 
-- `flutter analyze` reports 66 notes on 3.50.4 today, all about the Material package move.
+- `flutter analyze` reports 79 notes on 3.50.4 today, all about the Material package move.
   Add no new ones.
 - Unit tests: JSON in both directions, painting (compare small pictures), picking, history.
 - Browser test at 390 x 844 with touch: add, drag, turn, zoom, save, reopen, with screenshots.

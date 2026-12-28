@@ -47,7 +47,9 @@ class _StudioViewportState extends State<StudioViewport> {
     _camera = _studio.camera;
     _from = details.localFocalPoint;
     // A locked element can be selected from the layers, but not dragged.
-    final movable = selected == null || selected.locked ? null : selected;
+    final movable = selected != null && selected.visible && !selected.locked
+        ? selected
+        : null;
     final selection = {
       for (final element in _studio.model.selection) element.id,
     };
@@ -186,7 +188,7 @@ class _StudioViewportState extends State<StudioViewport> {
                       final selected = model.selected;
                       return CustomPaint(
                         painter: _FramePainter(
-                          frame: selected == null
+                          frame: selected == null || !selected.visible
                               ? null
                               : _studio.frameOf(selected),
                           hasHandle: !(selected?.locked ?? true),

@@ -158,13 +158,15 @@ class _Actions extends StatelessWidget {
               ],
             ),
           ),
-          const VerticalDivider(width: 1, indent: 10, endIndent: 10),
-          _button(
-            'Delete',
-            Icons.delete_outline,
-            () => model.removeAll(selection),
-            color: AppColors.red,
-          ),
+          if (!element.locked) ...[
+            const VerticalDivider(width: 1, indent: 10, endIndent: 10),
+            _button(
+              'Delete',
+              Icons.delete_outline,
+              () => model.removeAll(selection),
+              color: AppColors.red,
+            ),
+          ],
         ],
       ),
     );
