@@ -304,6 +304,9 @@ void main() {
       (design.style, design.fabric, design.size),
       ('zip_up', 'cotton', 'L'),
     );
+    // The zip does not keep prints off the chest.
+    await tester.pump(const Duration(seconds: 1));
+    expect((await addShape(tester)).anchor.part, 'front');
   });
 
   studioTest('prints stay in place when the style changes', (tester) async {

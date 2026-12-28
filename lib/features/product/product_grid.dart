@@ -98,27 +98,26 @@ class _ProductCard extends StatelessWidget {
           Expanded(
             child: ColoredBox(
               color: AppColors.stage,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Image.asset(product.picture),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Image.asset(product.picture),
+                    ),
+                  ),
+                  Positioned(right: 10, top: 10, child: _Badge(is3D: is3D)),
+                ],
               ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label,
-                  ),
-                ),
-                const SizedBox(width: Gaps.s),
-                _Badge(is3D: is3D),
-              ],
+            child: Text(
+              product.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.label,
             ),
           ),
         ],
@@ -137,7 +136,7 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
-        color: is3D ? AppColors.ink : AppColors.stage,
+        color: is3D ? AppColors.ink : AppColors.card,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(

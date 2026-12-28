@@ -115,7 +115,7 @@ class _ProductPageState extends State<ProductPage>
                     child: preview,
                   ),
                 if (isWide)
-                  SizedBox(width: 400, child: _options())
+                  SizedBox(width: 436, child: _options())
                 else
                   Expanded(child: _options()),
               ],

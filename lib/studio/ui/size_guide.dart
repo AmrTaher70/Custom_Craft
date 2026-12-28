@@ -44,7 +44,7 @@ class SizeGuide extends StatelessWidget {
         (measure) => style.measurements[size]?[measure.name] != null,
       ),
     );
-    // One style for each fit, the widest first so that the others show on it.
+    // One style for each fit.
     final fits = {
       for (final other in product.styles.reversed) other.fit: other,
     };
@@ -186,7 +186,17 @@ class _FitComparisonState extends State<_FitComparison> {
     return garments..sort((a, b) => _width(b.$2).compareTo(_width(a.$2)));
   }();
 
-  static double _width(Garment garment) => garment.max.x - garment.min.x;
+  /// Around the waist, where the fits differ most.
+  static double _width(Garment garment) {
+    final positions =
+        garment.printableParts[garment.partIndexOf('front')].positions;
+    var width = 0.0;
+    for (var i = 0; i < positions.length; i += 3) {
+      if (positions[i + 1].abs() > 0.05) continue;
+      width = math.max(width, positions[i].abs());
+    }
+    return width;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -250,13 +260,11 @@ class _FitPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final widest = garments.first.$1;
-    final height =
-        garments.map((g) => g.$1.max.y - g.$1.min.y).reduce(math.max);
-    final scale = math.min(
-      size.width / (widest.max.x - widest.min.x),
-      size.height / height,
-    );
+    final (width, height) = garments.fold((0.0, 0.0), (most, item) {
+      final size = item.$1.max - item.$1.min;
+      return (math.max(most.$1, size.x), math.max(most.$2, size.y));
+    });
+    final scale = math.min(size.width / width, size.height / height);
     for (final (garment, color) in garments) {
       for (final part in garment.parts) {
         final p = part.positions;

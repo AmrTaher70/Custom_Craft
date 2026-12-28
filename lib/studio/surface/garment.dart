@@ -27,6 +27,9 @@ class GarmentPart {
   final Float32List? tangents;
 
   bool get isPrintable => texCoords != null;
+
+  /// Cords and zips lie on the cloth, and prints pass below them.
+  bool get isTrim => material == 'cord' || material == 'zip';
 }
 
 /// A point on the outside of a product.
@@ -256,6 +259,7 @@ class Garment {
     var (hitU, hitV) = (0.0, 0.0);
     var first = 0; // Of the current part, among the printable triangles.
     for (final part in parts) {
+      if (part.isTrim) continue;
       final (v, index) = (part.positions, part.indices);
       for (var i = 0; i < index.length; i += 3) {
         final (a, b, c) = (index[i] * 3, index[i + 1] * 3, index[i + 2] * 3);

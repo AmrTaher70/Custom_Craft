@@ -58,7 +58,13 @@ class _Layers extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: ChoiceChip(
                 showCheckmark: false,
-                avatar: Icon(_iconOf(element.content), size: 18),
+                avatar: Icon(
+                  _iconOf(element.content),
+                  size: 18,
+                  color: element.id == model.selected?.id
+                      ? Colors.white
+                      : AppColors.icon,
+                ),
                 label: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 110),
                   child: Text(element.name, overflow: TextOverflow.ellipsis),

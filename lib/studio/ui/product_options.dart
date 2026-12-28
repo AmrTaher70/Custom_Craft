@@ -69,19 +69,19 @@ class StyleOptions extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 128,
+            height: 120,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               itemCount: styles.length,
               separatorBuilder: (_, __) => const SizedBox(width: 10),
               itemBuilder: (_, i) => SizedBox(
-                width: 104,
+                width: 91,
                 child: AppCard(
                   isSelected: styles[i].id == studio.style.id,
                   onTap: () => studio.changeStyle(styles[i]),
                   child: Padding(
-                    padding: const EdgeInsets.all(Gaps.s),
+                    padding: const EdgeInsets.all(6),
                     child: Column(
                       children: [
                         Expanded(child: Image.asset(styles[i].picture)),

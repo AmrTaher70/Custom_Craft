@@ -50,6 +50,7 @@ class ProductStyle {
     required this.modelVersion,
     required this.picture,
     required this.chestHeight,
+    required this.chestSide,
     required this.overlays,
     required this.measurements,
   });
@@ -63,6 +64,7 @@ class ProductStyle {
         modelVersion: json['modelVersion'] as int,
         picture: json['picture'] as String,
         chestHeight: (json['chestHeight'] as num).toDouble(),
+        chestSide: (json['chestSide'] as num? ?? 0).toDouble(),
         overlays: (json['overlays'] as Map? ?? {}).cast<String, String>(),
         measurements: {
           for (final MapEntry(:key, :value)
@@ -85,6 +87,9 @@ class ProductStyle {
 
   /// Where new prints go, in metres above the middle of the model.
   final double chestHeight;
+
+  /// How far from the middle new prints go on the front, to miss a zip.
+  final double chestSide;
 
   /// See [Garment.overlays].
   final Map<String, String> overlays;

@@ -115,6 +115,7 @@
           "modelVersion": 1,
           "picture": "assets/images/products/hoodie_zip.png",
           "chestHeight": -0.02,
+          "chestSide": 0.095,
           "overlays": {"pocket_l": "front", "pocket_r": "front"},
           "measurements": {}
         },

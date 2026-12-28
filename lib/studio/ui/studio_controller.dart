@@ -270,7 +270,12 @@ class StudioController extends ChangeNotifier {
   /// Where a new element goes: chest height on the side that the user looks
   /// at, or the middle of the view after zooming in.
   Anchor anchorForNew(double width) {
-    final chest = Vector3(0, style.chestHeight, 0);
+    final isFront = math.cos(_camera.yaw) > 0;
+    final chest = Vector3(
+      isFront ? style.chestSide : 0,
+      style.chestHeight,
+      0,
+    );
     final front = StudioView(
       const StudioCamera(),
       viewportSize,

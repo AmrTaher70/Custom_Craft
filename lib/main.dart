@@ -15,6 +15,7 @@ import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:custom_craft/widgets/preview_bar.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -75,6 +76,10 @@ class CustomCraftApp extends StatelessWidget {
         title: 'Custom Craft',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(),
+        // A mouse can also drag the rows that scroll sideways.
+        scrollBehavior: const MaterialScrollBehavior().copyWith(
+          dragDevices: PointerDeviceKind.values.toSet(),
+        ),
         locale: DevicePreview.locale(context),
         builder: (context, child) => DevicePreview.appBuilder(
           context,
