@@ -8,11 +8,13 @@ export { Allowance } from './src/index.js';
 const wait = () => new Promise((done) => setTimeout(done, 1500));
 
 const AI = {
-  run: async (model, { messages, text }) => {
+  run: async (model, { messages }) => {
     if (model.includes('guard')) {
       return { response: { safe: !messages[0].content.includes('bad') } };
     }
-    if (model.includes('m2m100')) return { translated_text: `[${text}]` };
+    if (model.includes('mistral')) {
+      return { response: `[${messages.at(-1).content}]` };
+    }
     await wait();
     const bytes = new Uint8Array(picture);
     return { image: btoa(bytes.reduce((s, b) => s + String.fromCharCode(b), '')) };

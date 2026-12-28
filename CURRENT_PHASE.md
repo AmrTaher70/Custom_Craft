@@ -1,8 +1,8 @@
 # Current phase
 
 **Phase 6: AI images**
-Approval: Phase 6 started on 28 December 2026. The app and its small server are built and wait for
-the owner to put the server online.
+Approval: Phase 6 started on 28 December 2026. The app and its small server are built, and the
+server is online in the owner's Cloudflare account.
 Updated: 28 December 2026
 
 ## Completed
@@ -18,8 +18,7 @@ Updated: 28 December 2026
 
 ## Waiting for the owner
 
-- Put `ai_server` online with a free Cloudflare account, see its README. Until `AI_URL` is set in
-  `.github/workflows/preview.yml`, the app says that AI is not set up yet
+- Approval of Phase 6, after a try on the team link
 - Accounts and designs in the account (Phase 5) stay off until there is a server for them, see
   `SERVER_DESIGNS.md`
 
@@ -29,11 +28,13 @@ Updated: 28 December 2026
 - The server in Cloudflare's own local runtime with an invented AI, and the web app in Chromium at
   390 x 844 against it: draw from an Arabic description, remove its background, cut out a photo,
   reach the daily limit
+- The real AI: pictures from English and Arabic took 2 to 7 seconds, and a lion and a man in a
+  street were cut out cleanly
 - Colors of the T-shirt, hoodies and sweatshirt measured against the picked color
 
 ## Not checked yet
 
-- The real AI models: how good the pictures and cut-outs are, how long they take
+- The AI with many people at once, and photos from real phones
 - Any real server for accounts
 - Hundreds of designs in one account, and slow connections
 - From before: speed on a real phone, Safari on iPhone, Firefox, a trackpad, very large exports on
@@ -60,7 +61,7 @@ Updated: 28 December 2026
 
 ## Next actions
 
-1. The owner puts the AI server online; then set `AI_URL`, and try it with the real models
+1. The team tries the AI tools on the team link
 2. The owner decides about the server for accounts
 3. Start Phase 7 only after approval
 
