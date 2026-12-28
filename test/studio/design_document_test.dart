@@ -248,6 +248,12 @@ void main() {
         final garment = await catalog.garment(style);
         expect(garment.partIndexOf('front'), greaterThanOrEqualTo(0));
         await rootBundle.load(style.picture);
+        await rootBundle.load(style.entrancePicture);
+        expect(
+          (garment.max - garment.min).distanceTo(style.extent),
+          lessThan(0.002),
+          reason: 'extent of ${style.model}',
+        );
         for (final MapEntry(:key, :value) in style.overlays.entries) {
           expect(garment.partIndexOf(key), greaterThanOrEqualTo(0));
           expect(garment.partIndexOf(value), greaterThanOrEqualTo(0));

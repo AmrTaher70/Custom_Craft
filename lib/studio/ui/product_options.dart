@@ -5,6 +5,7 @@ import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/ui/size_guide.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:custom_craft/widgets/app_card.dart';
+import 'package:custom_craft/widgets/product_picture.dart';
 import 'package:flutter/material.dart';
 
 // What can be chosen about a product. The product page and the studio both
@@ -16,12 +17,16 @@ class _Option extends StatelessWidget {
     required this.studio,
     required this.builder,
     this.action,
+    this.listenable,
   });
 
   final String title;
   final StudioController studio;
   final Widget Function(StudioModel model) builder;
   final Widget? action;
+
+  /// What [builder] depends on, when that is more than the design.
+  final Listenable? listenable;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,7 @@ class _Option extends StatelessWidget {
           ),
         ),
         ListenableBuilder(
-          listenable: studio.model,
+          listenable: listenable ?? studio.model,
           builder: (_, __) => builder(studio.model),
         ),
         const SizedBox(height: Gaps.s),
@@ -59,6 +64,7 @@ class StyleOptions extends StatelessWidget {
     return _Option(
       title: 'Style',
       studio: studio,
+      listenable: Listenable.merge([studio, studio.model]),
       builder: (_) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -72,13 +78,13 @@ class StyleOptions extends StatelessWidget {
               itemBuilder: (_, i) => SizedBox(
                 width: 91,
                 child: AppCard(
-                  isSelected: styles[i].id == studio.style.id,
+                  isSelected: styles[i].id == studio.chosenStyle,
                   onTap: () => studio.changeStyle(styles[i]),
                   child: Padding(
                     padding: const EdgeInsets.all(6),
                     child: Column(
                       children: [
-                        Expanded(child: Image.asset(styles[i].picture)),
+                        Expanded(child: ProductPicture(styles[i].picture)),
                         const SizedBox(height: 6),
                         Text(
                           styles[i].name,
@@ -97,7 +103,8 @@ class StyleOptions extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Gaps.s),
-          Text(studio.style.note, style: AppTextStyles.small),
+          Text(studio.product.style(studio.chosenStyle).note,
+              style: AppTextStyles.small),
         ],
       ),
     );

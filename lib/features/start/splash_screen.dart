@@ -8,6 +8,7 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/start/first_page.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/features/start/logo_painter.dart';
+import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/render/lazy_renderer.dart';
 import 'package:custom_craft/widgets/stitched_ring.dart';
@@ -53,6 +54,14 @@ class _SplashScreenState extends State<SplashScreen>
   bool _started = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Browsers show the first page of web/index.html during the download. The
+    // app takes over from there, without an opening in between.
+    if (kIsWeb) WidgetsBinding.instance.deferFirstFrame();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
@@ -64,13 +73,30 @@ class _SplashScreenState extends State<SplashScreen>
     final session = context.read<Session>();
     await session.load();
     if (!mounted) return;
-    if (session.introSeen) _animation.duration = _shortDuration;
-    await _play();
+    if (kIsWeb) {
+      // Home shows these. They arrive while people read the introduction.
+      for (final product in Product.all) {
+        unawaited(precacheImage(AssetImage(product.picture), context));
+      }
+      if (!session.introSeen) {
+        await Future.wait([
+          for (final picture in [AssetsData.introHoodie, AssetsData.rocket])
+            precacheImage(AssetImage(picture), context),
+        ]);
+      }
+    } else {
+      if (session.introSeen) _animation.duration = _shortDuration;
+      await _play();
+    }
     if (!mounted) return;
     // On the web nothing of the 3D view is here yet. It comes while people look
     // around, but not during the move to the next page.
-    if (kIsWeb)
-      Timer(const Duration(milliseconds: 1500), LazyRenderer.prefetch);
+    if (kIsWeb) {
+      Timer(const Duration(milliseconds: 800), LazyRenderer.prefetch);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => WidgetsBinding.instance.allowFirstFrame(),
+      );
+    }
     restartAt(
       context,
       session.isLoggedIn
@@ -78,6 +104,7 @@ class _SplashScreenState extends State<SplashScreen>
           : session.introSeen
               ? firstPageForGuests()
               : const IntroScreen(),
+      isInstant: kIsWeb,
       revealFrom:
           MediaQuery.of(context).disableAnimations ? null : _logoAlignment,
     );

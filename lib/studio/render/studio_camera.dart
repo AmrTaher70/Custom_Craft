@@ -32,6 +32,9 @@ class StudioCamera {
   final double yaw;
   final double pitch;
 
+  /// Where a product is seen from first. It turns to the front from here.
+  static const entrance = StudioCamera(yaw: -0.9);
+
   /// At 1 the whole product fits in the view.
   final double zoom;
 

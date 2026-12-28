@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
 import 'package:flutter/services.dart';
+import 'package:vector_math/vector_math.dart' show Vector3;
 
 /// How a cloth looks. This is a look, not a promise about the real material.
 class Fabric {
@@ -48,6 +50,7 @@ class ProductStyle {
     required this.fit,
     required this.model,
     required this.modelVersion,
+    required this.extent,
     required this.picture,
     required this.chestHeight,
     required this.chestSide,
@@ -62,6 +65,10 @@ class ProductStyle {
         fit: json['fit'] as String,
         model: json['model'] as String,
         modelVersion: json['modelVersion'] as int,
+        extent: Vector3.array([
+          for (final metres in json['extent'] as List)
+            (metres as num).toDouble(),
+        ]),
         picture: json['picture'] as String,
         chestHeight: (json['chestHeight'] as num).toDouble(),
         chestSide: (json['chestSide'] as num? ?? 0).toDouble(),
@@ -83,7 +90,14 @@ class ProductStyle {
 
   /// Goes up when the model's shape changes.
   final int modelVersion;
+
+  /// The width, height and depth of the model, in metres.
+  final Vector3 extent;
   final String picture;
+
+  /// The model as [StudioCamera.entrance] sees it in a square view, in the
+  /// product's first colour. It is shown until the model itself is there.
+  String get entrancePicture => picture.replaceFirst('.webp', '_entrance.webp');
 
   /// Where new prints go, in metres above the middle of the model.
   final double chestHeight;
@@ -196,4 +210,17 @@ class Catalog {
         Uint8List.sublistView(await _bundle.load(style.model)),
         overlays: style.overlays,
       );
+
+  final Map<String, ui.Image> _inks = {};
+
+  /// The [Fabric.printMap] of [fabric]. It belongs to the catalog, so nobody
+  /// else may dispose it.
+  Future<ui.Image> ink(Fabric fabric) async {
+    if (_inks[fabric.id] case final ink?) return ink;
+    final data = await _bundle.load(fabric.printMap);
+    final codec = await ui.instantiateImageCodec(Uint8List.sublistView(data));
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    return _inks[fabric.id] ??= image;
+  }
 }

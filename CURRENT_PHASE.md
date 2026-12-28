@@ -28,12 +28,21 @@ Updated: 28 December 2026
 
 ## Checked
 
-- 191 automated tests of the app and 11 of the AI server
+- 192 automated tests of the app and 14 of the server
 - The server in Cloudflare's own local runtime with an invented AI, and the web app in Chromium at
   390 x 844 against it: draw from an Arabic description, remove its background, cut out a photo,
   reach the daily limit
 - The real AI: pictures from English and Arabic took 2 to 7 seconds, and a lion and a man in a
   street were cut out cleanly
+- Speed on a line of 8 Mbit/s, in Chromium without a graphics card, before and after the second
+  round: later visits start in 0.8 s instead of about 4.5 s, a product shows its picture at once and
+  its model after 0.6 s instead of 1.8 s, another style after 0.1 to 0.2 s instead of 0.7 to 0.8 s,
+  the studio after 0.4 s instead of 0.9 s
+- A first visit on a slow line of 1.8 Mbit/s: a picture and text after 0.2 s instead of an empty
+  page, and the app after 13 s instead of 17 s plus an opening of 2 s
+- Later visits without a connection, and changing from a stored version to a newer one
+- Safari's engine (WebKitGTK on Linux): start, Home, product page, styles, stored app. It could not
+  draw the 3D view there, which needs a feature that this Linux build lacks
 - Colors of the T-shirt, hoodies and sweatshirt measured against the picked color
 
 ## Not checked yet
@@ -84,4 +93,4 @@ The commit is the state to go back to.
 | 3 | Yes | 28 December 2026 | `80395ec` |
 | 4 | Yes, with the user experience pass | 28 December 2026 | `00cb06e` |
 | 5 | Yes, the app side; syncing waits for a server | 28 December 2026 | `3b81ed2` |
-| 6 | No | | |
+| 6 | Yes, with the word to go on with Phase 7 | 28 December 2026 | PR 11 |

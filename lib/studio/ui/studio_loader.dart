@@ -9,6 +9,7 @@ class StudioLoader extends StatelessWidget {
     required this.studio,
     required this.onFlatEditor,
     required this.child,
+    this.whileLoading,
   });
 
   final StudioController studio;
@@ -17,6 +18,10 @@ class StudioLoader extends StatelessWidget {
   final VoidCallback onFlatEditor;
   final Widget child;
 
+  /// Takes the place of the usual note once the product is known. It is not
+  /// used when the product cannot be shown.
+  final Widget? whileLoading;
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -24,9 +29,10 @@ class StudioLoader extends StatelessWidget {
       builder: (_, __) {
         if (studio.isReady) return child;
         if (studio.error == null) {
-          return const Center(
+          if (studio.hasProduct && whileLoading != null) return whileLoading!;
+          return const _Late(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 CircularProgressIndicator(),
                 SizedBox(height: 16),
@@ -56,6 +62,27 @@ class StudioLoader extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Shows [child] only when the wait gets long enough to notice. Otherwise it
+/// would flash by.
+class _Late extends StatelessWidget {
+  const _Late({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: TweenAnimationBuilder(
+        tween: Tween<double>(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 700),
+        curve: const Interval(0.6, 1),
+        builder: (_, opacity, child) => Opacity(opacity: opacity, child: child),
+        child: child,
+      ),
     );
   }
 }

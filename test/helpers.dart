@@ -90,6 +90,9 @@ class MemoryDesignStorage implements DesignStorage {
 /// Stands in for the 3D engine, which tests cannot run.
 class FakeRenderer implements ProductRenderer {
   bool isBroken = false;
+
+  /// Makes loading take until this is done.
+  Future<void>? until;
   int prints = 0;
   Fabric? fabric;
   late Garment garment;
@@ -98,6 +101,7 @@ class FakeRenderer implements ProductRenderer {
   @override
   Future<void> load(Garment garment) async {
     this.garment = garment;
+    await until;
     if (isBroken) throw StateError('no 3D here');
   }
 
@@ -164,6 +168,9 @@ class TestApp {
 
   /// Of the studio that was opened last.
   late FakeRenderer renderer;
+
+  /// See [FakeRenderer.until].
+  Future<void>? rendererUntil;
   bool isRendererBroken = false;
   late final account = AccountService(
     ApiClient(session, client: server.client),
@@ -191,8 +198,9 @@ class TestApp {
         accountService: account,
         aiService: aiService,
         pictureSaver: saver,
-        createRenderer: () =>
-            renderer = FakeRenderer()..isBroken = isRendererBroken,
+        createRenderer: () => renderer = FakeRenderer()
+          ..isBroken = isRendererBroken
+          ..until = rendererUntil,
         home: page,
       ),
     );

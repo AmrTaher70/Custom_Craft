@@ -4,6 +4,7 @@ import 'package:custom_craft/features/product/product_page.dart';
 import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/studio/ui/studio_screen.dart';
 import 'package:custom_craft/widgets/app_card.dart';
+import 'package:custom_craft/widgets/product_picture.dart';
 import 'package:custom_craft/widgets/wide_content.dart';
 import 'package:flutter/material.dart';
 
@@ -105,7 +106,7 @@ class _ProductCard extends StatelessWidget {
                   Positioned.fill(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Image.asset(product.picture),
+                      child: ProductPicture(product.picture),
                     ),
                   ),
                   Positioned(right: 10, top: 10, child: _Badge(is3D: is3D)),

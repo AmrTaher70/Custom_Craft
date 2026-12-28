@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import { answer } from './answer.js';
+import { appFile } from './app_file.js';
 import { countUse } from './count_use.js';
 
 /** Counts what was used today. There is one of these for everybody. */
@@ -33,5 +34,8 @@ export class Allowance extends DurableObject {
 }
 
 export default {
-  fetch: (request, env) => answer(request, env),
+  fetch: (request, env, ctx) =>
+    new URL(request.url).pathname.startsWith('/app/')
+      ? appFile(request, ctx)
+      : answer(request, env),
 };

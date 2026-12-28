@@ -58,6 +58,12 @@ class StudioController extends ChangeNotifier {
   late PrintPainter _painter;
   Garment? _shownGarment;
 
+  bool _hasProduct = false;
+
+  /// Whether [catalog] and [product] are known. The options can be shown then,
+  /// before the 3D model is ready.
+  bool get hasProduct => _hasProduct;
+
   bool _isReady = false;
   bool get isReady => _isReady;
 
@@ -79,19 +85,28 @@ class StudioController extends ChangeNotifier {
   Future<void> load() async {
     try {
       catalog = await loadCatalog();
-      product = catalog.product(model.design.productId);
-      final style = product.style(model.design.style);
-      _wear(await catalog.garment(style));
       if (_isDisposed) return;
+      product = catalog.product(model.design.productId);
+      _hasProduct = true;
+      notifyListeners();
+      // Another style can already be chosen while this one is loading.
+      late ProductStyle style;
+      do {
+        style = this.style;
+        _wear(await catalog.garment(style));
+        if (_isDisposed) return;
+      } while (style.id != this.style.id);
       // The model may have changed since the design was saved.
       if (model.design.modelVersion != style.modelVersion) {
         model.refit(style, _anchorsOnGarment());
       }
-      await _paintOnce(isFinal: true);
+      await _paintOnce(isFinal: false);
       if (_isDisposed) return;
       renderer.setCamera(_camera);
       model.addListener(_designChanged);
       _isReady = true;
+      // The sharp print, and what was changed since the first one.
+      _paint();
     } catch (error, stack) {
       debugPrint('Could not open the studio: $error\n$stack');
       _error = error;
@@ -113,10 +128,42 @@ class StudioController extends ChangeNotifier {
 
   String? _wantedStyle;
 
+  /// The style that was chosen last. The product changes to it once its model
+  /// has loaded.
+  String get chosenStyle => _wantedStyle ?? style.id;
+
+  /// Loads the models of the other styles, so that they are there when somebody
+  /// chooses one.
+  Future<void> prepareStyles() async {
+    for (final style in product.styles) {
+      // Reading a model takes a moment. Touches and frames go first.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      if (_isDisposed) return;
+      try {
+        await catalog.garment(style);
+      } catch (error) {
+        // Choosing the style tries again.
+        debugPrint('Could not prepare ${style.model}: $error');
+        return;
+      }
+    }
+  }
+
   /// Changes the cut of the product. All elements stay where they are.
   Future<void> changeStyle(ProductStyle style) async {
     _wantedStyle = style.id;
-    final garment = await catalog.garment(style);
+    notifyListeners();
+    final Garment garment;
+    try {
+      garment = await catalog.garment(style);
+    } catch (error) {
+      debugPrint('Could not load ${style.model}: $error');
+      if (!_isDisposed && _wantedStyle == style.id) {
+        _wantedStyle = null;
+        notifyListeners();
+      }
+      return;
+    }
     // Another one may have been chosen while this was loading.
     if (_isDisposed || _wantedStyle != style.id || style.id == this.style.id) {
       return;
@@ -196,7 +243,11 @@ class StudioController extends ChangeNotifier {
     while (_paintAgain && !_isDisposed) {
       _paintAgain = false;
       try {
-        await _paintOnce(isFinal: !_isMoving);
+        // Another product shows sooner with a small print. The sharp one
+        // follows at once.
+        final isNew = _shownGarment != garment;
+        await _paintOnce(isFinal: !_isMoving && !isNew);
+        if (isNew) _paintAgain = true;
       } catch (error, stack) {
         debugPrint('Could not paint the design: $error\n$stack');
       }
@@ -216,7 +267,7 @@ class StudioController extends ChangeNotifier {
     final image = await painter.paint(
       design,
       size: _printSize(isFinal: isFinal),
-      ink: await _inkOf(fabric),
+      ink: await catalog.ink(fabric),
       inkMetres: fabric.tileMetres,
       hasGrid: _isGridOn && _pictureSize == null,
     );
@@ -243,17 +294,6 @@ class StudioController extends ChangeNotifier {
       image.dispose();
     }
   }
-
-  final Map<String, Future<ui.Image>> _inks = {};
-
-  Future<ui.Image> _inkOf(Fabric fabric) => _inks[fabric.id] ??= () async {
-        final data = await rootBundle.load(fabric.printMap);
-        final codec =
-            await ui.instantiateImageCodec(Uint8List.sublistView(data));
-        final image = (await codec.getNextFrame()).image;
-        codec.dispose();
-        return image;
-      }();
 
   /// Where a low sheet starts, from the top of the page. Null without one.
   final ValueNotifier<double?> sheetTop = ValueNotifier(null);
