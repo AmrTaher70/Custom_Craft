@@ -23,14 +23,21 @@ Updated: 28 December 2026
 
 ## Checked
 
-@@CHECKED@@
+- 108 automated tests
+- Web in Chromium at 390 x 844 with touch: every new tool, then save, reload and reopen
+- Web at 1280 x 800 with the mouse: library, element bar, duplicate, save
+- Android 11 in an emulator: library, layers, border, gradient and drawing; the saved design came
+  back complete after closing the app
+- The picture of a QR code was read by a QR reader
 
 ## Not checked yet
 
 - Speed on a real phone. The target is 30 frames a second while turning; below it, one round
   of improvements, then the three.js fallback
 - Safari on iPhone, Firefox, a trackpad
-- Scanning a QR code from real cloth. The picture itself was read by a QR reader
+- Photos, SVG files, QR codes and patterns on Android. They were only tried on the web
+- A design from Phase 2 opened by the new Android app. The automated tests cover the old format
+- Scanning a QR code from real cloth
 - The Cloudflare link itself; it needs the owner's PC. The script was tried with a stand-in
 - AI pictures, which stay off until a server holds the key
 
@@ -45,7 +52,7 @@ Updated: 28 December 2026
 - The fabrics are looks. The print shop decides what it can offer
 - Caps, tote bags and mugs are not there yet. Women's, baby, bag and cover products stay 2D
 - Unsaved work is lost when the app closes. Automatic saving is part of Phase 4
-- In the emulator (no graphics card) a changed print appears after about 5 seconds. The newest
+- In the emulator (no graphics card) a changed print can take 25 seconds. The newest
   Android emulator crashes with the 3D engine; use 36.1.9
 
 ## Next actions
