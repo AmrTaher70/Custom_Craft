@@ -16,7 +16,8 @@
 | `qr` | Finds the squares of a QR code; we draw them | Phase 3 |
 | `gal` | Puts pictures in the gallery on Android and iOS. Browsers download instead | Phase 4 |
 
-`google_fonts` finds the bundled fonts in `assets/fonts/text/`; downloading is switched off. `device_preview`, `flutter_lints` and
+`google_fonts` finds the bundled fonts in `assets/fonts/text/`; downloading is switched off. A new font
+goes there, in `LICENSES.md` and in `lib/core/text_fonts.dart`. `device_preview`, `flutter_lints` and
 `google_fonts` have newer major versions; update them in one separate change. Before adding
 anything: is it maintained, does it run on Web and Android, can 50 lines of ours do it?
 
@@ -173,10 +174,18 @@ A model is accepted when all of this is true:
 Fabric looks are tiling normal and roughness textures of at most 1024 pixels. A fabric name
 in the app must be true for that product; otherwise call it a look, not a specification.
 
+## Colours
+
+The colour that somebody picks is the colour of the product. In 3D the lights add up to 1 on cloth
+that faces the camera, tone mapping is linear and the cloth hardly shines. In the 2D pictures the grey
+of the cloth is taken out, see `frontGrey` in `product.dart`. Compare with the swatch after a
+change to the lights: white, black, dark teal and orange show a mistake first.
+
 ## Secrets and private data
 
 - Anything passed with `--dart-define` can be read in the finished app. No keys there.
-- Preview and release builds must be made without `STABILITY_API_KEY`.
+- AI runs on `ai_server/`, which uses Cloudflare's own models and so has no key at all. The app only
+  knows its address, `AI_URL`. It limits what each person and everybody together can use in a day.
 - This repository is public. Security findings about the server go to the owner directly.
 
 ## Team preview

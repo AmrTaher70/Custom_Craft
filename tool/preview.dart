@@ -181,7 +181,6 @@ class Preview {
           '--no-web-resources-cdn',
           '--dart-define=PREVIEW=true',
           '--dart-define=API_BASE_URL=',
-          '--dart-define=STABILITY_API_KEY=',
           '--output=$folder',
         ],
         runInShell: Platform.isWindows,

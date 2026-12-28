@@ -137,7 +137,7 @@ void main() {
         ..._singleImages,
         ...AssetsData.shapes,
         ...AssetsData.icons,
-        for (final product in Product.all) ...product.sides,
+        for (final product in Product.all) ...[product.front, product.back],
       }),
     );
   });

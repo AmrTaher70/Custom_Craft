@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:custom_craft/core/navigation.dart';
+import 'package:custom_craft/core/text_fonts.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/models/design_model.dart';
-import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/submit_button.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +30,7 @@ class AiTool extends StatefulWidget {
 class _AiToolState extends State<AiTool> {
   final _prompt = TextEditingController();
   bool _isLoading = false;
+  bool _isCutOut = false;
   String? _error;
 
   @override
@@ -48,11 +51,20 @@ class _AiToolState extends State<AiTool> {
       _error = null;
     });
     try {
-      final image = await context.read<ImageGenerator>().generate(prompt);
+      final ai = context.read<AiService>();
+      var image = await ai.draw(prompt);
+      if (_isCutOut && mounted) {
+        try {
+          image = await ai.cutOut(image);
+        } on AiException catch (error) {
+          // The picture itself is still good.
+          if (mounted) showMessage(context, error.message);
+        }
+      }
       if (!mounted) return; // The user closed the tool.
       onImage(image);
       Navigator.pop(context);
-    } on ImageGeneratorException catch (error) {
+    } on AiException catch (error) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -63,7 +75,7 @@ class _AiToolState extends State<AiTool> {
 
   @override
   Widget build(BuildContext context) {
-    final isSetUp = context.read<ImageGenerator>().isSetUp;
+    final isSetUp = context.read<AiService>().isSetUp;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: const ToolAppBar(title: 'AI'),
@@ -78,7 +90,8 @@ class _AiToolState extends State<AiTool> {
           const SizedBox(height: 16),
           Text(
             isSetUp
-                ? 'Describe a picture and AI draws it for your design.'
+                ? 'Describe a picture in English or Arabic, and AI draws it '
+                    'for your design.'
                 : 'AI images are not set up yet.\n'
                     'Photos, text and pictures work without them.',
             textAlign: TextAlign.center,
@@ -97,10 +110,14 @@ class _AiToolState extends State<AiTool> {
           enabled: !_isLoading,
           minLines: 2,
           maxLines: 4,
+          maxLength: 500,
+          textDirection: TextFonts.directionOf(_prompt.text),
+          onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             labelText: 'What should it show?',
             alignLabelWithHint: true,
             errorText: _error,
+            errorMaxLines: 3,
             filled: true,
             fillColor: Colors.white,
             border: OutlineInputBorder(
@@ -116,11 +133,21 @@ class _AiToolState extends State<AiTool> {
             for (final idea in _ideas)
               ActionChip(
                 label: Text(idea),
-                onPressed: _isLoading ? null : () => _prompt.text = idea,
+                onPressed: _isLoading
+                    ? null
+                    : () => setState(() => _prompt.text = idea),
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Without background', style: AppTextStyles.label),
+          subtitle: const Text('Good for stickers and single things'),
+          value: _isCutOut,
+          onChanged:
+              _isLoading ? null : (value) => setState(() => _isCutOut = value),
+        ),
+        const SizedBox(height: Gaps.s),
         SubmitButton(
           label: 'Generate',
           isLoading: _isLoading,

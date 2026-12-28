@@ -1,31 +1,11 @@
+import 'package:custom_craft/core/text_fonts.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/tools/color_picker_button.dart';
+import 'package:custom_craft/features/design/tools/font_picker.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
-const _fonts = [
-  'Roboto',
-  'Open Sans',
-  'Lato',
-  'Raleway',
-  'Montserrat',
-  'Oswald',
-  'Merriweather',
-  'Ubuntu',
-  'Zilla Slab',
-  'Bitter',
-  'Anton',
-  'Teko',
-  'Dancing Script',
-  'Pacifico',
-  'Shadows Into Light',
-  'Righteous',
-  'Merienda',
-  'Rubik Moonrocks',
-];
 
 /// Writes text on the product, with its own font, colour and alignment.
 class TextTool extends StatelessWidget {
@@ -85,12 +65,24 @@ class _TextEditorState extends State<TextEditor> {
   late Color _color = widget.color;
   late TextAlign _align = widget.align;
   late String _font = widget.font;
+  late bool _showsArabic = TextFonts.arabic.contains(widget.font);
+  late bool _hadArabic = TextFonts.hasArabic(widget.text);
 
   @override
   void dispose() {
     _text.dispose();
     super.dispose();
   }
+
+  void _typed(String text) => setState(() {
+        final hasArabic = TextFonts.hasArabic(text);
+        // The first Arabic letter brings an Arabic font.
+        if (hasArabic && !_hadArabic && !TextFonts.arabic.contains(_font)) {
+          _font = TextFonts.arabic.first;
+          _showsArabic = true;
+        }
+        _hadArabic = hasArabic;
+      });
 
   void _done() {
     widget.onDone(text: _text.text, color: _color, align: _align, font: _font);
@@ -99,7 +91,12 @@ class _TextEditorState extends State<TextEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final style = GoogleFonts.getFont(_font, fontSize: 28, color: _color);
+    final style = TextFonts.style(
+      _font,
+      _text.text,
+      fontSize: 28,
+      color: _color,
+    );
     final readable = readableOn(widget.background);
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -120,7 +117,9 @@ class _TextEditorState extends State<TextEditor> {
               controller: _text,
               autofocus: true,
               maxLines: null,
+              onChanged: _typed,
               textAlign: _align,
+              textDirection: TextFonts.directionOf(_text.text),
               style: style,
               cursorColor: readable,
               decoration: InputDecoration(
@@ -133,19 +132,12 @@ class _TextEditorState extends State<TextEditor> {
             ),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            // ignore: deprecated_member_use, initialValue needs a newer Flutter
-            value: _font,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Font',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final font in _fonts)
-                DropdownMenuItem(value: font, child: Text(font)),
-            ],
-            onChanged: (font) => setState(() => _font = font!),
+          FontPicker(
+            font: _font,
+            isArabic: _showsArabic,
+            onScriptChanged: (isArabic) =>
+                setState(() => _showsArabic = isArabic),
+            onChanged: (font) => setState(() => _font = font),
           ),
           const SizedBox(height: 16),
           SegmentedButton<TextAlign>(

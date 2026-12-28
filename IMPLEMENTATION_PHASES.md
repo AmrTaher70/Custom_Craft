@@ -91,8 +91,7 @@ access to it or choose a new one.
 
 - Cut people and things out of any photo, with an AI service on the server.
 - A small server function holds the key, limits use per person and checks prompts.
-- The current code calls Stability AI's older SDXL address. Check that it is still offered,
-  the price and other providers before building.
+- Cloudflare Workers AI replaces Stability AI: no key, and the free plan stops instead of charging.
 - Interfaces only for later similarity search: image in, matching products out.
 
 ## Phase 7: product system (M)

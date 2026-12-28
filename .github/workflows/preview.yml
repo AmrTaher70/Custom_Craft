@@ -16,6 +16,10 @@ concurrency:
   group: preview-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The address of ai_server, once it is online. Empty hides the AI tools.
+  AI_URL: ''
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,6 +39,7 @@ jobs:
           --base-href "/${{ github.event.repository.name }}/"
           --dart-define=PREVIEW=true
           --dart-define=API_BASE_URL=
+          --dart-define=AI_URL=${{ env.AI_URL }}
 
       - name: Keep it out of search engines
         run: sed -i 's|<head>|<head><meta name="robots" content="noindex">|' build/web/index.html

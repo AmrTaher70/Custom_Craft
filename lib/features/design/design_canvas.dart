@@ -1,7 +1,7 @@
+import 'package:custom_craft/core/text_fonts.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// The product with its layers. This is exactly what gets saved.
 class DesignCanvas extends StatelessWidget {
@@ -28,7 +28,8 @@ class DesignCanvas extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             TintedPicture(
-              design.product.sides[side],
+              design.product.sides[side].$1,
+              grey: design.product.sides[side].$2,
               color: design.productColor,
             ),
             for (final layer in design.layers)
@@ -70,11 +71,11 @@ class LayerContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (layer) {
-      DesignLayer.shape => TintedPicture(
+      DesignLayer.shape => TintedPicture.flat(
           design.shape!,
           color: design.shapeColor,
         ),
-      DesignLayer.icon => TintedPicture(
+      DesignLayer.icon => TintedPicture.flat(
           design.icon!,
           color: design.iconColor,
         ),
@@ -86,8 +87,10 @@ class LayerContent extends StatelessWidget {
       DesignLayer.text => Text(
           design.text,
           textAlign: design.textAlign,
-          style: GoogleFonts.getFont(
+          textDirection: TextFonts.directionOf(design.text),
+          style: TextFonts.style(
             design.font,
+            design.text,
             fontSize: 20,
             color: design.textColor,
           ),
