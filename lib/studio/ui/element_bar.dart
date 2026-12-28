@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
-import 'package:custom_craft/studio/model/studio_model.dart';
+import 'package:custom_craft/studio/ui/adjust_sheet.dart';
+import 'package:custom_craft/studio/ui/layers_sheet.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:custom_craft/studio/ui/studio_tools.dart';
+import 'package:custom_craft/studio/ui/tool_sheet.dart';
 import 'package:flutter/material.dart';
 
 /// The elements of the design, and what can be done with the selected one.
@@ -23,7 +25,7 @@ class ElementBar extends StatelessWidget {
         return Column(
           children: [
             if (selected != null) _Actions(studio: studio, element: selected),
-            if (model.design.elements.isNotEmpty) _Layers(model: model),
+            if (model.design.elements.isNotEmpty) _Layers(studio: studio),
           ],
         );
       },
@@ -32,19 +34,13 @@ class ElementBar extends StatelessWidget {
 }
 
 class _Layers extends StatelessWidget {
-  const _Layers({required this.model});
+  const _Layers({required this.studio});
 
-  final StudioModel model;
-
-  static IconData _iconOf(ElementContent content) => switch (content) {
-        TextContent() => Icons.text_fields_outlined,
-        ImageContent() => Icons.photo_outlined,
-        PictureContent(type: 'shape') => Icons.circle_outlined,
-        PictureContent() => Icons.insert_emoticon_outlined,
-      };
+  final StudioController studio;
 
   @override
   Widget build(BuildContext context) {
+    final model = studio.model;
     return Container(
       height: 48,
       color: AppColors.card,
@@ -52,6 +48,22 @@ class _Layers extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: ActionChip(
+              avatar: const Icon(
+                Icons.layers_outlined,
+                size: 18,
+                color: AppColors.icon,
+              ),
+              label: const Text('Layers'),
+              onPressed: () => openLowTool(
+                context,
+                studio,
+                (_) => LayersSheet(studio: studio),
+              ),
+            ),
+          ),
           // The topmost element comes first.
           for (final element in model.design.elements.reversed)
             Padding(
@@ -59,7 +71,9 @@ class _Layers extends StatelessWidget {
               child: ChoiceChip(
                 showCheckmark: false,
                 avatar: Icon(
-                  _iconOf(element.content),
+                  element.visible
+                      ? layerIconOf(element.content)
+                      : Icons.visibility_off_outlined,
                   size: 18,
                   color: element.id == model.selected?.id
                       ? Colors.white
@@ -71,7 +85,7 @@ class _Layers extends StatelessWidget {
                 ),
                 selected: element.id == model.selected?.id,
                 onSelected: (isSelected) =>
-                    model.select(isSelected ? element.id : null),
+                    model.select(isSelected ? element.id : null, alone: true),
               ),
             ),
         ],
@@ -88,69 +102,46 @@ class _Actions extends StatelessWidget {
 
   static const _turn = math.pi / 12;
 
-  void _duplicate() {
-    final (right, up) = element.anchor.axes;
-    final moved = studio.garment.nearest(
-      element.anchor,
-      (right - up) * math.min(0.04, element.width / 3),
-    );
-    studio.model.duplicate(element, moved);
-  }
-
   @override
   Widget build(BuildContext context) {
     final model = studio.model;
-    final isSoaked = element.print == PrintLook.fabric;
-    final actions = <(String, IconData, VoidCallback?)>[
-      (
-        'Edit',
-        Icons.edit_outlined,
-        element.content is ImageContent
-            ? null
-            : () => editElement(context, studio, element),
-      ),
-      (
-        'Smaller',
-        Icons.zoom_in_map,
-        () => model.update(element.copyWith(width: element.width / 1.15)),
-      ),
-      (
-        'Larger',
-        Icons.zoom_out_map,
-        () => model.update(element.copyWith(width: element.width * 1.15)),
-      ),
-      (
-        'Turn left',
-        Icons.rotate_left,
-        () => model
-            .update(element.copyWith(anchor: element.anchor.turned(_turn))),
-      ),
-      (
-        'Turn right',
-        Icons.rotate_right,
-        () => model
-            .update(element.copyWith(anchor: element.anchor.turned(-_turn))),
-      ),
-      (
-        isSoaked ? 'In fabric' : 'Flat print',
-        isSoaked ? Icons.texture : Icons.layers_outlined,
-        () => model.update(
-              element.copyWith(
-                print: isSoaked ? PrintLook.flat : PrintLook.fabric,
+    final selection = model.selection;
+    final isGroup = selection.length > 1;
+    final actions = <(String, IconData, VoidCallback)>[
+      if (element.locked)
+        (
+          'Unlock',
+          Icons.lock_open_outlined,
+          () => model.update(element.copyWith(locked: false)),
+        )
+      else ...[
+        if (!isGroup && element.content is! ImageContent)
+          (
+            'Edit',
+            Icons.edit_outlined,
+            () => editElement(context, studio, element),
+          ),
+        (
+          'Adjust',
+          Icons.tune,
+          () => openLowTool(
+                context,
+                studio,
+                (_) => AdjustSheet(studio: studio),
               ),
-            ),
-      ),
-      ('Copy', Icons.copy_outlined, _duplicate),
-      (
-        'Forward',
-        Icons.flip_to_front,
-        model.canMove(element, 1) ? () => model.moveLayer(element, 1) : null,
-      ),
-      (
-        'Backward',
-        Icons.flip_to_back,
-        model.canMove(element, -1) ? () => model.moveLayer(element, -1) : null,
-      ),
+        ),
+        ('Smaller', Icons.zoom_in_map, () => studio.scaleSelection(1 / 1.15)),
+        ('Larger', Icons.zoom_out_map, () => studio.scaleSelection(1.15)),
+        ('Turn left', Icons.rotate_left, () => studio.turnSelection(_turn)),
+        ('Turn right', Icons.rotate_right, () => studio.turnSelection(-_turn)),
+        ('Copy', Icons.copy_outlined, studio.duplicateSelection),
+        if (isGroup)
+          (
+            'Ungroup',
+            Icons.group_work_outlined,
+            () => model.ungroup(element.group!),
+          ),
+      ],
     ];
     return Container(
       height: 60,
@@ -163,8 +154,7 @@ class _Actions extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               children: [
                 for (final (label, icon, onTap) in actions)
-                  if (label != 'Edit' || onTap != null)
-                    _button(label, icon, onTap),
+                  _button(label, icon, onTap),
               ],
             ),
           ),
@@ -172,7 +162,7 @@ class _Actions extends StatelessWidget {
           _button(
             'Delete',
             Icons.delete_outline,
-            () => model.remove(element),
+            () => model.removeAll(selection),
             color: AppColors.red,
           ),
         ],
@@ -183,10 +173,9 @@ class _Actions extends StatelessWidget {
   Widget _button(
     String label,
     IconData icon,
-    VoidCallback? onTap, {
+    VoidCallback onTap, {
     Color color = AppColors.icon,
   }) {
-    final shade = onTap == null ? AppColors.mutedText : color;
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -195,9 +184,9 @@ class _Actions extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 24, color: shade),
+            Icon(icon, size: 24, color: color),
             const SizedBox(height: 2),
-            Text(label, style: TextStyle(fontSize: 12, color: shade)),
+            Text(label, style: TextStyle(fontSize: 12, color: color)),
           ],
         ),
       ),

@@ -128,8 +128,9 @@ class ColorOptions extends StatelessWidget {
             runSpacing: 10,
             children: [
               for (final color in studio.product.colors)
-                _Swatch(
+                ColorSwatchButton(
                   color: color,
+                  label: 'Product color ${colorToHex(color)}',
                   isSelected: color == model.design.color,
                   onTap: () => model.setColor(color),
                 ),
@@ -142,53 +143,6 @@ class ColorOptions extends StatelessWidget {
             onChanged: model.setColor,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.color,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: 'Product color ${colorToHex(color)}',
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: 44,
-          height: 44,
-          padding: EdgeInsets.all(isSelected ? 4 : 0),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              width: isSelected ? 2 : 1,
-              color: isSelected ? AppColors.primary : AppColors.divider,
-            ),
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color,
-              border: Border.all(color: Colors.black12),
-            ),
-            child: isSelected
-                ? Icon(Icons.check_rounded, color: readableOn(color), size: 18)
-                : null,
-          ),
-        ),
       ),
     );
   }

@@ -57,4 +57,5 @@ The commit is the state to go back to.
 | --- | --- | --- | --- |
 | 0 | Yes, with `flutter_scene` | 27 December 2026 | |
 | 1 | Yes | 28 December 2026 | `a595487` |
-| 2 | No | | |
+| 2 | Yes | 28 December 2026 | `b65f526` |
+| 3 | No | | |

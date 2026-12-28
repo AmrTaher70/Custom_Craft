@@ -1,8 +1,10 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
+import 'package:custom_craft/studio/surface/cluster.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +37,8 @@ class _StudioViewportState extends State<StudioViewport> {
   Offset _touched = Offset.zero;
 
   _Drag? _drag;
-  late DesignElement _element;
+  late Cluster _cluster;
+  DesignElement get _element => _cluster.lead;
   late StudioCamera _camera;
   late Offset _from;
 
@@ -43,30 +46,35 @@ class _StudioViewportState extends State<StudioViewport> {
     final selected = _studio.model.selected;
     _camera = _studio.camera;
     _from = details.localFocalPoint;
-    if (selected != null) _element = selected;
+    // A locked element can be selected from the layers, but not dragged.
+    final movable = selected == null || selected.locked ? null : selected;
+    final selection = {
+      for (final element in _studio.model.selection) element.id,
+    };
 
     bool isOnSelected(Offset point) =>
-        selected != null && _studio.elementAt(point)?.id == selected.id;
+        movable != null && selection.contains(_studio.elementAt(point)?.id);
 
     if (details.pointerCount > 1) {
       final both = _fingers.length > 1 && _fingers.values.every(isOnSelected);
       _drag = both ? _Drag.transform : _Drag.zoom;
-    } else if (selected != null && _isOnHandle(selected, _touched)) {
+    } else if (movable != null && _isOnHandle(movable, _touched)) {
       _drag = _Drag.handle;
     } else if (isOnSelected(_touched)) {
       _drag = _Drag.move;
       // Keeps the element from jumping to the middle of the finger.
-      final centre = _studio.view.project(selected!.anchor.position);
+      final centre = _studio.view.project(movable!.anchor.position);
       _from = _touched - (centre ?? _touched);
     } else {
       _drag = _Drag.orbit;
     }
-    _studio.isMoving = _drag != _Drag.orbit && _drag != _Drag.zoom;
+    final isMoving = _drag != _Drag.orbit && _drag != _Drag.zoom;
+    if (isMoving) _cluster = _studio.cluster!;
+    _studio.isMoving = isMoving;
   }
 
   void _update(ScaleUpdateDetails details) {
     final point = details.localFocalPoint;
-    final model = _studio.model;
     switch (_drag) {
       case null:
         break;
@@ -91,31 +99,27 @@ class _StudioViewportState extends State<StudioViewport> {
           width: _element.width,
           turn: _element.anchor.turn,
         );
-        if (anchor != null) model.update(_element.copyWith(anchor: anchor));
+        if (anchor != null) _studio.moveTo(_cluster, anchor);
       case _Drag.transform:
-        model.update(
-          _element.copyWith(
-            width: _element.width * details.scale,
-            anchor: _element.anchor.turned(-details.rotation),
-          ),
-        );
+        _studio.turnTo(_cluster, -details.rotation, scale: details.scale);
       case _Drag.handle:
         final centre = _studio.view.project(_element.anchor.position);
         if (centre == null) return;
         final (before, now) = (_touched - centre, point - centre);
         if (before.distance < 1) return;
-        model.update(
-          _element.copyWith(
-            width: _element.width * now.distance / before.distance,
-            anchor: _element.anchor.turned(before.direction - now.direction),
-          ),
+        _studio.turnTo(
+          _cluster,
+          before.direction - now.direction,
+          scale: now.distance / before.distance,
         );
     }
   }
 
   void _end(ScaleEndDetails _) {
     _drag = null;
-    _studio.isMoving = false;
+    _studio
+      ..isMoving = false
+      ..clearGuides();
   }
 
   bool _isOnHandle(DesignElement element, Offset point) {
@@ -178,10 +182,24 @@ class _StudioViewportState extends State<StudioViewport> {
                   ListenableBuilder(
                     listenable: Listenable.merge([_studio, _studio.model]),
                     builder: (_, __) {
-                      final selected = _studio.model.selected;
+                      final model = _studio.model;
+                      final selected = model.selected;
                       return CustomPaint(
                         painter: _FramePainter(
-                          selected == null ? null : _studio.frameOf(selected),
+                          frame: selected == null
+                              ? null
+                              : _studio.frameOf(selected),
+                          hasHandle: !(selected?.locked ?? true),
+                          others: [
+                            for (final element in model.selection)
+                              if (element.id != selected?.id)
+                                if (_studio.frameOf(element) case final frame?)
+                                  frame.line,
+                          ],
+                          guides: [
+                            for (final guide in _studio.guides)
+                              _studio.lineOf(guide),
+                          ],
                         ),
                       );
                     },
@@ -198,12 +216,41 @@ class _StudioViewportState extends State<StudioViewport> {
 
 /// The frame around the selected element, with the handle that resizes it.
 class _FramePainter extends CustomPainter {
-  const _FramePainter(this.frame);
+  const _FramePainter({
+    required this.frame,
+    required this.hasHandle,
+    required this.others,
+    required this.guides,
+  });
 
   final ElementFrame? frame;
+  final bool hasHandle;
+
+  /// The frames of the rest of the group.
+  final List<List<Offset>> others;
+  final List<List<Offset>> guides;
 
   @override
   void paint(Canvas canvas, Size size) {
+    for (final guide in guides) {
+      canvas.drawPoints(
+        PointMode.lines,
+        guide,
+        Paint()
+          ..color = AppColors.orange
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    for (final other in others) {
+      canvas.drawPath(
+        Path()..addPolygon(other, true),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = AppColors.sky,
+      );
+    }
     final frame = this.frame;
     if (frame == null) return;
     final line = Path()..addPolygon(frame.line, true);
@@ -221,6 +268,7 @@ class _FramePainter extends CustomPainter {
           ..color = color,
       );
     }
+    if (!hasHandle) return;
     final arrow = Path();
     for (final (dx, dy) in [(1.0, 1.0), (-1.0, -1.0)]) {
       arrow
@@ -243,5 +291,5 @@ class _FramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FramePainter old) => old.frame != frame;
+  bool shouldRepaint(_FramePainter old) => true;
 }

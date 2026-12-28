@@ -1,10 +1,24 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:custom_craft/studio/library/library.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
+import 'package:custom_craft/studio/surface/effect_painter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:qr/qr.dart';
+
+/// The finished print of one element.
+class PrintPicture {
+  const PrintPicture(this.image, this.spread);
+
+  final ui.Image image;
+
+  /// Width of the picture divided by the width of the element. Borders and
+  /// shadows reach outside of the element.
+  final double spread;
+}
 
 /// Turns what an element shows into a picture that can be printed, and keeps
 /// the pictures that are in use.
@@ -16,32 +30,67 @@ class ElementPictures {
   final Future<Uint8List> Function(String file) loadFile;
   final AssetBundle _bundle;
 
-  final Map<String, Future<ui.Image>> _pictures = {};
+  /// What elements show, before their effects. The key is the content.
+  final Map<String, Future<ui.Image>> _sources = {};
 
-  /// Sizes of finished pictures, so that touches need not wait for them.
+  /// Sizes of finished sources, so that touches need not wait for them.
   final Map<String, Size> _sizes = {};
+  final Map<String, Future<PrintPicture>> _pictures = {};
 
   static const _fontSize = 160.0;
   static const _longestSide = 2048.0;
 
-  Future<ui.Image> pictureOf(ElementContent content) {
+  /// The picture before any effects.
+  Future<ui.Image> sourceOf(ElementContent content) {
     final key = _keyOf(content);
-    return _pictures[key] ??= _draw(content).then(
-      (image) {
-        _sizes[key] = Size(image.width.toDouble(), image.height.toDouble());
-        return image;
-      },
-      onError: (Object error, StackTrace stack) {
-        _pictures.remove(key); // Try again next time.
-        Error.throwWithStackTrace(error, stack);
-      },
-    );
+    return _remember(_sources, key, () async {
+      final image = await _draw(content);
+      _sizes[key] = Size(image.width.toDouble(), image.height.toDouble());
+      return image;
+    });
   }
 
-  /// Height divided by width. One until the picture is ready.
-  double aspectOf(ElementContent content) {
-    final size = _sizes[_keyOf(content)];
-    return size == null ? 1 : size.height / size.width;
+  /// What is printed.
+  Future<PrintPicture> pictureOf(DesignElement element) =>
+      _remember(_pictures, _pictureKeyOf(element), () async {
+        final source = await sourceOf(element.content);
+        final (image, spread) = await applyEffects(
+          element.effects,
+          source,
+          longestSide: _longestSide,
+        );
+        return PrintPicture(image, spread);
+      });
+
+  static Future<T> _remember<T>(
+    Map<String, Future<T>> store,
+    String key,
+    Future<T> Function() make,
+  ) =>
+      store[key] ??= make().onError<Object>((error, stack) {
+        store.remove(key); // Try again next time.
+        Error.throwWithStackTrace(error, stack);
+      });
+
+  /// Height divided by width, without borders and shadows. One until the
+  /// picture is ready.
+  double aspectOf(DesignElement element) {
+    final source = _sizes[_keyOf(element.content)];
+    if (source == null) return 1;
+    final size = sizeAfter(element.effects, source);
+    return size.height / size.width;
+  }
+
+  /// [element] with other effects. What it shows keeps its scale, so a cropped
+  /// photo becomes smaller and a pattern becomes larger.
+  DesignElement withEffects(DesignElement element, Effects effects) {
+    final source = _sizes[_keyOf(element.content)] ?? const Size.square(1);
+    return element.copyWith(
+      effects: effects,
+      width: element.width *
+          sizeAfter(effects, source).width /
+          sizeAfter(element.effects, source).width,
+    );
   }
 
   /// How wide [content] should become when it replaces [old] at [width]
@@ -59,18 +108,27 @@ class ElementPictures {
     return width * ratio;
   }
 
-  /// Forgets the pictures that none of [contents] needs.
-  void keepOnly(Iterable<ElementContent> contents) {
-    final used = {for (final content in contents) _keyOf(content)};
-    _pictures.removeWhere((key, picture) {
+  /// Forgets the pictures that none of [elements] needs.
+  void keepOnly(Iterable<DesignElement> elements) {
+    final used = {for (final element in elements) _keyOf(element.content)};
+    final printed = {for (final element in elements) _pictureKeyOf(element)};
+    _sources.removeWhere((key, source) {
       if (used.contains(key)) return false;
-      picture.then((image) => image.dispose(), onError: (_) {});
+      source.then((image) => image.dispose(), onError: (_) {});
       _sizes.remove(key);
+      return true;
+    });
+    _pictures.removeWhere((key, picture) {
+      if (printed.contains(key)) return false;
+      picture.then((picture) => picture.image.dispose(), onError: (_) {});
       return true;
     });
   }
 
   void dispose() => keepOnly(const []);
+
+  static String _pictureKeyOf(DesignElement element) =>
+      '${_keyOf(element.content)} ${element.effects.toJson()}';
 
   static String _keyOf(ElementContent content) =>
       '${content.type} ${content.toJson()}';
@@ -78,7 +136,11 @@ class ElementPictures {
   Future<ui.Image> _draw(ElementContent content) => switch (content) {
         TextContent() => _drawText(content),
         ImageContent(:final file) => _decode(file),
+        PictureContent(:final asset) when Library.has(asset) =>
+          _drawFromLibrary(content),
         PictureContent() => _drawPicture(content),
+        DrawingContent() => _drawStrokes(content),
+        QrContent() => _drawQr(content),
       };
 
   Future<ui.Image> _decode(String file) async {
@@ -103,7 +165,7 @@ class ElementPictures {
     final codec = await ui.instantiateImageCodec(Uint8List.sublistView(data));
     final source = (await codec.getNextFrame()).image;
     codec.dispose();
-    final picture = await _record(source.width, source.height, (canvas) {
+    final picture = await record(source.width, source.height, (canvas) {
       canvas.drawImage(
         source,
         Offset.zero,
@@ -122,7 +184,7 @@ class ElementPictures {
     const margin = _fontSize * 0.15;
     final (width, height) = (text.width + margin * 2, text.height + margin * 2);
     final scale = math.min(1.0, _longestSide / math.max(width, height));
-    final picture = await _record(
+    final picture = await record(
       (width * scale).ceil(),
       (height * scale).ceil(),
       (canvas) {
@@ -147,16 +209,118 @@ class ElementPictures {
         textDirection: TextDirection.ltr,
       )..layout();
 
-  static Future<ui.Image> _record(
-    int width,
-    int height,
-    void Function(Canvas canvas) draw,
-  ) async {
-    final recorder = ui.PictureRecorder();
-    draw(Canvas(recorder));
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
-    picture.dispose();
-    return image;
+  static const _drawnSize = 1024.0;
+
+  static Future<ui.Image> _drawFromLibrary(PictureContent content) async {
+    const size = _drawnSize;
+    final item = (await Library.load()).item(content.asset);
+    switch (item) {
+      case ShapeItem():
+        return record(size.round(), size.round(), (canvas) {
+          canvas.scale(size);
+          item.draw(canvas, content.color);
+        });
+      case IconItem():
+        final icon = await item.picture();
+        final image = await record(size.round(), size.round(), (canvas) {
+          canvas
+            ..saveLayer(
+              null,
+              Paint()
+                ..colorFilter =
+                    ColorFilter.mode(content.color, BlendMode.srcIn),
+            )
+            ..scale(size / 32)
+            ..drawPicture(icon)
+            ..restore();
+        });
+        icon.dispose();
+        return image;
+    }
+  }
+
+  static Future<ui.Image> _drawStrokes(DrawingContent content) {
+    final scale = _drawnSize / math.max(1, content.aspect);
+    return record(
+      scale.ceil(),
+      (scale * content.aspect).ceil(),
+      (canvas) {
+        canvas.scale(scale);
+        paintStrokes(canvas, content.strokes);
+      },
+    );
+  }
+
+  static Future<ui.Image> _drawQr(QrContent content) {
+    // Whole pixels for each square.
+    final count = _qrSquares(content);
+    final size = count * (_drawnSize / count).ceil();
+    return record(
+      size,
+      size,
+      (canvas) => paintQr(canvas, Size.square(size.toDouble()), content),
+    );
+  }
+}
+
+QrImage _qrOf(QrContent content) => QrImage(
+      QrCode(
+        payload: QrPayload.fromString(content.data),
+        errorCorrectLevel: QrErrorCorrectLevel.medium,
+      ),
+    );
+
+/// Phones need an empty edge to find the code.
+int _qrEdge(QrContent content) => content.background == null ? 0 : 4;
+
+int _qrSquares(QrContent content) =>
+    _qrOf(content).moduleCount + _qrEdge(content) * 2;
+
+/// Fills a square [size] with a QR code.
+void paintQr(Canvas canvas, Size size, QrContent content) {
+  final code = _qrOf(content);
+  final edge = _qrEdge(content);
+  if (content.background case final background?) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = background);
+  }
+  // No smoothing, or thin lines show between the squares.
+  final paint = Paint()
+    ..color = content.color
+    ..isAntiAlias = false;
+  final square = size.width / (code.moduleCount + edge * 2);
+  for (var row = 0; row < code.moduleCount; row++) {
+    for (var column = 0; column < code.moduleCount; column++) {
+      if (!code.isDark(row, column)) continue;
+      canvas.drawRect(
+        Rect.fromLTWH(
+          (column + edge) * square,
+          (row + edge) * square,
+          square,
+          square,
+        ),
+        paint,
+      );
+    }
+  }
+}
+
+/// Draws [strokes] in a square that is one wide.
+void paintStrokes(Canvas canvas, List<Stroke> strokes) {
+  for (final stroke in strokes) {
+    final points = stroke.points;
+    final paint = Paint()
+      ..color = stroke.color
+      ..strokeWidth = stroke.width
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    // Curves through the middles look smoother than the finger's own path.
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length - 1; i++) {
+      final middle = (points[i] + points[i + 1]) / 2;
+      path.quadraticBezierTo(points[i].dx, points[i].dy, middle.dx, middle.dy);
+    }
+    path.lineTo(points.last.dx, points.last.dy);
+    canvas.drawPath(path, paint);
   }
 }

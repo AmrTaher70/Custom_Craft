@@ -1,12 +1,14 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:ui' show PointMode;
 
 import 'package:custom_craft/studio/model/design_document.dart';
+import 'package:custom_craft/studio/surface/alignment.dart';
 import 'package:custom_craft/studio/surface/cloth_map.dart';
 import 'package:custom_craft/studio/surface/element_pictures.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 /// Paints a whole design into the one texture that covers the product.
 class PrintPainter {
@@ -24,11 +26,11 @@ class PrintPainter {
     required int size,
     required ui.Image ink,
     required double inkMetres,
+    bool hasGrid = false,
   }) async {
     final elements = [
       for (final element in design.elements)
-        if (element.visible)
-          (element, await pictures.pictureOf(element.content)),
+        if (element.visible) (element, await pictures.pictureOf(element)),
     ];
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..drawColor(design.color, BlendMode.src);
@@ -44,6 +46,7 @@ class PrintPainter {
         inkMetres,
       );
     }
+    if (hasGrid) _paintGrid(canvas, size.toDouble(), design.color);
     final recording = recorder.endRecording();
     final image = await recording.toImage(size, size);
     recording.dispose();
@@ -75,22 +78,86 @@ class PrintPainter {
       ..restore();
   }
 
+  /// Helps to place things. It is never part of a saved picture.
+  void _paintGrid(Canvas canvas, double size, Color cloth) {
+    final color = cloth.computeLuminance() > 0.35 ? Colors.black : Colors.white;
+    canvas
+      ..save()
+      ..scale(size);
+    for (final (lines, opacity, width) in [
+      (_grid.$1, 0.22, 0.0011),
+      (_grid.$2, 0.55, 0.0018),
+    ]) {
+      canvas.drawRawPoints(
+        PointMode.lines,
+        lines,
+        Paint()
+          ..color = color.withValues(alpha: opacity)
+          ..strokeWidth = width / garment.textureMetres,
+      );
+    }
+    canvas.restore();
+  }
+
+  /// All lines, and the one through the middle of the front and the back.
+  late final (Float32List, Float32List) _grid = () {
+    final (lines, middle) = (<double>[], <double>[]);
+    for (final part in garment.printableParts) {
+      for (final axis in [0, 1, 2]) {
+        final along = [
+          for (var i = axis; i < part.positions.length; i += 3)
+            part.positions[i],
+        ];
+        const step = Snapping.gridStep;
+        final last = (along.reduce(math.max) / step).floor();
+        for (var k = (along.reduce(math.min) / step).ceil(); k <= last; k++) {
+          cutPart(part, axis, k * step, (triangle, ends) {
+            if (!_showsAxis(part, triangle, axis)) return;
+            for (final (a, b, share) in ends) {
+              for (final j in [0, 1]) {
+                final uv = part.texCoords!;
+                (axis == 0 && k == 0 ? middle : lines).add(
+                  uv[a * 2 + j] + (uv[b * 2 + j] - uv[a * 2 + j]) * share,
+                );
+              }
+            }
+          });
+        }
+      }
+    }
+    return (Float32List.fromList(lines), Float32List.fromList(middle));
+  }();
+
+  /// Lines across run over x on the front and the back, and over z on the
+  /// sides.
+  static bool _showsAxis(GarmentPart part, int triangle, int axis) {
+    if (axis == 1) return true;
+    var (x, z) = (0.0, 0.0);
+    for (var k = 0; k < 3; k++) {
+      final vertex = part.indices[triangle * 3 + k] * 3;
+      x += part.normals[vertex];
+      z += part.normals[vertex + 2];
+    }
+    return (z.abs() > x.abs()) == (axis == 0);
+  }
+
   void _paint(
     Canvas canvas,
     DesignElement element,
-    ui.Image picture,
+    PrintPicture picture,
     double size,
     Color cloth,
     ui.Image ink,
     double inkMetres,
   ) {
     final (width, height) =
-        (picture.width.toDouble(), picture.height.toDouble());
+        (picture.image.width.toDouble(), picture.image.height.toDouble());
+    final metres = element.width * picture.spread;
     final patch = ClothMap(
       garment,
       element.anchor,
-      element.width,
-      element.width * height / width,
+      metres,
+      metres * height / width,
     ).patch(bleed: _bleedPixels / size);
     if (patch.isEmpty) return;
     final targets = Float32List.fromList([
@@ -121,7 +188,7 @@ class PrintPainter {
       Paint()
         ..filterQuality = FilterQuality.medium
         ..shader = ui.ImageShader(
-          picture,
+          picture.image,
           TileMode.decal,
           TileMode.decal,
           Matrix4.identity().storage,

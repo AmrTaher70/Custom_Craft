@@ -14,6 +14,7 @@ dependencies:
   crypto: ^3.0.3
   device_preview: ^1.1.0
   flutter_colorpicker: ^1.1.0
+  flutter_svg: ^2.6.0
   # Exact on purpose: this engine is young and changes between versions.
   flutter_scene: 0.25.1
   google_fonts: ^6.2.1
@@ -22,6 +23,7 @@ dependencies:
   http: ^1.2.0
   image_picker: ^1.0.7
   provider: ^6.1.2
+  qr: ^4.0.1
   shared_preferences: ^2.2.3
   url_launcher: ^6.2.5
   vector_math: ^2.1.4
@@ -37,6 +39,7 @@ flutter:
     - assets/images/
     - assets/images/products/
     - assets/images/intro/
+    - assets/library/
     - assets/models/
     - assets/fabrics/
     - assets/catalog/
