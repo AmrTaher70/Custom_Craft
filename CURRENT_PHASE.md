@@ -76,4 +76,4 @@ The commit is the state to go back to.
 | 2 | Yes | 28 December 2026 | `b65f526` |
 | 3 | Yes | 28 December 2026 | `80395ec` |
 | 4 | Yes, with the user experience pass | 28 December 2026 | `00cb06e` |
-| 5 | No | | |
+| 5 | Yes, the app side; syncing waits for a server | 28 December 2026 | `3b81ed2` |

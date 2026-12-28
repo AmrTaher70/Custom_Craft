@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:custom_craft/core/text_fonts.dart';
 import 'package:custom_craft/studio/library/library.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/surface/effect_painter.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:qr/qr.dart';
 
 /// The finished print of one element.
@@ -177,8 +177,7 @@ class ElementPictures {
   }
 
   Future<ui.Image> _drawText(TextContent content) async {
-    final style = GoogleFonts.getFont(content.font);
-    await GoogleFonts.pendingFonts([style]);
+    await TextFonts.load(content.font, content.text);
     final text = _layOut(content);
     // Some letters reach outside of their line, so leave room around them.
     const margin = _fontSize * 0.15;
@@ -199,14 +198,15 @@ class ElementPictures {
   static TextPainter _layOut(TextContent content) => TextPainter(
         text: TextSpan(
           text: content.text,
-          style: GoogleFonts.getFont(
+          style: TextFonts.style(
             content.font,
+            content.text,
             fontSize: _fontSize,
             color: content.color,
           ),
         ),
         textAlign: content.align,
-        textDirection: TextDirection.ltr,
+        textDirection: TextFonts.directionOf(content.text),
       )..layout();
 
   static const _drawnSize = 1024.0;

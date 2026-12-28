@@ -99,7 +99,7 @@ class PictureTool extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: AppTextStyles.hint,
                     )
-                  : TintedPicture(
+                  : TintedPicture.flat(
                       selected,
                       color: color,
                     ),

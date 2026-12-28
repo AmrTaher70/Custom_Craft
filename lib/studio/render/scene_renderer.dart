@@ -14,13 +14,17 @@ import 'package:vector_math/vector_math.dart'
 final _studioFeatures = SceneFeatures.define(const {SceneFeature.shadows});
 
 /// Draws products with flutter_scene: WebGL 2 in browsers, Flutter GPU on phones.
+///
+/// The colour that somebody picks has to be the colour of the product. So the
+/// lights add up to 1 on cloth that faces the camera, nothing bends the colours
+/// afterwards, and the cloth hardly shines, because that makes dark colours grey.
 class SceneRenderer implements ProductRenderer {
   final _scene = Scene();
   final _view = SceneViewController();
   final _camera = ValueNotifier(const StudioCamera());
   final _shown = ValueNotifier<Garment?>(null);
   final _light = DirectionalLight(
-    intensity: 2.2,
+    intensity: 1.55,
     castsShadow: true,
     shadowCascadeCount: 1,
     shadowMaxDistance: 6,
@@ -29,6 +33,7 @@ class SceneRenderer implements ProductRenderer {
     shadowDepthBias: 0.004,
     shadowMapResolution: 1024,
   );
+  static const _clothShine = 0.1;
   late Garment _garment;
 
   /// A product that waits for its print.
@@ -43,9 +48,12 @@ class SceneRenderer implements ProductRenderer {
     for (final name in ['fabric', 'rib'])
       name: PhysicallyBasedMaterial()
         ..metallicFactor = 0
+        ..specular = _clothShine
         ..baseColorTexture = _print,
     for (final name in ['inside', 'cord'])
-      name: PhysicallyBasedMaterial()..metallicFactor = 0,
+      name: PhysicallyBasedMaterial()
+        ..metallicFactor = 0
+        ..specular = _clothShine,
     'zip': PhysicallyBasedMaterial()
       ..metallicFactor = 0.6
       ..roughnessFactor = 0.35
@@ -60,7 +68,8 @@ class SceneRenderer implements ProductRenderer {
     _scene
       ..features = _studioFeatures
       ..directionalLight = _light
-      ..environmentIntensity = 0.85;
+      ..environmentIntensity = 1.08
+      ..toneMapping = ToneMappingMode.linear;
     final parts = [
       for (final part in garment.parts)
         Node(

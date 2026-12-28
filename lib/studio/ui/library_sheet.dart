@@ -210,7 +210,7 @@ class _LibrarySheetState extends State<LibrarySheet> {
                 null => null,
                 _ when Library.has(asset) =>
                   LibraryPicture(library.item(asset), color: _color),
-                _ => TintedPicture(asset, color: _color),
+                _ => TintedPicture.flat(asset, color: _color),
               },
             ),
             const SizedBox(width: Gaps.m),

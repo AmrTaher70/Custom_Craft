@@ -16,6 +16,8 @@ class Product {
     required this.front,
     required this.back,
     required this.category,
+    required this.frontGrey,
+    required this.backGrey,
     this.studioId,
     this.preview,
   });
@@ -23,6 +25,11 @@ class Product {
   final String name;
   final String front;
   final String back;
+
+  /// How bright the cloth is in the grey pictures, from 0 to 255. A chosen
+  /// colour is seen as it is once this has been taken out.
+  final int frontGrey;
+  final int backGrey;
 
   /// The product's id in the 3D catalog. Null for products that only have
   /// pictures so far.
@@ -35,7 +42,8 @@ class Product {
 
   String get picture => preview ?? front;
 
-  List<String> get sides => [front, back];
+  /// Each side's picture and how bright its cloth is.
+  List<(String, int)> get sides => [(front, frontGrey), (back, backGrey)];
 
   /// The product with this id in the 3D catalog.
   static Product inStudio(String studioId) =>
@@ -46,6 +54,8 @@ class Product {
       name: 'T-Shirt',
       front: 'assets/images/tshirt_front.png',
       back: 'assets/images/tshirt_back.png',
+      frontGrey: 153,
+      backGrey: 150,
       category: ProductCategory.tops,
       studioId: 'tshirt',
       preview: 'assets/images/products/tshirt.png',
@@ -54,6 +64,8 @@ class Product {
       name: 'Hoodie',
       front: 'assets/images/hodi.png',
       back: 'assets/images/hoodieBack.png',
+      frontGrey: 143,
+      backGrey: 134,
       category: ProductCategory.tops,
       studioId: 'hoodie',
       preview: 'assets/images/products/hoodie.png',
@@ -62,6 +74,8 @@ class Product {
       name: 'Sweatshirt',
       front: 'assets/images/products/sweatshirt_front.png',
       back: 'assets/images/products/sweatshirt_back.png',
+      frontGrey: 232,
+      backGrey: 233,
       category: ProductCategory.tops,
       studioId: 'sweatshirt',
       preview: 'assets/images/products/sweatshirt.png',
@@ -70,36 +84,48 @@ class Product {
       name: 'Long Sleeve Woman',
       front: 'assets/images/long_sleeve_woman_front.png',
       back: 'assets/images/long_sleeve_woman_back.png',
+      frontGrey: 128,
+      backGrey: 103,
       category: ProductCategory.women,
     ),
     Product(
       name: 'T-Shirt Women',
       front: 'assets/images/front_tshirt_woman.png',
       back: 'assets/images/tshirt_woman_back.png',
+      frontGrey: 145,
+      backGrey: 147,
       category: ProductCategory.women,
     ),
     Product(
       name: 'Baby T-shirt',
       front: 'assets/images/baby_shirt_front.png',
       back: 'assets/images/baby_shirt_back.png',
+      frontGrey: 137,
+      backGrey: 134,
       category: ProductCategory.baby,
     ),
     Product(
       name: 'Baby Bodysuit',
       front: 'assets/images/baby_front.png',
       back: 'assets/images/baby_back.png',
+      frontGrey: 132,
+      backGrey: 110,
       category: ProductCategory.baby,
     ),
     Product(
       name: 'Bag',
       front: 'assets/images/bag.png',
       back: 'assets/images/bag.png',
+      frontGrey: 128,
+      backGrey: 128,
       category: ProductCategory.accessories,
     ),
     Product(
       name: 'Cover',
       front: 'assets/images/phone.png',
       back: 'assets/images/phone.png',
+      frontGrey: 136,
+      backGrey: 136,
       category: ProductCategory.accessories,
     ),
   ];
