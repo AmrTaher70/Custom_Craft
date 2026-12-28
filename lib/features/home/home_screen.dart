@@ -3,6 +3,7 @@ import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/account/profile_screen.dart';
 import 'package:custom_craft/features/home/design_card.dart';
+import 'package:custom_craft/features/home/guest_designs.dart';
 import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/product/product_grid.dart';
@@ -50,6 +51,7 @@ class HomeScreen extends StatelessWidget implements WidePage {
                 child: Center(child: CircularProgressIndicator()),
               )
             else ...[
+              const WideContent(child: GuestDesigns()),
               _Continue(designs: newestFirst),
               // Newcomers see the products right away.
               if (newestFirst.isNotEmpty) ...[

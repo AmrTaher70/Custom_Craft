@@ -37,7 +37,12 @@ flutter test
 
 ## Share a preview
 
-Shows the web app to your team through a temporary public link, from a Windows PC.
+The newest version on `master` is at https://amrtaher70.github.io/Custom_Craft/ for anyone with the
+link, once GitHub Pages is switched on: Settings, Pages, Source: "GitHub Actions". Every merge
+updates it after a few minutes, see `.github/workflows/preview.yml`. To take it down, choose
+"Unpublish site" on the same page.
+
+To show work that is not merged yet, use a temporary public link from a Windows PC:
 
 1. Once: install Flutter, then run `winget install --id Cloudflare.cloudflared`.
 2. Double-click `preview.bat` and wait for the `Public` address.

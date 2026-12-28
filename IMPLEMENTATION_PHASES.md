@@ -79,8 +79,8 @@ Done when a project with 20 elements survives save, restart, edit, undo and expo
 
 ## Phase 5: accounts and sync (L)
 
-Cannot start until the server has HTTPS, passed a security review, and has a way to
-store projects. The server code is not in this repository, so the owner has to give
+The app side is built. It cannot be switched on until the server has HTTPS, passed a security
+review, and has a way to store projects. The server code is not in this repository, so the owner has to give
 access to it or choose a new one.
 
 - Cloud projects, sync, several devices.
@@ -103,7 +103,8 @@ access to it or choose a new one.
 ## Phase 8: stable team preview (S)
 
 - Named Cloudflare Tunnel once the owner has a domain in Cloudflare.
-- Consider always-on hosting of the web build, which does not depend on the owner's PC.
+- Always-on hosting that does not depend on the owner's PC: prepared early, on GitHub Pages, at the
+  owner's request.
 
 ## Phase 9: final testing and performance (M)
 

@@ -181,7 +181,11 @@ in the app must be true for that product; otherwise call it a look, not a specif
 
 ## Team preview
 
-`tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
+GitHub Pages keeps `master` online with the same build settings as below, whether or not a PC is
+on (`.github/workflows/preview.yml`). It needs no secrets and must not get any. It is for reviews:
+GitHub does not allow Pages as the home of an online shop, so the real launch needs other hosting.
+
+For work that is not merged yet, `tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
 
 1. Build: `flutter build web --release --dart-define=PREVIEW=true --dart-define=API_BASE_URL=`
 2. Serve only `build/web` on `127.0.0.1`. Never the project folder.

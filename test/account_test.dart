@@ -6,6 +6,7 @@ import 'package:custom_craft/features/account/profile_screen.dart';
 import 'package:custom_craft/features/account/reset_password_screen.dart';
 import 'package:custom_craft/features/account/sign_up_screen.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
+import 'package:custom_craft/services/design_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -242,5 +243,39 @@ void main() {
     );
     expect(email.toString(), contains('subject=Two%20words'));
     expect(email.queryParameters['body'], 'A & B\n\nFrom: Sara');
+  });
+
+  group('designs from before logging in', () {
+    Future<void> openAsSara(WidgetTester tester) async {
+      app.storage.designs['guest'] = [
+        SavedDesign(id: '1', image: testPicture, givenName: 'Beach'),
+        SavedDesign(id: '2', image: testPicture, givenName: 'Forest'),
+      ];
+      await app.open(tester, const HomeScreen(), userName: 'Sara');
+      expect(find.text('Beach'), findsNothing);
+    }
+
+    testWidgets('can be added', (tester) async {
+      await openAsSara(tester);
+      await tap(tester, 'Add them');
+      expect(find.text('Beach'), findsOneWidget);
+      expect(find.text('Forest'), findsOneWidget);
+      expect(find.textContaining('before logging in'), findsNothing);
+      // Without a server that has them, the originals stay.
+      expect(app.storage.designs['guest'], hasLength(2));
+    });
+
+    testWidgets('can stay where they are', (tester) async {
+      await openAsSara(tester);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('before logging in'), findsNothing);
+      expect(app.storage.designs['user:Sara'], isNull);
+    });
+  });
+
+  testWidgets('the profile says where designs are', (tester) async {
+    await app.open(tester, const ProfileScreen());
+    expect(find.text('Your designs are kept on this device.'), findsOneWidget);
   });
 }

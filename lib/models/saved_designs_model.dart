@@ -8,6 +8,9 @@ class SavedDesignsModel extends ChangeNotifier {
 
   static const _guest = 'guest';
 
+  /// Runs before a design is removed by the user, with its owner and its id.
+  Future<void> Function(String owner, String id)? onRemove;
+
   final DesignStorage _storage;
   String? _owner;
   bool _isLoading = false;
@@ -18,6 +21,19 @@ class SavedDesignsModel extends ChangeNotifier {
   final Map<String, Map<String, Uint8List>> _photos = {};
 
   bool get isLoading => _isLoading;
+
+  /// Whose designs these are. Null before the first are shown.
+  String? get owner => _owner;
+
+  bool get isGuest => _owner == _guest;
+
+  /// Designs made on this device before logging in, that the account does not
+  /// have.
+  List<SavedDesign> _guestDesigns = [];
+  List<SavedDesign> get guestDesigns => [
+        for (final guest in _guestDesigns)
+          if (design(guest.id) == null) guest,
+      ];
 
   /// The one that was edited last comes last.
   List<SavedDesign> get designs => List.unmodifiable(_designs);
@@ -35,20 +51,25 @@ class SavedDesignsModel extends ChangeNotifier {
     _owner = owner;
     _designs = [];
     _folders = [];
+    _guestDesigns = [];
+    _areGuestDesignsHidden = false;
     _photos.clear();
     _isLoading = true;
 
     List<SavedDesign> stored = [];
     List<String> folders = [];
+    List<SavedDesign> guest = [];
     try {
       stored = await _storage.load(owner);
       folders = await _storage.loadFolders(owner);
+      if (owner != _guest) guest = await _storage.load(_guest);
     } catch (error) {
       debugPrint('Could not load designs: $error');
     }
     // The user may have changed while the designs were loading.
     if (owner != _owner) return;
     _designs = [...stored, ..._designs];
+    _guestDesigns = guest;
     _setFolders({
       ...folders,
       ..._folders,
@@ -103,7 +124,81 @@ class SavedDesignsModel extends ChangeNotifier {
     _designs = _designs.where((other) => other.id != design.id).toList();
     _photos.remove(design.id);
     notifyListeners();
-    await _storage.delete(_owner ?? _guest, design.id);
+    final owner = _owner ?? _guest;
+    await onRemove?.call(owner, design.id);
+    await _storage.delete(owner, design.id);
+  }
+
+  bool _areGuestDesignsHidden = false;
+
+  /// Whether the user does not want to hear of the [guestDesigns] now.
+  bool get areGuestDesignsHidden => _areGuestDesignsHidden;
+
+  void hideGuestDesigns() {
+    _areGuestDesignsHidden = true;
+    notifyListeners();
+  }
+
+  /// Copies the [guestDesigns] into the account. The originals stay until
+  /// [forgetGuestDesign], so nothing can get lost on the way.
+  ///
+  /// Returns false if some could not be copied.
+  Future<bool> takeGuestDesigns() async {
+    final owner = _owner;
+    var isComplete = true;
+    for (final design in guestDesigns) {
+      try {
+        final photos = design.project == null
+            ? const <String, Uint8List>{}
+            : await _storage.loadPhotos(_guest, design);
+        if (_owner != owner) return false;
+        await _storage.save(owner!, design, photos: photos);
+        if (_owner != owner) return false;
+        _show(design, photos);
+      } catch (error) {
+        debugPrint('Could not copy the design ${design.id}: $error');
+        isComplete = false;
+      }
+    }
+    return isComplete;
+  }
+
+  /// Removes the guest's copy of a design that the account has for certain.
+  Future<void> forgetGuestDesign(String id) async {
+    await _storage.delete(_guest, id);
+    _guestDesigns = _guestDesigns.where((design) => design.id != id).toList();
+    notifyListeners();
+  }
+
+  /// All designs of the guest, also those that the account has.
+  List<SavedDesign> get allGuestDesigns => List.unmodifiable(_guestDesigns);
+
+  /// Stores a design as it is in the account, in the place of the one here.
+  Future<void> putFromAccount(
+    SavedDesign design,
+    Map<String, Uint8List> photos,
+  ) async {
+    final owner = _owner!;
+    await _storage.save(owner, design, photos: photos);
+    if (_owner == owner) _show(design, photos);
+  }
+
+  /// Removes a design that was deleted on another device.
+  Future<void> removeFromAccount(String id) async {
+    final owner = _owner!;
+    _designs = _designs.where((other) => other.id != id).toList();
+    _photos.remove(id);
+    notifyListeners();
+    await _storage.delete(owner, id);
+  }
+
+  /// Puts [design] in the list, by the time that it was edited.
+  void _show(SavedDesign design, Map<String, Uint8List> photos) {
+    _designs = [..._designs.where((other) => other.id != design.id), design]
+      ..sort((a, b) => a.editedAt.compareTo(b.editedAt));
+    if (design.project != null) _photos[design.id] = photos;
+    if (design.folder case final folder?) _setFolders({..._folders, folder});
+    notifyListeners();
   }
 
   /// Makes a copy that can be changed on its own.
