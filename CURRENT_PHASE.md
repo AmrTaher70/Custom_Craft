@@ -27,7 +27,12 @@ Updated: 28 December 2026
 
 ## Checked
 
-CHECKED
+- 127 automated tests, one of them with 20 elements through saving, a restart, changes and undo
+- Web in Chromium at 390 x 844 with touch: undo of a style change, reload without saving, reopening,
+  duplicate, folders, export of every side at 3451 x 4096 pixels without seams or a lost background
+- Android 11 in an emulator, installed over the Phase 3 app: its design opened complete; undo,
+  export of two extra large pictures to the gallery, and closing the app without saving
+
 ## Not checked yet
 
 - Speed on a real phone. The target is 30 frames a second while turning; below it, one round
