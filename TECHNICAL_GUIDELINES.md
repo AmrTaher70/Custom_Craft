@@ -31,7 +31,7 @@ lib/studio/
   catalog/    product definitions and loading
   ui/         studio page, tool panels, view buttons
 assets/catalog/products.json
-assets/models/<product>.glb    the version is inside the file
+assets/models/<product>_<style>.glb    one model for each style
 ```
 
 `ProductRenderer` is small on purpose, so the engine can be exchanged:
@@ -54,7 +54,8 @@ abstract interface class ProductRenderer {
 {
   "schema": 1,
   "id": "…", "name": "…", "createdAt": "…", "updatedAt": "…",
-  "product": {"id": "tshirt", "modelVersion": 1, "color": "#E9E6DF", "fabric": "cotton"},
+  "product": {"id": "tshirt", "style": "slim", "modelVersion": 1,
+              "color": "#E9E6DF", "fabric": "cotton", "size": "M"},
   "elements": [
     {
       "id": "…", "type": "text", "name": "Title",
@@ -66,13 +67,14 @@ abstract interface class ProductRenderer {
 }
 ```
 
-- Style and size join `product` in Phase 2.
+- `style` and `size` can be missing. No style means the first one, no size means not chosen.
 - Positions and widths are in metres, in the model's own space. List order is layer order.
 - Types in schema 1: `text`, `image`, `shape`, `icon`. Images point to stored files by the
   hash of their bytes, so the same photo is kept once.
 - Never change the meaning of a field. Raise `schema` and write a converter with a test.
-- A new version of a model never replaces the old file while a project uses it. When a
-  product option changes the model, move each anchor to the nearest point on the same part.
+- When the shape of a model changes, raise its `modelVersion` in the catalog. Opening an older
+  design, or changing the style, moves each anchor to the nearest point on the same part
+  (`Garment.adopt`).
 - The current saved pictures stay in the box `designs` and are shown as "Picture only".
 
 ## Placing and painting a print
@@ -101,6 +103,21 @@ phone. Never start a paint while one is running; keep only the newest request.
 - Two fingers zoom and move the view. With an element selected and both fingers on it, they
   resize and turn it. Mouse: wheel zooms, right button moves the view.
 - Every gesture also has a button.
+
+## Look
+
+- Colours, distances and text styles come from `lib/core/theme.dart`. No new ones in pages.
+- Cards are `AppCard`. Buttons, chips and fields get their look from the theme.
+- Pages are a phone-sized column in large windows, unless they are a `WidePage`.
+- Animations are short (under 0.3 s) and show what changed. No decoration that moves.
+
+## Adding a product or a style
+
+1. Add the shape to `tool/models/garments.py`, make the GLB and go through the model checklist.
+2. Add it to `assets/catalog/products.json`; a new product also to `lib/models/product.dart`.
+3. Make its picture with `tool/models/product_pictures.dart`.
+4. `measurements` stay empty until someone has measured the real product. Then:
+   `"measurements": {"M": {"width": 0, "length": 0, "sleeve": 0}}`, in centimetres.
 
 ## Model checklist
 
@@ -158,7 +175,7 @@ flutter build web --release
 flutter build apk --release
 ```
 
-- `flutter analyze` reports 45 notes on 3.50.4 today, all about the Material package move.
+- `flutter analyze` reports 66 notes on 3.50.4 today, all about the Material package move.
   Add no new ones.
 - Unit tests: JSON in both directions, painting (compare small pictures), picking, history.
 - Browser test at 390 x 844 with touch: add, drag, turn, zoom, save, reopen, with screenshots.
@@ -167,5 +184,5 @@ flutter build apk --release
 
 ## Git
 
-One branch and pull request per step of a phase. Tag the approved state `phase-1`, `phase-2`
-and so on, so there is always a version to go back to.
+One branch and pull request per step of a phase. `CURRENT_PHASE.md` lists the commit of every
+approved phase, so there is always a version to go back to.
