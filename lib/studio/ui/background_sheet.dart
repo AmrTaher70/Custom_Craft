@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/studio/surface/background_remover.dart';
 import 'package:custom_craft/studio/ui/tool_sheet.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
-/// Cuts out what stands in front of a plain background. All of it happens on
-/// this device.
+/// Cuts out what stands in front of a background. A plain one is found on this
+/// device. For others, the user can send the photo to the AI.
 class BackgroundSheet extends StatefulWidget {
   const BackgroundSheet({super.key, required this.photo, required this.onDone});
 
@@ -34,6 +37,44 @@ class _BackgroundSheetState extends State<BackgroundSheet> {
   bool _isBusy = false;
   bool _isOutdated = false;
 
+  /// The answer of the AI, shown instead of [_result].
+  ui.Image? _aiResult;
+  Uint8List? _aiPhoto;
+  bool _isAskingAi = false;
+
+  Future<void> _askAi() async {
+    setState(() => _isAskingAi = true);
+    try {
+      final photo = await context.read<AiService>().cutOut(widget.photo);
+      final codec = await ui.instantiateImageCodec(photo);
+      final image = (await codec.getNextFrame()).image;
+      codec.dispose();
+      if (!mounted) {
+        image.dispose();
+        return;
+      }
+      setState(() {
+        _aiPhoto = photo;
+        _aiResult = image;
+      });
+    } on AiException catch (error) {
+      if (mounted) showMessage(context, error.message);
+    } catch (error) {
+      debugPrint('Could not show the answer of the AI: $error');
+      if (mounted) showMessage(context, 'The AI could not read this photo');
+    }
+    if (mounted) setState(() => _isAskingAi = false);
+  }
+
+  void _undoAi() {
+    final image = _aiResult;
+    setState(() {
+      _aiResult = null;
+      _aiPhoto = null;
+    });
+    image?.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +84,7 @@ class _BackgroundSheetState extends State<BackgroundSheet> {
   @override
   void dispose() {
     _result?.dispose();
+    _aiResult?.dispose();
     super.dispose();
   }
 
@@ -122,6 +164,11 @@ class _BackgroundSheetState extends State<BackgroundSheet> {
   }
 
   Future<void> _done() async {
+    if (_aiPhoto case final photo?) {
+      widget.onDone(photo);
+      Navigator.pop(context);
+      return;
+    }
     final result = _result;
     if (result == null || _isBusy) return;
     final data = await result.toByteData(format: ui.ImageByteFormat.png);
@@ -132,12 +179,12 @@ class _BackgroundSheetState extends State<BackgroundSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final result = _result;
+    final result = _aiResult ?? _result;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: ToolAppBar(
         title: 'Remove background',
-        onDone: result == null ? null : _done,
+        onDone: result == null || _isAskingAi ? null : _done,
       ),
       body: Column(
         children: [
@@ -162,45 +209,74 @@ class _BackgroundSheetState extends State<BackgroundSheet> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(Gaps.m, 0, Gaps.m, Gaps.m),
-              child: Column(
-                children: [
-                  const Text(
-                    'Works best when the background has one color, such as a '
-                    'wall or a sheet of paper.',
-                    style: AppTextStyles.small,
-                    textAlign: TextAlign.center,
-                  ),
-                  LabeledSlider(
-                    label: 'Strength',
-                    value: _tolerance,
-                    min: 0.02,
-                    max: 0.5,
-                    onChanged: (value) {
-                      setState(() => _tolerance = value);
-                      _update();
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text(
-                      'Also inside the subject',
-                      style: AppTextStyles.label,
-                    ),
-                    value: _isInsideToo,
-                    onChanged: (value) {
-                      setState(() => _isInsideToo = value);
-                      _update();
-                    },
-                  ),
-                ],
-              ),
+              child: _aiResult == null ? _settings() : _aiSettings(),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _aiSettings() => Column(
+        children: [
+          const Text('Cut out by AI', style: AppTextStyles.label),
+          TextButton(onPressed: _undoAi, child: const Text('Go back')),
+        ],
+      );
+
+  Widget _settings() => Column(
+        children: [
+          if (context.read<AiService>().isSetUp) ...[
+            OutlinedButton.icon(
+              onPressed: _isAskingAi ? null : _askAi,
+              icon: _isAskingAi
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_fix_high_outlined),
+              label: const Text('Cut out with AI'),
+            ),
+            const SizedBox(height: Gaps.s),
+            const Text(
+              'For people and busy backgrounds. The photo is sent to '
+              'our server for this and is not kept there.\n'
+              'For a background of one color, use the settings below.',
+              style: AppTextStyles.small,
+              textAlign: TextAlign.center,
+            ),
+          ] else
+            const Text(
+              'Works best when the background has one color, such as '
+              'a wall or a sheet of paper.',
+              style: AppTextStyles.small,
+              textAlign: TextAlign.center,
+            ),
+          LabeledSlider(
+            label: 'Strength',
+            value: _tolerance,
+            min: 0.02,
+            max: 0.5,
+            onChanged: (value) {
+              setState(() => _tolerance = value);
+              _update();
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text(
+              'Also inside the subject',
+              style: AppTextStyles.label,
+            ),
+            value: _isInsideToo,
+            onChanged: (value) {
+              setState(() => _isInsideToo = value);
+              _update();
+            },
+          ),
+        ],
+      );
 }
 
 /// The usual sign for "see-through".

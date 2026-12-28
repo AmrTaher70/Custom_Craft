@@ -6,7 +6,7 @@ import 'package:custom_craft/main.dart';
 import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/design_storage.dart';
-import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
@@ -174,7 +174,7 @@ class TestApp {
     WidgetTester tester,
     Widget page, {
     String? userName,
-    ImageGenerator? imageGenerator,
+    AiService? aiService,
     Size size = const Size(390, 844),
   }) async {
     SharedPreferences.setMockInitialValues({
@@ -189,7 +189,7 @@ class TestApp {
         session: session,
         storage: storage,
         accountService: account,
-        imageGenerator: imageGenerator,
+        aiService: aiService,
         pictureSaver: saver,
         createRenderer: () =>
             renderer = FakeRenderer()..isBroken = isRendererBroken,

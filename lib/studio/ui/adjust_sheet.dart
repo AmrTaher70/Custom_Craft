@@ -266,7 +266,7 @@ class _Photo extends StatelessWidget {
             ),
             ActionChip(
               avatar: const Icon(Icons.auto_fix_normal_outlined),
-              label: const Text('Remove plain background'),
+              label: const Text('Remove background'),
               onPressed: () => openTool<void>(
                 context,
                 (_) => BackgroundSheet(

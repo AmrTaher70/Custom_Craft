@@ -8,7 +8,7 @@ import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/cloud_designs.dart';
 import 'package:custom_craft/services/design_storage.dart';
-import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -44,7 +44,7 @@ class CustomCraftApp extends StatelessWidget {
     required this.session,
     required this.storage,
     this.accountService,
-    this.imageGenerator,
+    this.aiService,
     this.cloudDesigns,
     this.pictureSaver = const PictureSaver(),
     this.createRenderer = SceneRenderer.new,
@@ -54,7 +54,7 @@ class CustomCraftApp extends StatelessWidget {
   final Session session;
   final DesignStorage storage;
   final AccountService? accountService;
-  final ImageGenerator? imageGenerator;
+  final AiService? aiService;
   final CloudDesigns? cloudDesigns;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
@@ -69,7 +69,7 @@ class CustomCraftApp extends StatelessWidget {
           create: (_) =>
               accountService ?? AccountService(ApiClient(session), session),
         ),
-        Provider(create: (_) => imageGenerator ?? ImageGenerator()),
+        Provider(create: (_) => aiService ?? AiService()),
         Provider(create: (_) => pictureSaver),
         ChangeNotifierProvider(create: (_) => DesignModel()),
         ChangeNotifierProvider(create: (_) => StudioModel()),

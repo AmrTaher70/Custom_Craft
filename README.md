@@ -25,7 +25,7 @@ Settings can be passed with `--dart-define=NAME=value`:
 | Name | Use |
 | --- | --- |
 | `API_BASE_URL` | Address of the backend, ending in `/api` |
-| `STABILITY_API_KEY` | Tries AI images on your own machine. Never use it in a published app, because users can read it there. |
+| `AI_URL` | Address of the AI server, see `ai_server/README.md`. Without it the app has no AI |
 
 ## Check it
 
@@ -62,5 +62,6 @@ listed people. `preview.bat --local` makes no link. A Cloudflare tunnel of your 
 | `lib/services` | Backend, login session, image generator and storage on the device |
 | `lib/widgets` | Pieces shared by several pages |
 | `lib/studio` | The 3D studio: saved designs, print painting, 3D drawing, catalog and its pages |
+| `ai_server` | The small server that draws pictures and cuts out photos |
 | `tool` | The preview script, and the scripts that make the 3D models and fabrics |
 | `lib/features` | The pages, grouped by what they are for |

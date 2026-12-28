@@ -1,0 +1,18 @@
+{
+  // The same server with an invented AI, to try the app on one computer.
+  "name": "custom-craft-ai-stand-in",
+  "main": "stand_in.js",
+  "compatibility_date": "2026-12-01",
+  "rules": [{ "type": "Data", "globs": ["**/*.png"] }],
+  "durable_objects": {
+    "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Allowance"] }],
+  "vars": {
+    "WEB_APPS": "http://127.0.0.1:8139",
+    "PICTURES_PER_PERSON": 3,
+    "PICTURES_FOR_ALL": 130,
+    "CUTOUTS_PER_PERSON": 30,
+    "CUTOUTS_FOR_ALL": 160
+  }
+}

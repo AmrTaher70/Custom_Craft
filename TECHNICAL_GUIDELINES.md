@@ -184,7 +184,8 @@ change to the lights: white, black, dark teal and orange show a mistake first.
 ## Secrets and private data
 
 - Anything passed with `--dart-define` can be read in the finished app. No keys there.
-- Preview and release builds must be made without `STABILITY_API_KEY`.
+- AI runs on `ai_server/`, which uses Cloudflare's own models and so has no key at all. The app only
+  knows its address, `AI_URL`. It limits what each person and everybody together can use in a day.
 - This repository is public. Security findings about the server go to the owner directly.
 
 ## Team preview

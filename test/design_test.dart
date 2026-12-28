@@ -7,7 +7,7 @@ import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
-import 'package:custom_craft/services/image_generator.dart';
+import 'package:custom_craft/services/ai_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -165,11 +165,11 @@ void main() {
     expect(find.text('My designs'), findsNothing);
   });
 
-  testWidgets('AI tool explains a missing key', (tester) async {
+  testWidgets('AI tool explains a missing server', (tester) async {
     await app.open(
       tester,
       const DesignScreen(),
-      imageGenerator: ImageGenerator(apiKey: '', client: app.server.client),
+      aiService: AiService(baseUrl: '', client: app.server.client),
     );
     await tester.tap(find.text('AI'));
     await tester.pumpAndSettle();
