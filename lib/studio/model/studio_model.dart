@@ -16,6 +16,9 @@ class StudioModel extends ChangeNotifier {
   /// The id of the design, or null when none is open.
   String? get openId => _design?.id;
 
+  /// Whether the studio is showing the design now.
+  bool isShown = false;
+
   String? _selectedId;
   bool _isAlone = false;
 

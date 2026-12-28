@@ -8,6 +8,7 @@ import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/account/change_password_screen.dart';
 import 'package:custom_craft/features/account/contact_screen.dart';
 import 'package:custom_craft/features/account/login_screen.dart';
+import 'package:custom_craft/features/account/sync_status.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
@@ -108,6 +109,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 16),
+          const SyncStatus(),
+          const SizedBox(height: 8),
           _MenuItem(
             icon: Icons.brush_outlined,
             label: 'My designs',

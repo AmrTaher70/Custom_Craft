@@ -12,6 +12,7 @@ class SavedDesign {
     this.project,
     this.givenName,
     this.folder,
+    this.isUnreadable = false,
   });
 
   final String id;
@@ -29,6 +30,9 @@ class SavedDesign {
 
   /// The name of the folder that it is in, if any.
   final String? folder;
+
+  /// Whether there is a [project] that this version of the app cannot read.
+  final bool isUnreadable;
 
   /// What the design was made on. Null for designs without a project, of which
   /// that is not known.
@@ -57,6 +61,7 @@ class SavedDesign {
         project: project ?? this.project,
         givenName: givenName ?? this.givenName,
         folder: folder == null ? this.folder : folder(),
+        isUnreadable: project == null && isUnreadable,
       );
 }
 
@@ -83,6 +88,10 @@ abstract interface class DesignStorage {
   /// The names of all folders, empty ones too.
   Future<List<String>> loadFolders(String owner);
   Future<void> saveFolders(String owner, List<String> folders);
+
+  /// What the owner's account is known to have, as JSON. Null at first.
+  Future<String?> loadLedger(String owner);
+  Future<void> saveLedger(String owner, String ledger);
 }
 
 /// Keeps designs on the device: IndexedDB in browsers, files elsewhere.
@@ -106,6 +115,7 @@ class HiveDesignStorage implements DesignStorage {
   /// a picture have them too.
   late final Future<LazyBox<String>> _labels = _open('design_labels');
   late final Future<LazyBox<String>> _folders = _open('design_folders');
+  late final Future<LazyBox<String>> _ledgers = _open('design_ledgers');
 
   Future<LazyBox<T>> _open<T>(String name) async {
     await _ready;
@@ -138,6 +148,7 @@ class HiveDesignStorage implements DesignStorage {
           project: project,
           givenName: name,
           folder: folder,
+          isUnreadable: project == null && projects.containsKey(key),
         ),
       );
     }
@@ -250,4 +261,12 @@ class HiveDesignStorage implements DesignStorage {
   @override
   Future<void> saveFolders(String owner, List<String> folders) async =>
       (await _folders).put(_prefix(owner), jsonEncode(folders));
+
+  @override
+  Future<String?> loadLedger(String owner) async =>
+      (await _ledgers).get(_prefix(owner));
+
+  @override
+  Future<void> saveLedger(String owner, String ledger) async =>
+      (await _ledgers).put(_prefix(owner), ledger);
 }

@@ -62,6 +62,15 @@ class MemoryDesignStorage implements DesignStorage {
   Future<void> saveFolders(String owner, List<String> folders) async =>
       this.folders[owner] = folders;
 
+  final Map<String, String> ledgers = {};
+
+  @override
+  Future<String?> loadLedger(String owner) async => ledgers[owner];
+
+  @override
+  Future<void> saveLedger(String owner, String ledger) async =>
+      ledgers[owner] = ledger;
+
   final Map<String, Uint8List> photos = {};
 
   @override

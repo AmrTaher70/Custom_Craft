@@ -8,6 +8,10 @@ abstract final class AppConfig {
     defaultValue: 'http://customcrafttt.somee.com/api',
   );
 
+  /// Whether the server at [apiBaseUrl] can keep designs, as described in
+  /// SERVER_DESIGNS.md. Until it can, designs stay on the device.
+  static const hasCloudDesigns = bool.fromEnvironment('CLOUD_DESIGNS');
+
   /// Only for trying AI images on your own machine. Anything passed here ends
   /// up inside the built app, so a published app must call Stability AI through
   /// the backend instead.

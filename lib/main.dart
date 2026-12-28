@@ -2,9 +2,11 @@ import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/start/splash_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
+import 'package:custom_craft/models/design_sync.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
+import 'package:custom_craft/services/cloud_designs.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/image_generator.dart';
 import 'package:custom_craft/services/picture_saver.dart';
@@ -43,6 +45,7 @@ class CustomCraftApp extends StatelessWidget {
     required this.storage,
     this.accountService,
     this.imageGenerator,
+    this.cloudDesigns,
     this.pictureSaver = const PictureSaver(),
     this.createRenderer = SceneRenderer.new,
     this.home = const SplashScreen(),
@@ -52,6 +55,7 @@ class CustomCraftApp extends StatelessWidget {
   final DesignStorage storage;
   final AccountService? accountService;
   final ImageGenerator? imageGenerator;
+  final CloudDesigns? cloudDesigns;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
   final Widget home;
@@ -74,6 +78,26 @@ class CustomCraftApp extends StatelessWidget {
           create: (_) => SavedDesignsModel(storage),
           update: (_, session, designs) =>
               designs!..showDesignsOf(session.userName),
+        ),
+        ChangeNotifierProxyProvider<Session, DesignSync>(
+          lazy: false,
+          create: (context) {
+            final studio = context.read<StudioModel>();
+            return DesignSync(
+              designs: context.read<SavedDesignsModel>(),
+              storage: storage,
+              cloud: cloudDesigns ??
+                  (CloudDesigns.isSetUp
+                      ? CloudDesigns(ApiClient(session))
+                      : null),
+              isBeingEdited: (id) =>
+                  studio.openId == id && (studio.isShown || !studio.isSaved),
+              onReplace: (id) {
+                if (studio.openId == id) studio.clear();
+              },
+            );
+          },
+          update: (_, session, sync) => sync!..onLogin(),
         ),
       ],
       child: MaterialApp(

@@ -80,7 +80,7 @@ class _StudioScreenState extends State<StudioScreen>
       vsync: this,
       duration: const Duration(milliseconds: 450),
     )..addListener(_fly);
-    _model = context.read<StudioModel>();
+    _model = context.read<StudioModel>()..isShown = true;
     _saved = context.read<SavedDesignsModel>();
     _needsPicture =
         _model.isSaved && _saved.design(_model.design.id)?.image == null;
@@ -107,7 +107,9 @@ class _StudioScreenState extends State<StudioScreen>
   @override
   void dispose() {
     if (kIsWeb) BrowserContextMenu.enableContextMenu();
-    _model.removeListener(_changed);
+    _model
+      ..removeListener(_changed)
+      ..isShown = false;
     // Listeners must not hear of this while the page is taken down.
     if (_timer?.isActive ?? false) {
       Future(() async {

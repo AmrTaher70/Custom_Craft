@@ -3,6 +3,7 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/home/design_card.dart';
 import 'package:custom_craft/features/home/design_menu.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
+import 'package:custom_craft/models/design_sync.dart';
 import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
@@ -103,6 +104,7 @@ class _MyDesignsScreenState extends State<MyDesignsScreen> {
   @override
   Widget build(BuildContext context) {
     final saved = context.watch<SavedDesignsModel>();
+    final sync = context.watch<DesignSync>();
     final all = saved.designs;
     // From elsewhere, the folder may have been removed.
     if (!saved.folders.contains(_folder)) _folder = null;
@@ -111,7 +113,7 @@ class _MyDesignsScreenState extends State<MyDesignsScreen> {
     return Scaffold(
       appBar: const PageAppBar(title: 'My designs', leading: AppBackButton()),
       floatingActionButton: isEmpty ? null : const NewDesignButton(),
-      body: saved.isLoading
+      body: saved.isLoading || isEmpty && sync.isFirst
           ? const Center(child: CircularProgressIndicator())
           : isEmpty
               ? const Center(
