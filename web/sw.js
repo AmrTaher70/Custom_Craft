@@ -23,6 +23,10 @@ const START = [
 const LATER =
   /^(main\.dart\.js_|assets\/assets\/(models|fabrics|catalog|images\/(products|intro))\/|assets\/assets\/fonts\/Gabarito|assets\/packages\/scene3d\/)/;
 
+// Hands out smaller copies of these files, see tool/compress_web.mjs.
+const COPIES = `https://custom-craft-ai.custom-craft.workers.dev/app/${location.search.slice(1)}/`;
+const HAS_COPY = /^(main\.dart\.js|canvaskit\/(chromium\/)?canvaskit\.)/;
+
 const CACHE = 'custom-craft';
 const scope = new URL(self.registration.scope);
 const keyOf = (path) => new URL(`${path}?${FILES[path]}`, scope).href;
@@ -40,21 +44,32 @@ async function download(path) {
   return answer;
 }
 
-// Stores a file, but only when it belongs to this version.
-async function store(path) {
-  const cache = await caches.open(CACHE);
-  if (await cache.match(keyOf(path))) return;
-  const answer = await download(path);
+// Stores what the server answered, but only when it belongs to this version.
+async function put(path, answer) {
   const bytes = await answer.arrayBuffer();
   if ((await hashOf(bytes)) !== FILES[path]) {
     throw new Error(`${path} belongs to another version`);
   }
+  const cache = await caches.open(CACHE);
   await cache.put(
     keyOf(path),
     new Response(bytes, {
       headers: { 'content-type': answer.headers.get('content-type') ?? '' },
     }),
   );
+}
+
+async function store(path) {
+  const cache = await caches.open(CACHE);
+  if (await cache.match(keyOf(path))) return;
+  if (HAS_COPY.test(path)) {
+    try {
+      return await put(path, await fetch(COPIES + path));
+    } catch {
+      // The app's own host has it as well.
+    }
+  }
+  await put(path, await download(path));
 }
 
 self.addEventListener('install', (event) => {
@@ -105,16 +120,7 @@ async function file(path, request) {
   if (stored) return stored;
   const answer = await fetch(request);
   if (answer.status === 200) {
-    const copy = answer.clone();
-    copy.arrayBuffer().then(async (bytes) => {
-      if ((await hashOf(bytes)) !== FILES[path]) return;
-      await cache.put(
-        keyOf(path),
-        new Response(bytes, {
-          headers: { 'content-type': answer.headers.get('content-type') ?? '' },
-        }),
-      );
-    }).catch(() => {});
+    put(path, answer.clone()).catch(() => {});
   }
   return answer;
 }

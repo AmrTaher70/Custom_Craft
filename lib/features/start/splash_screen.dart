@@ -49,10 +49,17 @@ class _SplashScreenState extends State<SplashScreen>
     duration: const Duration(milliseconds: 2800),
   );
 
-  /// For people who have seen it before, and for browsers, where everyone has
-  /// already waited for the download.
+  /// For people who have seen it before.
   static const _shortDuration = Duration(milliseconds: 1500);
   bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Browsers show the first page of web/index.html during the download. The
+    // app takes over from there, without an opening in between.
+    if (kIsWeb) WidgetsBinding.instance.deferFirstFrame();
+  }
 
   @override
   void didChangeDependencies() {
@@ -66,12 +73,30 @@ class _SplashScreenState extends State<SplashScreen>
     final session = context.read<Session>();
     await session.load();
     if (!mounted) return;
-    if (session.introSeen || kIsWeb) _animation.duration = _shortDuration;
-    await _play();
+    if (kIsWeb) {
+      // Home shows these. They arrive while people read the introduction.
+      for (final product in Product.all) {
+        unawaited(precacheImage(AssetImage(product.picture), context));
+      }
+      if (!session.introSeen) {
+        await Future.wait([
+          for (final picture in [AssetsData.introHoodie, AssetsData.rocket])
+            precacheImage(AssetImage(picture), context),
+        ]);
+      }
+    } else {
+      if (session.introSeen) _animation.duration = _shortDuration;
+      await _play();
+    }
     if (!mounted) return;
     // On the web nothing of the 3D view is here yet. It comes while people look
     // around, but not during the move to the next page.
-    if (kIsWeb) Timer(const Duration(milliseconds: 800), LazyRenderer.prefetch);
+    if (kIsWeb) {
+      Timer(const Duration(milliseconds: 800), LazyRenderer.prefetch);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => WidgetsBinding.instance.allowFirstFrame(),
+      );
+    }
     restartAt(
       context,
       session.isLoggedIn
@@ -79,6 +104,7 @@ class _SplashScreenState extends State<SplashScreen>
           : session.introSeen
               ? firstPageForGuests()
               : const IntroScreen(),
+      isInstant: kIsWeb,
       revealFrom:
           MediaQuery.of(context).disableAnimations ? null : _logoAlignment,
     );
@@ -88,10 +114,6 @@ class _SplashScreenState extends State<SplashScreen>
     if (MediaQuery.of(context).disableAnimations) {
       _animation.value = 1;
       return Future<void>.delayed(const Duration(seconds: 1));
-    }
-    // Home shows these. They arrive while the opening screens are up.
-    for (final product in Product.all) {
-      unawaited(precacheImage(AssetImage(product.picture), context));
     }
     // Decoding pictures during the animation would make it stutter.
     await Future.wait([

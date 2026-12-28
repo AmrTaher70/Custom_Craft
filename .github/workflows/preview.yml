@@ -41,11 +41,15 @@ jobs:
           --dart-define=API_BASE_URL=
           --dart-define=AI_URL=${{ env.AI_URL }}
 
-      - name: Keep it out of search engines
-        run: sed -i 's|<head>|<head><meta name="robots" content="noindex">|' build/web/index.html
+      - name: Mark it as a preview and keep it out of search engines
+        run: |
+          sed -i 's|<html>|<html class="preview">|' build/web/index.html
+          sed -i 's|<head>|<head><meta name="robots" content="noindex">|' build/web/index.html
 
       - name: Let browsers keep the app
-        run: dart run tool/web_cache.dart
+        run: |
+          dart run tool/web_cache.dart
+          node tool/compress_web.mjs
 
       - uses: actions/upload-pages-artifact@v5
         with:

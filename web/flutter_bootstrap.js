@@ -2,4 +2,4 @@
 // Flutter's own version removes sw.js, which keeps the app on the device.
 {{flutter_js}}
 {{flutter_build_config}}
-_flutter.loader.load();
+_flutter.loader.load({ config: window.flutterConfig ?? {} });

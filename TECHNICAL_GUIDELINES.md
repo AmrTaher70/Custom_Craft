@@ -201,6 +201,13 @@ the app in the browser, so later visits start without a download. Files are stor
 so a new version replaces only what changed, and `index.html` moves people to it when the page
 loads. Without that step the app works, but nothing is kept.
 
+`node tool/compress_web.mjs` comes after it. It puts smaller copies of the engine and the app's code
+into `br/<version>/`, and the Worker (`ai_server/src/app_file.js`) hands them out. When the Worker does
+not answer, the page takes the normal files. A changed Worker has to be uploaded separately.
+
+While the app downloads, `web/index.html` shows the first page of the introduction. Change both
+when `intro_screen.dart` changes. Browsers skip the opening animation.
+
 For work that is not merged yet, `tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
 
 1. Build: `flutter build web --release --dart-define=PREVIEW=true --dart-define=API_BASE_URL=`

@@ -73,9 +73,23 @@ void replacePage(BuildContext context, Widget page) =>
 ///
 /// With [revealFrom], the page appears in a circle that grows from that point
 /// instead of fading in.
-void restartAt(BuildContext context, Widget page, {Alignment? revealFrom}) =>
+///
+/// When it [isInstant], it is simply there.
+void restartAt(
+  BuildContext context,
+  Widget page, {
+  Alignment? revealFrom,
+  bool isInstant = false,
+}) =>
     Navigator.of(context).pushAndRemoveUntil<void>(
-      revealFrom == null ? _fadeRoute(page) : _circleRoute(page, revealFrom),
+      isInstant
+          ? PageRouteBuilder<void>(
+              transitionDuration: Duration.zero,
+              pageBuilder: (_, __, ___) => framed(page),
+            )
+          : revealFrom == null
+              ? _fadeRoute(page)
+              : _circleRoute(page, revealFrom),
       (_) => false,
     );
 

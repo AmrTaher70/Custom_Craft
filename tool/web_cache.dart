@@ -3,7 +3,8 @@
 //
 //   dart run tool/web_cache.dart [build/web]
 //
-// It writes the list of files into sw.js, and the version into index.html. A
+// It writes the list of files into sw.js, and the version and the size of the
+// engines into index.html. A
 // page without a version, such as one from `flutter run`, keeps nothing.
 import 'dart:convert';
 import 'dart:io';
@@ -39,6 +40,13 @@ void main(List<String> arguments) {
       '${sha256.convert(files['sw.js']!.readAsBytesSync())}'.substring(0, 12);
   _fill(files['index.html']!, "const VERSION = '';",
       "const VERSION = '$version';");
+  // For the progress of the first download.
+  final sizes = {
+    for (final engine in ['canvaskit/', 'canvaskit/chromium/'])
+      '${engine}canvaskit.wasm': files['${engine}canvaskit.wasm']!.lengthSync(),
+  };
+  _fill(files['index.html']!, 'const SIZES = {};',
+      'const SIZES = ${jsonEncode(sizes)};');
   stdout.writeln('Version $version, ${hashes.length} files');
 }
 
