@@ -28,8 +28,8 @@ class DesignCanvas extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             TintedPicture(
-              design.product.sides[side].$1,
-              grey: design.product.sides[side].$2,
+              design.product.photos!.sides[side].$1,
+              grey: design.product.photos!.sides[side].$2,
               color: design.productColor,
             ),
             for (final layer in design.layers)

@@ -8,7 +8,7 @@ import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/product/product_grid.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/session.dart';
@@ -154,7 +154,7 @@ class _Welcome extends StatelessWidget {
                 right: isWide ? 90 : -24,
                 top: isWide ? 16 : 20,
                 bottom: isWide ? 8 : 20,
-                child: ProductPicture(Product.inStudio('hoodie').picture),
+                child: ProductPicture(Catalog.current.featured.picture),
               ),
               Padding(
                 padding: EdgeInsets.all(isWide ? 40 : 20),
@@ -223,7 +223,7 @@ class _Continue extends StatelessWidget {
     final studio = context.watch<StudioModel>();
     final last = designs.where((design) => design.project != null).firstOrNull;
     if (studio.hasUnsavedWork) {
-      final product = Product.inStudio(studio.design.productId);
+      final product = Catalog.current.product(studio.design.productId);
       return _card(
         picture: ProductPicture(product.picture),
         title: product.name,

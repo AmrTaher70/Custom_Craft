@@ -1,7 +1,7 @@
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/product/product_page.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/ui/studio_screen.dart';
 import 'package:custom_craft/widgets/app_card.dart';
 import 'package:custom_craft/widgets/product_picture.dart';
@@ -10,9 +10,8 @@ import 'package:flutter/material.dart';
 
 /// Shows a 3D product, or opens the editor of one that only has pictures.
 void openProduct(BuildContext context, Product product) {
-  final studioId = product.studioId;
-  if (studioId != null) {
-    openPage(context, ProductPage(studioId: studioId));
+  if (product.is3D) {
+    openPage(context, ProductPage(product: product));
   } else {
     openFlatEditor(context, product);
   }
@@ -27,12 +26,20 @@ class ProductGrid extends StatefulWidget {
 }
 
 class _ProductGridState extends State<ProductGrid> {
-  ProductCategory? _category;
+  /// Null shows all of them.
+  String? _category;
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Catalog.changes,
+      builder: (_, __) => _products(Catalog.current),
+    );
+  }
+
+  Widget _products(Catalog catalog) {
     final products = [
-      for (final product in Product.all)
+      for (final product in catalog.offered)
         if (_category == null || product.category == _category) product,
     ];
     return Column(
@@ -45,11 +52,11 @@ class _ProductGridState extends State<ProductGrid> {
             child: Row(
               spacing: Gaps.s,
               children: [
-                for (final category in [null, ...ProductCategory.values])
+                for (final category in [null, ...catalog.categories])
                   ChoiceChip(
-                    label: Text(category?.label ?? 'All'),
-                    selected: category == _category,
-                    onSelected: (_) => setState(() => _category = category),
+                    label: Text(category?.name ?? 'All'),
+                    selected: category?.id == _category,
+                    onSelected: (_) => setState(() => _category = category?.id),
                   ),
               ],
             ),
@@ -92,7 +99,6 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final is3D = product.studioId != null;
     return AppCard(
       onTap: () => openProduct(context, product),
       child: Column(
@@ -109,7 +115,8 @@ class _ProductCard extends StatelessWidget {
                       child: ProductPicture(product.picture),
                     ),
                   ),
-                  Positioned(right: 10, top: 10, child: _Badge(is3D: is3D)),
+                  Positioned(
+                      right: 10, top: 10, child: _Badge(is3D: product.is3D)),
                 ],
               ),
             ),

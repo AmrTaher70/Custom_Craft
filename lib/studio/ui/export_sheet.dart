@@ -28,6 +28,9 @@ enum _Backdrop {
 class ExportSheet extends StatefulWidget {
   const ExportSheet({super.key, required this.studio, required this.name});
 
+  /// The sizes to choose from, by the height in pixels.
+  static const heights = {1024: 'Normal', 2048: 'Large', 4096: 'Extra large'};
+
   final StudioController studio;
 
   /// Of the design. The files are named after it.
@@ -38,17 +41,20 @@ class ExportSheet extends StatefulWidget {
 }
 
 class _ExportSheetState extends State<ExportSheet> {
-  static const _sizes = {1024: 'Normal', 2048: 'Large', 4096: 'Extra large'};
   static const _previewHeight = 320;
 
+  late final _product = widget.studio.product;
   late final _views = <(String, StudioCamera)>[
-    for (final (label, yaw) in StudioCamera.sides)
+    for (final ProductSide(:label, :yaw) in _product.sides)
       (label, StudioCamera(yaw: yaw)),
     ('My view', widget.studio.camera),
   ];
   final Map<int, ui.Image> _previews = {};
-  final Set<int> _chosen = {0, 2};
-  int _height = 2048;
+  late final Set<int> _chosen = {
+    for (final (i, side) in _product.sides.indexed)
+      if (_product.export.sides.contains(side)) i,
+  };
+  late int _height = _product.export.height;
   _Backdrop _backdrop = _Backdrop.none;
   Color _color = Colors.white;
   bool _isTogether = false;
@@ -184,9 +190,9 @@ class _ExportSheetState extends State<ExportSheet> {
                     const SizedBox(height: Gaps.l),
                     _title('Size'),
                     _choices(
-                      _sizes.keys,
+                      ExportSheet.heights.keys,
                       _height,
-                      (height) => _sizes[height]!,
+                      (height) => ExportSheet.heights[height]!,
                       (height) => _height = height,
                     ),
                     const SizedBox(height: Gaps.s),

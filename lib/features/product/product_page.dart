@@ -2,7 +2,6 @@ import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/product/entrance_picture.dart';
-import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
@@ -19,9 +18,9 @@ import 'package:provider/provider.dart';
 
 /// A 3D product and its options, before the design starts.
 class ProductPage extends StatefulWidget implements WidePage {
-  const ProductPage({super.key, required this.studioId});
+  const ProductPage({super.key, required this.product});
 
-  final String studioId;
+  final Product product;
 
   @override
   State<ProductPage> createState() => _ProductPageState();
@@ -50,9 +49,8 @@ class _ProductPageState extends State<ProductPage>
       model: _model,
       renderer: context.read<ProductRenderer Function()>()(),
       loadCatalog: () async {
-        final catalog = await Catalog.shared();
-        _model.start(catalog.product(widget.studioId));
-        return catalog;
+        _model.start(widget.product);
+        return Catalog.current;
       },
     );
     _turn();
@@ -84,12 +82,12 @@ class _ProductPageState extends State<ProductPage>
 
   @override
   Widget build(BuildContext context) {
-    final product = Product.inStudio(widget.studioId);
     return Scaffold(
-      appBar: PageAppBar(title: product.name, leading: const AppBackButton()),
+      appBar: PageAppBar(
+          title: widget.product.name, leading: const AppBackButton()),
       body: StudioLoader(
         studio: _studio,
-        onFlatEditor: () {
+        onFlatEditor: (product) {
           Navigator.pop(context);
           openFlatEditor(context, product);
         },

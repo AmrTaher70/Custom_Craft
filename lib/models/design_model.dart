@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:flutter/material.dart';
 
 /// The things that can be placed on a product, from bottom to top.
@@ -27,7 +27,9 @@ class DesignModel extends ChangeNotifier {
 
   bool _hasChanges = false;
 
-  Product _product = Product.all.first;
+  /// Starts as the first product that has the photos for it.
+  late Product _product =
+      Catalog.current.products.firstWhere((p) => p.photos != null);
   Product get product => _product;
 
   Color? _productColor;

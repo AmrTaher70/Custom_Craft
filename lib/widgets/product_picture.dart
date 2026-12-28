@@ -1,15 +1,17 @@
+import 'package:custom_craft/studio/catalog/catalog_files.dart';
 import 'package:flutter/material.dart';
 
 /// A product's picture, which fades in when it was not there at once.
 class ProductPicture extends StatelessWidget {
-  const ProductPicture(this.asset, {super.key});
+  const ProductPicture(this.path, {super.key});
 
-  final String asset;
+  /// See [CatalogFiles].
+  final String path;
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      asset,
+    return Image(
+      image: CatalogFiles.shared.picture(path),
       excludeFromSemantics: true,
       frameBuilder: (_, child, frame, isThere) => isThere
           ? child

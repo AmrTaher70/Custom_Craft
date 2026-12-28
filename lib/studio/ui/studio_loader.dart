@@ -1,4 +1,5 @@
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/ui/studio_controller.dart';
 import 'package:flutter/material.dart';
 
@@ -15,7 +16,7 @@ class StudioLoader extends StatelessWidget {
   final StudioController studio;
 
   /// For devices without 3D.
-  final VoidCallback onFlatEditor;
+  final ValueChanged<Product> onFlatEditor;
   final Widget child;
 
   /// Takes the place of the usual note once the product is known. It is not
@@ -52,11 +53,13 @@ class StudioLoader extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppTextStyles.sectionTitle,
                 ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: onFlatEditor,
-                  child: const Text('Use the 2D editor'),
-                ),
+                if (studio.hasProduct && studio.product.photos != null) ...[
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => onFlatEditor(studio.product),
+                    child: const Text('Use the 2D editor'),
+                  ),
+                ],
               ],
             ),
           ),

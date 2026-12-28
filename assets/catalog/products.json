@@ -1,4 +1,12 @@
 {
+  "schema": 1,
+  "featured": "hoodie",
+  "categories": [
+    {"id": "tops", "name": "Tops"},
+    {"id": "women", "name": "Women"},
+    {"id": "baby", "name": "Baby"},
+    {"id": "accessories", "name": "Accessories"}
+  ],
   "fabrics": [
     {
       "id": "cotton",
@@ -37,9 +45,17 @@
     {
       "id": "tshirt",
       "name": "T-Shirt",
+      "category": "tops",
+      "photos": {
+        "front": "assets/images/tshirt_front.webp",
+        "back": "assets/images/tshirt_back.webp",
+        "frontGrey": 153,
+        "backGrey": 150
+      },
       "fabrics": ["cotton", "polyester"],
       "sizes": ["S", "M", "L", "XL", "XXL"],
       "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#E88B4A",
       "styles": [
         {
           "id": "regular",
@@ -50,8 +66,7 @@
           "modelVersion": 2,
           "extent": [0.715, 0.699, 0.337],
           "picture": "assets/images/products/tshirt.webp",
-          "chestHeight": 0.1,
-          "measurements": {}
+          "chestHeight": 0.1
         },
         {
           "id": "slim",
@@ -62,8 +77,7 @@
           "modelVersion": 1,
           "extent": [0.679, 0.674, 0.308],
           "picture": "assets/images/products/tshirt_slim.webp",
-          "chestHeight": 0.1,
-          "measurements": {}
+          "chestHeight": 0.1
         },
         {
           "id": "oversized",
@@ -74,8 +88,7 @@
           "modelVersion": 1,
           "extent": [0.805, 0.736, 0.284],
           "picture": "assets/images/products/tshirt_oversized.webp",
-          "chestHeight": 0.1,
-          "measurements": {}
+          "chestHeight": 0.1
         },
         {
           "id": "long_sleeve",
@@ -86,17 +99,24 @@
           "modelVersion": 1,
           "extent": [0.948, 0.698, 0.348],
           "picture": "assets/images/products/tshirt_long.webp",
-          "chestHeight": 0.1,
-          "measurements": {}
+          "chestHeight": 0.1
         }
       ]
     },
     {
       "id": "hoodie",
       "name": "Hoodie",
+      "category": "tops",
+      "photos": {
+        "front": "assets/images/hodi.webp",
+        "back": "assets/images/hoodieBack.webp",
+        "frontGrey": 143,
+        "backGrey": 134
+      },
       "fabrics": ["fleece", "cotton", "polyester"],
       "sizes": ["S", "M", "L", "XL", "XXL"],
       "colors": ["#CBD3D2", "#1F201F", "#8D8F8C", "#F4F2EC", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#DCCDB4",
       "styles": [
         {
           "id": "pullover",
@@ -108,8 +128,7 @@
           "extent": [1.009, 1.008, 0.308],
           "picture": "assets/images/products/hoodie.webp",
           "chestHeight": -0.02,
-          "overlays": {"pocket": "front"},
-          "measurements": {}
+          "overlays": {"pocket": "front"}
         },
         {
           "id": "zip_up",
@@ -122,8 +141,7 @@
           "picture": "assets/images/products/hoodie_zip.webp",
           "chestHeight": -0.02,
           "chestSide": 0.095,
-          "overlays": {"pocket_l": "front", "pocket_r": "front"},
-          "measurements": {}
+          "overlays": {"pocket_l": "front", "pocket_r": "front"}
         },
         {
           "id": "oversized",
@@ -135,17 +153,24 @@
           "extent": [0.999, 0.994, 0.321],
           "picture": "assets/images/products/hoodie_oversized.webp",
           "chestHeight": -0.02,
-          "overlays": {"pocket": "front"},
-          "measurements": {}
+          "overlays": {"pocket": "front"}
         }
       ]
     },
     {
       "id": "sweatshirt",
       "name": "Sweatshirt",
+      "category": "tops",
+      "photos": {
+        "front": "assets/images/products/sweatshirt_front.webp",
+        "back": "assets/images/products/sweatshirt_back.webp",
+        "frontGrey": 232,
+        "backGrey": 233
+      },
       "fabrics": ["fleece", "cotton", "polyester"],
       "sizes": ["S", "M", "L", "XL", "XXL"],
       "colors": ["#CBD3D2", "#1F201F", "#8D8F8C", "#F4F2EC", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#8FBDB9",
       "styles": [
         {
           "id": "regular",
@@ -156,10 +181,79 @@
           "modelVersion": 1,
           "extent": [1.01, 0.721, 0.3],
           "picture": "assets/images/products/sweatshirt.webp",
-          "chestHeight": 0.12,
-          "measurements": {}
+          "chestHeight": 0.12
         }
       ]
+    },
+    {
+      "id": "long_sleeve_woman",
+      "name": "Long Sleeve Woman",
+      "category": "women",
+      "picture": "assets/images/products/long_sleeve_woman_front.webp",
+      "photos": {
+        "front": "assets/images/long_sleeve_woman_front.webp",
+        "back": "assets/images/long_sleeve_woman_back.webp",
+        "frontGrey": 128,
+        "backGrey": 103
+      }
+    },
+    {
+      "id": "tshirt_women",
+      "name": "T-Shirt Women",
+      "category": "women",
+      "picture": "assets/images/products/front_tshirt_woman.webp",
+      "photos": {
+        "front": "assets/images/front_tshirt_woman.webp",
+        "back": "assets/images/tshirt_woman_back.webp",
+        "frontGrey": 145,
+        "backGrey": 147
+      }
+    },
+    {
+      "id": "baby_tshirt",
+      "name": "Baby T-shirt",
+      "category": "baby",
+      "picture": "assets/images/products/baby_shirt_front.webp",
+      "photos": {
+        "front": "assets/images/baby_shirt_front.webp",
+        "back": "assets/images/baby_shirt_back.webp",
+        "frontGrey": 137,
+        "backGrey": 134
+      }
+    },
+    {
+      "id": "baby_bodysuit",
+      "name": "Baby Bodysuit",
+      "category": "baby",
+      "picture": "assets/images/products/baby_front.webp",
+      "photos": {
+        "front": "assets/images/baby_front.webp",
+        "back": "assets/images/baby_back.webp",
+        "frontGrey": 132,
+        "backGrey": 110
+      }
+    },
+    {
+      "id": "bag",
+      "name": "Bag",
+      "category": "accessories",
+      "photos": {
+        "front": "assets/images/bag.png",
+        "back": "assets/images/bag.png",
+        "frontGrey": 128,
+        "backGrey": 128
+      }
+    },
+    {
+      "id": "cover",
+      "name": "Cover",
+      "category": "accessories",
+      "photos": {
+        "front": "assets/images/phone.png",
+        "back": "assets/images/phone.png",
+        "frontGrey": 136,
+        "backGrey": 136
+      }
     }
   ]
 }

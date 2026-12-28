@@ -471,7 +471,8 @@ void main() {
   studioTest('options work while the model is still loading', (tester) async {
     final gate = Completer<void>();
     app.rendererUntil = gate.future;
-    await app.open(tester, const ProductPage(studioId: 'tshirt'));
+    await app.open(
+        tester, ProductPage(product: Catalog.current.product('tshirt')));
     await waitFor(tester, () => isShown(find.text('Oversized')));
     expect(find.byType(EntrancePicture), findsOneWidget);
     expect(find.byType(StudioViewport), findsNothing);
@@ -482,8 +483,7 @@ void main() {
     await waitFor(tester, () => app.renderer.prints > 2);
     await tester.pump(const Duration(seconds: 2));
     expect(find.byType(EntrancePicture), findsNothing);
-    final catalog = (await tester.runAsync(Catalog.shared))!;
-    final oversized = catalog.product('tshirt').style('oversized');
+    final oversized = Catalog.current.product('tshirt').style('oversized');
     expect(
       (app.renderer.garment.max - app.renderer.garment.min)
           .distanceTo(oversized.extent),

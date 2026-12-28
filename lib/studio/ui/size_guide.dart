@@ -34,14 +34,14 @@ class SizeGuide extends StatelessWidget {
   });
 
   final Catalog catalog;
-  final StudioProduct product;
+  final Product product;
   final ProductStyle style;
 
   @override
   Widget build(BuildContext context) {
     final isMeasured = product.sizes.every(
-      (size) => Measure.values.every(
-        (measure) => style.measurements[size]?[measure.name] != null,
+      (size) => product.measures.keys.every(
+        (measure) => style.measurements[size]?[measure] != null,
       ),
     );
     // One style for each fit.
@@ -63,7 +63,7 @@ class SizeGuide extends StatelessWidget {
             const _Placeholder(),
             const SizedBox(height: 12),
           ],
-          _Table(sizes: product.sizes, style: style),
+          _Table(product: product, style: style),
           const SizedBox(height: Gaps.s),
           const Text(
             'In centimetres, measured on a product that lies flat.',
@@ -111,9 +111,9 @@ class _Placeholder extends StatelessWidget {
 }
 
 class _Table extends StatelessWidget {
-  const _Table({required this.sizes, required this.style});
+  const _Table({required this.product, required this.style});
 
-  final List<String> sizes;
+  final Product product;
   final ProductStyle style;
 
   @override
@@ -141,17 +141,17 @@ class _Table extends StatelessWidget {
           TableRow(
             children: [
               cell('Size', isBold: true),
-              for (final measure in Measure.values)
-                cell(measure.label, isBold: true),
+              for (final name in product.measures.values)
+                cell(name, isBold: true),
             ],
           ),
-          for (final size in sizes)
+          for (final size in product.sizes)
             TableRow(
               children: [
                 cell(size, isBold: true),
-                for (final measure in Measure.values)
+                for (final measure in product.measures.keys)
                   cell(
-                    switch (style.measurements[size]?[measure.name]) {
+                    switch (style.measurements[size]?[measure]) {
                       final centimetres? => '$centimetres',
                       null => 'To add',
                     },
@@ -186,10 +186,11 @@ class _FitComparisonState extends State<_FitComparison> {
     return garments..sort((a, b) => _width(b.$2).compareTo(_width(a.$2)));
   }();
 
-  /// Around the waist, where the fits differ most.
+  /// Around the waist, where the fits differ most, without the sleeves.
   static double _width(Garment garment) {
-    final positions =
-        garment.printableParts[garment.partIndexOf('front')].positions;
+    final front = garment.partIndexOf('front');
+    if (front < 0) return garment.max.x - garment.min.x;
+    final positions = garment.printableParts[front].positions;
     var width = 0.0;
     for (var i = 0; i < positions.length; i += 3) {
       if (positions[i + 1].abs() > 0.05) continue;

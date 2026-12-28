@@ -1,3 +1,4 @@
+import 'package:custom_craft/studio/catalog/catalog_files.dart';
 import 'package:flutter/material.dart';
 
 /// A picture from the app, coloured with [color] while keeping its shading.
@@ -23,7 +24,7 @@ class TintedPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final picture = Image.asset(asset);
+    final picture = Image(image: CatalogFiles.shared.picture(asset));
     final color = this.color;
     if (color == null) return picture;
     return ColorFiltered(

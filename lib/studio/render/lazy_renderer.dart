@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/studio/catalog/catalog.dart';
+import 'package:custom_craft/studio/catalog/catalog_files.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/scene_renderer.dart'
     deferred as engine;
 import 'package:custom_craft/studio/render/studio_camera.dart';
 import 'package:custom_craft/studio/surface/garment.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// A [ProductRenderer] whose 3D engine is not part of the first download of the
@@ -25,15 +25,15 @@ class LazyRenderer implements ProductRenderer {
     try {
       final catalog = await Catalog.shared();
       final first = [
-        for (final product in catalog.products) product.styles.first,
+        for (final product in catalog.in3D) product.styles.first,
       ];
       final fabrics = {
-        for (final product in catalog.products) product.fabrics.first,
+        for (final product in catalog.in3D) product.fabrics.first,
         catalog.rib,
       };
       // What a product page shows before its model is there.
       for (final style in first) {
-        unawaited(rootBundle.load(style.entrancePicture));
+        unawaited(CatalogFiles.shared.load(style.entrancePicture));
       }
       // All downloads run side by side.
       final (garment, _, _) = await (
@@ -42,10 +42,10 @@ class LazyRenderer implements ProductRenderer {
         Future.wait(fabrics.map(catalog.ink)),
       ).wait;
       await engine.warmUpEngine(garment, [...fabrics]);
-      for (final product in catalog.products) {
+      for (final product in catalog.in3D) {
         for (final style in product.styles) {
-          await rootBundle.load(style.picture);
-          await rootBundle.load(style.entrancePicture);
+          await CatalogFiles.shared.load(style.picture);
+          await CatalogFiles.shared.load(style.entrancePicture);
         }
         await catalog.garment(product.styles.first);
       }

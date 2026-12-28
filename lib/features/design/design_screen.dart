@@ -180,7 +180,8 @@ class _SidePicker extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (final (index, (picture, grey)) in design.product.sides.indexed)
+        for (final (index, (picture, grey))
+            in design.product.photos!.sides.indexed)
           Semantics(
             button: true,
             selected: index == side,

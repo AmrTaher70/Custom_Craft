@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -35,9 +35,9 @@ class SavedDesign {
   final bool isUnreadable;
 
   /// What the design was made on. Null for designs without a project, of which
-  /// that is not known.
+  /// that is not known, and for products that this app does not have.
   Product? get product =>
-      project == null ? null : Product.inStudio(project!.productId);
+      project == null ? null : Catalog.current.find(project!.productId);
 
   String get name => givenName ?? product?.name ?? 'Design';
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/studio/catalog/catalog.dart';
+import 'package:custom_craft/studio/catalog/catalog_files.dart';
 import 'package:custom_craft/studio/render/moving_pace.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
@@ -181,19 +182,16 @@ class SceneRenderer implements ProductRenderer {
   }
 
   static Future<Texture2D> _normalMap(Fabric fabric) async {
-    final loaded = _textures[fabric.id];
+    final loaded = _textures[fabric.normalMap];
     if (loaded != null) return loaded;
-    final data = await rootBundle.load(fabric.normalMap);
-    final codec = await ui.instantiateImageCodec(Uint8List.sublistView(data));
-    final image = (await codec.getNextFrame()).image;
-    codec.dispose();
+    final image = await CatalogFiles.shared.loadImage(fabric.normalMap);
     final texture = await Texture2D.fromImage(
       image,
       content: TextureContent.normal,
       opaque: true,
     );
     image.dispose();
-    return _textures[fabric.id] ??= texture;
+    return _textures[fabric.normalMap] ??= texture;
   }
 
   /// The lights turn with the camera, as if the product turned in front of them.

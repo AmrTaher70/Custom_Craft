@@ -156,6 +156,7 @@ class FabricOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (studio.product.fabrics.length < 2) return const SizedBox.shrink();
     return _Option(
       title: 'Fabric',
       studio: studio,
@@ -193,6 +194,7 @@ class SizeOptions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (studio.product.sizes.isEmpty) return const SizedBox.shrink();
     return _Option(
       title: 'Size',
       studio: studio,

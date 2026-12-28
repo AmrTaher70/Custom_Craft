@@ -3,7 +3,7 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,14 +45,14 @@ void main() {
   testWidgets('categories show their products only', (tester) async {
     await app.open(tester, const ProductScreen());
     expect(find.text('T-Shirt'), findsOneWidget);
-    for (final category in ProductCategory.values) {
-      await tester.ensureVisible(find.text(category.label));
-      await tester.tap(find.text(category.label));
+    for (final category in Catalog.current.categories) {
+      await tester.ensureVisible(find.text(category.name));
+      await tester.tap(find.text(category.name));
       await tester.pumpAndSettle();
-      for (final product in Product.all) {
+      for (final product in Catalog.current.products) {
         expect(
           find.text(product.name),
-          product.category == category ? findsOneWidget : findsNothing,
+          product.category == category.id ? findsOneWidget : findsNothing,
         );
       }
     }
