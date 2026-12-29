@@ -201,8 +201,8 @@ loads. Without that step the app works, but nothing is kept.
 into `br/<version>/`, and the Worker (`ai_server/src/app_file.js`) hands them out. When the Worker does
 not answer, the page takes the normal files. A changed Worker has to be uploaded separately.
 
-While the app downloads, `web/index.html` shows the first page of the introduction. Change both
-when `intro_screen.dart` changes. Browsers skip the opening animation.
+While the app downloads, `web/index.html` shows the logo and how far it is. On a first visit the
+opening animation follows. Later visits skip it.
 
 For work that is not merged yet, `tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
 

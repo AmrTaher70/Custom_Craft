@@ -34,8 +34,9 @@ Updated: 28 December 2026
   round: later visits start in 0.8 s instead of about 4.5 s, a product shows its picture at once and
   its model after 0.6 s instead of 1.8 s, another style after 0.1 to 0.2 s instead of 0.7 to 0.8 s,
   the studio after 0.4 s instead of 0.9 s
-- A first visit on a slow line of 1.8 Mbit/s: a picture and text after 0.2 s instead of an empty
-  page, and the app after 13 s instead of 17 s plus an opening of 2 s
+- A first visit on a slow line of 1.8 Mbit/s: the logo and how far the download is after 0.2 s
+  instead of an empty page, and the app after 13 s instead of 17 s. The opening animation of 2.8 s
+  follows, as Amr asked on 29 December 2026. Later visits skip it
 - Later visits without a connection, and changing from a stored version to a newer one
 - Safari's engine (WebKitGTK on Linux): start, Home, product page, styles, stored app. It could not
   draw the 3D view there, which needs a feature that this Linux build lacks
