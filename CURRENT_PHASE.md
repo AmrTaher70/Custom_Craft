@@ -1,61 +1,55 @@
 # Current phase
 
-**Phase 8: stable team preview**
-Approval: the owner approved Phase 7 (commit `1f348fd`) and asked for Phase 8 on 29 December 2026.
-Phase 9 waits for approval.
+**Phase 9: final testing and performance**
+Approval: the owner asked for the new phase, and with that approved Phase 8 (commit `8e3dae6`), on
+29 December 2026.
 Updated: 29 December 2026
 
 ## Completed
 
-- The opening animation plays on a first visit to the web app, when the download has finished
-- Feedback in the app: a short form that sends to the server in `ai_server/`. It worked only on devices
-  with an email program before. Email stays as the way out when the server does not answer
-- `tool/check_web.dart` stops a build that holds a key, a file of settings or the address of the server
-  for accounts. The team link and `preview.bat` both use it
-- `preview.bat` says when its link stops answering and when it is back, can open the link again, and has
-  the AI tools and feedback
-- `PREVIEW.md`: both links, a fixed address later, limits, safety, feedback, taking it down
+- The main flows of the brief tried in the finished web app, in Chromium at 390 x 844, 820 x 1180 and
+  1440 x 900, and the main flows in the Android app on an emulator
+- Found and fixed:
+  - 300 saved designs took 12 seconds to appear, now about 2. Their pictures also take less memory
+  - Guests in the Android app were asked to log in on every start
+  - Designs from the 2D editor were all named "Design". They now get the name of their product
+  - Screen readers did not find the Feedback button, and the text field had no name
+- The Android app has its own ID, `com.customcraft.app`, and takes a signing key. See `ANDROID_RELEASE.md`
 
 ## Waiting for the owner
 
-- Approval of Phase 8
-- A try of `preview.bat` on the Windows PC
-- A domain in Cloudflare, if a fixed address from the PC is wanted. The team link does not need it
+- Approval of Phase 9
+- A try on a real mid-range Android phone and an iPhone. It is the one test of the brief that cannot be
+  done here
+- The signing key, before the first release in the store
 - Accounts and designs in the account (Phase 5) stay off until there is a server for them, see
   `SERVER_DESIGNS.md`
+- Real measurements for the size guide
 
 ## Checked
 
-- 225 automated tests of the app and 17 of the server
-- Feedback from the web app in Chromium to the server in Cloudflare's local runtime and its database
-- `preview.dart` on Linux with a stand-in for `cloudflared`: online, connection lost and back, tunnel
-  closed and opened again, stop
-- The server in Cloudflare's own local runtime with an invented AI, and the web app in Chromium at
-  390 x 844 against it: draw from an Arabic description, remove its background, cut out a photo,
-  reach the daily limit
-- The real AI: pictures from English and Arabic took 2 to 7 seconds, and a lion and a man in a
-  street were cut out cleanly
-- Speed on a line of 8 Mbit/s, in Chromium without a graphics card, before and after the second
-  round: later visits start in 0.8 s instead of about 4.5 s, a product shows its picture at once and
-  its model after 0.6 s instead of 1.8 s, another style after 0.1 to 0.2 s instead of 0.7 to 0.8 s,
-  the studio after 0.4 s instead of 0.9 s
-- A first visit on a slow line of 1.8 Mbit/s: the logo and how far the download is after 0.2 s
-  instead of an empty page, and the app after 13 s instead of 17 s. The opening animation of 2.8 s
-  follows, as Amr asked on 29 December 2026. Later visits skip it
-- Later visits without a connection, and changing from a stored version to a newer one
-- Safari's engine (WebKitGTK on Linux): start, Home, product page, styles, stored app. It could not
-  draw the 3D view there, which needs a feature that this Linux build lacks
-- The bag in Chromium at 390 x 844: from Home to the 3D view, text on it, both sides, export
-- Colors of the T-shirt, hoodies and sweatshirt measured against the picked color
+- 227 automated tests of the app and 17 of the server
+- Web, phone size: all nine products, styles, colors, text, photos (JPEG, transparent PNG, SVG), library,
+  drawing, QR code, an AI picture, border and shadow, layers (rename, lock, hide), history, undo and redo,
+  turning, pinch zoom, all sides, export, saving, reopening after a reload, copies, names and deleting
+- Web, tablet and computer size: product page, text, turning, moving, saving
+- Android 11 emulator: introduction, guest, product page, 3D view, library, turning, undo and redo, saving,
+  export of two pictures of 1725 x 2048 with a transparent background, closing and continuing the design.
+  The fix for guests came after that and has only an automated test
+- Memory of the web app stays level while editing without a break: 268 changes of style in 5 minutes, 72
+  changes of color, 34 times opening the same design. The browser's page stayed at about 360 MB. The full
+  30 minutes were not run
+- A first visit to the team link at 1.8 Mbit/s: the app after 13 s. Later visits: 1 s
+- Feedback sent from the team link arrived in the database
 
-## Not checked yet
+## Not checked
 
-- The AI with many people at once, and photos from real phones
+- Real phones: speed, Safari on iPhone, a trackpad, scanning a QR code from real cloth
+- Grouping, crop, masks, patterns and background removal by hand in this phase. The automated tests
+  and earlier phases cover them
+- Text, photos, AI and drawing on Android in this phase. They share their code with the web app
+- Firefox, `preview.bat` on Windows with a real Cloudflare link, many people using the AI at once
 - Any real server for accounts
-- Hundreds of designs in one account, and slow connections
-- The speed with a real graphics card or phone. It was measured in Chromium without one
-- From before: speed on a real phone, Safari on iPhone, Firefox, a trackpad, very large exports on
-  a real phone, scanning a QR code from real cloth, the Cloudflare link on the owner's PC
 
 ## Known limits
 
@@ -75,13 +69,14 @@ Updated: 29 December 2026
 - Caps and mugs are not there yet. Women's, baby and cover products stay 2D
 - In the emulator (no graphics card) a changed print can take 25 seconds. The newest
   Android emulator crashes with the 3D engine; use 36.1.9
+- A text or shape in the same color as the product cannot be seen after the product's color changes. The
+  design keeps it, and "Edit" gives it another color
 
 ## Next actions
 
-1. After the merge, update the server so that it takes feedback, see `ai_server/README.md`
-2. The team tries the feedback form on the team link
-3. The owner decides about the server for accounts
-4. Start Phase 9 only after approval
+1. The owner and the team try the app on real phones and send what they notice with "Feedback"
+2. Fix what they find
+3. The owner decides about the server for accounts and the release in the store
 
 Steps are described in `IMPLEMENTATION_PHASES.md`.
 
@@ -99,3 +94,4 @@ The commit is the state to go back to.
 | 5 | Yes, the app side; syncing waits for a server | 28 December 2026 | `3b81ed2` |
 | 6 | Yes, with the word to go on with Phase 7 | 28 December 2026 | `7796bf2` |
 | 7 | Yes | 29 December 2026 | `1f348fd` |
+| 8 | Yes, with the word to start Phase 9 | 29 December 2026 | `8e3dae6` |

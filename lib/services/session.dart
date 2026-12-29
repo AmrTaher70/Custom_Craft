@@ -6,21 +6,28 @@ class Session extends ChangeNotifier {
   static const _tokenKey = 'token';
   static const _userNameKey = 'userName';
   static const _introSeenKey = 'introSeen';
+  static const _isGuestKey = 'isGuest';
 
   String? _token;
   String? _userName;
   bool _introSeen = false;
+  bool _isGuest = false;
 
   String? get token => _token;
   String? get userName => _userName;
   bool get isLoggedIn => _token != null;
   bool get introSeen => _introSeen;
 
+  /// Whether they chose to go on without an account, so that the app does not
+  /// ask every time it opens.
+  bool get isGuest => _isGuest;
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _token = prefs.getString(_tokenKey);
     _userName = _token == null ? null : prefs.getString(_userNameKey);
     _introSeen = prefs.getBool(_introSeenKey) ?? false;
+    _isGuest = prefs.getBool(_isGuestKey) ?? false;
     notifyListeners();
   }
 
@@ -37,6 +44,7 @@ class Session extends ChangeNotifier {
     } else {
       await _forget(prefs);
     }
+    await _setGuest(false);
     _token = token;
     _userName = userName;
     notifyListeners();
@@ -53,6 +61,14 @@ class Session extends ChangeNotifier {
     _introSeen = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_introSeenKey, true);
+  }
+
+  Future<void> continueAsGuest() => _setGuest(true);
+
+  Future<void> _setGuest(bool isGuest) async {
+    _isGuest = isGuest;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_isGuestKey, isGuest);
   }
 
   Future<void> _forget(SharedPreferences prefs) async {

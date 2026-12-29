@@ -111,7 +111,6 @@ access to it or choose a new one.
 
 - Every flow on Web and Android, on a real mid-range phone.
 - Memory after 30 minutes of editing, start time on mobile data, long lists of projects.
-- Own Android application ID and signing key; today it is `com.example.custom_craft`
-  with the debug key.
+- Own Android application ID and signing key, see `ANDROID_RELEASE.md`.
 
 Testing happens in every phase. Phase 9 is the last full pass, not the first.

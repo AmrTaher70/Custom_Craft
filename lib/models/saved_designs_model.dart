@@ -85,17 +85,19 @@ class SavedDesignsModel extends ChangeNotifier {
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
   /// Adds a design, or replaces the one that was saved from the same [project].
-  /// Without an [image] it keeps the one that it had.
+  /// Without an [image] it keeps the one that it had. A new design without a
+  /// project gets the [name], because it does not know its product.
   ///
   /// Returns false if the design could not be stored on the device. It is still
   /// shown until the app closes.
   Future<bool> add(
     Uint8List? image, {
     DesignDocument? project,
+    String? name,
     Map<String, Uint8List> photos = const {},
   }) {
     final id = project?.id ?? DateTime.now().microsecondsSinceEpoch.toString();
-    final before = design(id) ?? SavedDesign(id: id);
+    final before = design(id) ?? SavedDesign(id: id, givenName: name);
     return _put(before.copyWith(image: image, project: project), photos);
   }
 

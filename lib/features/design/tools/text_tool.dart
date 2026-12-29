@@ -113,21 +113,24 @@ class _TextEditorState extends State<TextEditor> {
               border: Border.all(color: AppColors.divider),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: TextField(
-              controller: _text,
-              autofocus: true,
-              maxLines: null,
-              onChanged: _typed,
-              textAlign: _align,
-              textDirection: TextFonts.directionOf(_text.text),
-              style: style,
-              cursorColor: readable,
-              decoration: InputDecoration(
-                hintText: 'Type your text',
-                hintStyle: style.copyWith(
-                  color: readable.withValues(alpha: 0.75),
+            child: Semantics(
+              label: 'Text on the product',
+              child: TextField(
+                controller: _text,
+                autofocus: true,
+                maxLines: null,
+                onChanged: _typed,
+                textAlign: _align,
+                textDirection: TextFonts.directionOf(_text.text),
+                style: style,
+                cursorColor: readable,
+                decoration: InputDecoration(
+                  hintText: 'Type your text',
+                  hintStyle: style.copyWith(
+                    color: readable.withValues(alpha: 0.75),
+                  ),
+                  border: InputBorder.none,
                 ),
-                border: InputBorder.none,
               ),
             ),
           ),

@@ -96,6 +96,11 @@ void main() {
     ('new users the introduction', <String, Object>{}, IntroScreen),
     ('returning users login', <String, Object>{'introSeen': true}, LoginScreen),
     (
+      'returning guests Home',
+      <String, Object>{'introSeen': true, 'isGuest': true},
+      HomeScreen,
+    ),
+    (
       'logged-in users Home',
       <String, Object>{'token': 'login-token', 'userName': 'Sara'},
       HomeScreen,
