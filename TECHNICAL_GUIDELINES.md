@@ -204,40 +204,28 @@ not answer, the page takes the normal files. A changed Worker has to be uploaded
 While the app downloads, `web/index.html` shows the logo and how far it is. On a first visit the
 opening animation follows. Later visits skip it.
 
-For work that is not merged yet, `tool/preview.dart`, started by double-clicking `preview.bat` on Windows:
+For work that is not merged yet, `tool/preview.dart` (`preview.bat`) serves a build on `127.0.0.1` and
+opens a Cloudflare tunnel to it. It serves only the build, never the project folder, and stops only the
+tunnel that it started. `PREVIEW.md` explains its use, the named tunnel and the limits.
 
-1. Build: `flutter build web --release --dart-define=PREVIEW=true --dart-define=API_BASE_URL=`
-2. Serve only `build/web` on `127.0.0.1`. Never the project folder.
-3. Start `cloudflared tunnel --url http://127.0.0.1:<port>`, read the address from its output.
-4. Show the local address, the public address and the state. Keys: `R` rebuild, `Q` stop both.
+`dart run tool/check_web.dart` has to pass before any build goes online. It looks for keys, private files
+and the address of the server for accounts. Both ways above run it.
 
-`PREVIEW=true` shows a "Preview" mark, hides account pages, and adds a Feedback button that
-opens an email with the page, app version, browser and screen size filled in.
-
-One-time setup: Flutter, and `winget install --id Cloudflare.cloudflared`.
-
-| | Quick Tunnel (now) | Named Tunnel (later) |
-| --- | --- | --- |
-| Needs | Nothing else | Cloudflare account and a domain in it |
-| Address | New on every start | Always the same |
-| Limits | For testing; 200 requests at once; no uptime promise | Made for lasting use |
-| Who can open it | Anyone with the link, or only listed emails with `--allowed-mail` | Rules in Cloudflare Access |
-
-Both stop when the PC sleeps, the program closes or the network drops. Start `preview.bat`
-again and share the new address. Quick Tunnel facts: https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+`PREVIEW=true` shows a "Preview" mark, hides account pages, and adds a Feedback button. `BUILD` is the
+commit, which feedback names.
 
 ## Checks for every change
 
 ```sh
 flutter pub get
-dart format lib test
+dart format lib test tool
 flutter analyze
 flutter test
 flutter build web --release
 flutter build apk --release
 ```
 
-- `flutter analyze` reports 85 notes on 3.50.4 today, all about the Material package move.
+- `flutter analyze` reports 98 notes on 3.50.4 today, all about the Material package move.
   Add no new ones.
 - Unit tests: JSON in both directions, painting (compare small pictures), picking, history.
 - Browser test at 390 x 844 with touch: add, drag, turn, zoom, save, reopen, with screenshots.

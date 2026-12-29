@@ -6,7 +6,7 @@
   "description": "Makes pictures and cuts out photos for the Custom Craft app",
   "scripts": {
     "deploy": "wrangler deploy",
-    "stand-in": "wrangler dev --config wrangler.stand_in.jsonc --port 8150",
+    "stand-in": "wrangler d1 execute feedback-stand-in --local --yes --file feedback.sql --config wrangler.stand_in.jsonc && wrangler dev --config wrangler.stand_in.jsonc --port 8150",
     "test": "node --test"
   },
   "devDependencies": {

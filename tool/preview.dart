@@ -15,6 +15,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'check_web.dart';
+
+/// The server in `ai_server/`, for the AI tools and the feedback. It answers
+/// quick links and http://127.0.0.1:8137. Another address has to be added to
+/// `WEB_APPS` in ai_server/wrangler.jsonc.
+const _aiUrl = 'https://custom-craft-ai.custom-craft.workers.dev';
+
 const _types = {
   'html': 'text/html; charset=utf-8',
   'js': 'text/javascript; charset=utf-8',
@@ -24,6 +31,7 @@ const _types = {
   'wasm': 'application/wasm',
   'png': 'image/png',
   'jpg': 'image/jpeg',
+  'webp': 'image/webp',
   'svg': 'image/svg+xml',
   'ico': 'image/x-icon',
   'ttf': 'font/ttf',
@@ -108,6 +116,9 @@ class Preview {
   Directory? _site;
 
   Process? _tunnel;
+  String _local = '';
+  String? _public;
+  String _status = 'off (--local)';
   bool _isStopping = false;
   final _stopped = Completer<int>();
 
@@ -123,21 +134,21 @@ class Preview {
       return 1;
     }
     unawaited(_serve(server));
-    final local = 'http://127.0.0.1:${server.port}';
-    stdout.writeln('\nLocal:   $local');
+    _local = 'http://127.0.0.1:${server.port}';
+    stdout.writeln('\nLocal:   $_local');
 
     final signals = [
       ProcessSignal.sigint.watch().listen((_) => _stop()),
       if (!Platform.isWindows)
         ProcessSignal.sigterm.watch().listen((_) => _stop()),
     ];
-    final keys = _listenToKeys(local);
+    final keys = _listenToKeys();
     if (options.isLocal) {
       stdout.writeln('Public:  off (--local)');
     } else {
-      unawaited(_openTunnel(local));
+      unawaited(_openTunnel());
     }
-    stdout.writeln('Keys:    R rebuild   Q stop\n');
+    stdout.writeln('Keys:    R rebuild   S status   L new link   Q stop\n');
 
     final code = await _stopped.future;
     for (final signal in signals) {
@@ -145,7 +156,9 @@ class Preview {
     }
     await keys?.cancel();
     await server.close(force: true);
-    stdout.writeln('Stopped. The public link no longer works.');
+    stdout.writeln(
+      options.isLocal ? 'Stopped.' : 'Stopped. The public link is closed.',
+    );
     return code;
   }
 
@@ -181,6 +194,8 @@ class Preview {
           '--no-web-resources-cdn',
           '--dart-define=PREVIEW=true',
           '--dart-define=API_BASE_URL=',
+          '--dart-define=AI_URL=$_aiUrl',
+          '--dart-define=BUILD=${await _commit()}',
           '--output=$folder',
         ],
         runInShell: Platform.isWindows,
@@ -194,6 +209,19 @@ class Preview {
         stderr.writeln('$output\nThe build failed. See the messages above.');
         return false;
       }
+      final problems = problemsIn(Directory(folder), hosts: [privateHost()]);
+      if (problems.isNotEmpty) {
+        // Not left there for --skip-build.
+        Directory(folder).deleteSync(recursive: true);
+        stderr.writeln('Not shared:\n${problems.join('\n')}');
+        return false;
+      }
+      final page = File('$folder/index.html');
+      page.writeAsStringSync(
+        page
+            .readAsStringSync()
+            .replaceFirst('<html>', '<html class="preview">'),
+      );
       _site = Directory(folder);
       stdout.writeln('Built.');
       return true;
@@ -206,6 +234,19 @@ class Preview {
     }
   }
 
+  /// Feedback names it, so that it is clear which version somebody means.
+  static Future<String> _commit() async {
+    try {
+      final commit = await Process.run('git', ['rev-parse', '--short', 'HEAD']);
+      if (commit.exitCode != 0) return 'local';
+      final changes = await Process.run('git', ['status', '--porcelain']);
+      final isChanged = '${changes.stdout}'.trim().isNotEmpty;
+      return '${commit.stdout}'.trim() + (isChanged ? '-changed' : '');
+    } on ProcessException {
+      return 'local';
+    }
+  }
+
   Future<HttpServer> _bind() async {
     try {
       return await HttpServer.bind(
@@ -214,7 +255,9 @@ class Preview {
       );
     } on SocketException {
       // A named tunnel or a bookmark may depend on the port, so say it.
-      stdout.writeln('Port ${options.port} is in use. Taking a free one.');
+      stdout
+          .writeln('Port ${options.port} is in use. Taking a free one. The AI '
+              'tools and feedback then work through the public link only.');
       return HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     }
   }
@@ -287,25 +330,28 @@ class Preview {
     return file.existsSync() ? file : null;
   }
 
-  Future<void> _openTunnel(String local) async {
+  Future<void> _openTunnel() async {
+    _public = null;
+    _status = 'connecting';
     final named = options.tunnel;
     final command = named == null
         ? [
             'tunnel',
             '--no-autoupdate',
             '--url',
-            local,
+            _local,
             for (final mail in options.allowedMails) ...[
               '--allowed-mail',
               mail
             ],
           ]
-        : ['tunnel', '--no-autoupdate', 'run', '--url', local, named];
+        : ['tunnel', '--no-autoupdate', 'run', '--url', _local, named];
     stdout.writeln('Public:  starting …');
     final Process process;
     try {
       process = _tunnel = await Process.start('cloudflared', command);
     } on ProcessException {
+      _status = 'cloudflared was not found';
       stderr.writeln(
         'Public:  cloudflared was not found. Install it once, then start this '
         'again:\n'
@@ -326,7 +372,7 @@ class Preview {
               : null;
       if (address == null) return;
       isShown = true;
-      unawaited(_announce(address));
+      unawaited(_announce(address, process));
     }
 
     for (final stream in [process.stdout, process.stderr]) {
@@ -337,30 +383,24 @@ class Preview {
     }
     final code = await process.exitCode;
     _tunnel = null;
+    _public = null;
+    _status = 'the tunnel closed';
     if (_isStopping) return;
     stderr.writeln('${log.join('\n')}\n'
         'Public:  the tunnel closed (code $code). The local address still '
-        'works. Press Q and start again for a new link.');
+        'works. Press L to open the link again.');
   }
 
   /// Shows [address] once it answers, which can take some seconds.
-  Future<void> _announce(String address) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  Future<void> _announce(String address, Process tunnel) async {
     var works = false;
-    for (var i = 0; i < 12 && !works && !_isStopping; i++) {
+    for (var i = 0; i < 12 && !works && _tunnel == tunnel; i++) {
       await Future<void>.delayed(const Duration(seconds: 2));
-      try {
-        final request = await client.getUrl(Uri.parse(address));
-        final response = await request.close();
-        await response.drain<void>();
-        // With --allowed-mail, visitors first get a sign-in page.
-        works = response.statusCode < 400;
-      } catch (_) {
-        // Not there yet.
-      }
+      works = await _answers(address);
     }
-    client.close(force: true);
-    if (_isStopping) return;
+    if (_isStopping || _tunnel != tunnel) return;
+    _public = address;
+    _status = works ? 'online' : 'not answering';
     stdout.writeln('Public:  $address');
     stdout.writeln(
       works
@@ -379,9 +419,57 @@ class Preview {
           ? '         Everyone who has the link can open it.'
           : '',
     );
+    await _watch(address, tunnel, works);
   }
 
-  StreamSubscription<List<int>>? _listenToKeys(String local) {
+  static Future<bool> _answers(String address) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final request = await client.getUrl(Uri.parse(address));
+      final response =
+          await request.close().timeout(const Duration(seconds: 10));
+      // With --allowed-mail, visitors first get a sign-in page.
+      return response.statusCode < 400;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Says when the link stops working, and when it is back.
+  Future<void> _watch(String address, Process tunnel, bool wasOnline) async {
+    var isOnline = wasOnline;
+    while (true) {
+      await Future<void>.delayed(const Duration(seconds: 20));
+      if (_tunnel != tunnel) return;
+      var works = await _answers(address);
+      if (!works && isOnline) {
+        // One lost answer is not worth a warning.
+        await Future<void>.delayed(const Duration(seconds: 5));
+        works = await _answers(address);
+      }
+      if (_isStopping || _tunnel != tunnel) return;
+      if (works == isOnline) continue;
+      isOnline = works;
+      _status = works ? 'online' : 'not answering';
+      final now = DateTime.now().toString().substring(11, 16);
+      stdout.writeln(
+        works
+            ? 'Status:  online again since $now'
+            : 'Status:  not answering since $now. Check the internet '
+                'connection of this computer.',
+      );
+    }
+  }
+
+  void _showStatus() => stdout.writeln(
+        'Local:   $_local\n'
+        'Public:  ${_public ?? 'none'}\n'
+        'Status:  $_status',
+      );
+
+  StreamSubscription<List<int>>? _listenToKeys() {
     if (!stdin.hasTerminal) return null;
     try {
       stdin
@@ -395,6 +483,16 @@ class Preview {
         switch (key.toLowerCase()) {
           case 'q' || '\x03':
             _stop();
+          case 's':
+            _showStatus();
+          case 'l':
+            if (options.isLocal) {
+              stdout.writeln('Started with --local, so there is no link.');
+            } else if (_tunnel != null) {
+              stdout.writeln('The link is still open. S shows it.');
+            } else {
+              unawaited(_openTunnel());
+            }
           case 'r':
             if (await _build()) {
               stdout.writeln('Updated. Reload the page to see it.');

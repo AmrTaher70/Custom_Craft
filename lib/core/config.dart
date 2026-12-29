@@ -13,7 +13,8 @@ abstract final class AppConfig {
   static const hasCloudDesigns = bool.fromEnvironment('CLOUD_DESIGNS');
 
   /// The address of the server in `ai_server/`, without a slash at the end.
-  /// Without it, the app hides what needs AI. It is no secret.
+  /// Without it, the app hides what needs AI, and feedback goes by email. It is
+  /// no secret.
   static const aiUrl = String.fromEnvironment('AI_URL');
 
   /// The folder with `assets/catalog/products.json` on a server, with a slash
@@ -23,6 +24,9 @@ abstract final class AppConfig {
 
   /// True in builds that are shared with the team for review.
   static const isPreview = bool.fromEnvironment('PREVIEW');
+
+  /// The commit that a preview was made from, to know which one a tester means.
+  static const build = String.fromEnvironment('BUILD');
 
   /// Keep this the same as in pubspec.yaml.
   static const version = '1.0.0';

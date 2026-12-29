@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, test } from 'node:test';
 
@@ -8,12 +9,14 @@ import { countUse } from '../src/count_use.js';
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
 const OURS = 'https://app.example';
 
-let env, calls, guard, given;
+let env, calls, guard, given, feedback;
 
 beforeEach(() => {
   calls = [];
   given = 0;
   guard = async () => ({ response: { safe: true } });
+  feedback = new DatabaseSync(':memory:');
+  feedback.exec(readFileSync(new URL('../feedback.sql', import.meta.url), 'utf8'));
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE uses (day TEXT, kind TEXT, person TEXT, count INTEGER,
     PRIMARY KEY (day, kind, person))`);
@@ -29,6 +32,15 @@ beforeEach(() => {
     PICTURES_FOR_ALL: 3,
     CUTOUTS_PER_PERSON: 2,
     CUTOUTS_FOR_ALL: 3,
+    FEEDBACK_PER_PERSON: 2,
+    FEEDBACK_FOR_ALL: 3,
+    FEEDBACK: {
+      prepare: (query) => ({
+        bind: (...values) => ({
+          run: async () => feedback.prepare(query).run(...values),
+        }),
+      }),
+    },
     ALLOWANCE: {
       idFromName: (name) => name,
       get: () => ({
@@ -174,4 +186,55 @@ test('has no other addresses', async () => {
     405,
     'not_allowed',
   );
+});
+
+const tell = (feedback, options) =>
+  post('/feedback', JSON.stringify(feedback), options);
+
+test('keeps feedback without saying who sent it', async () => {
+  const response = await tell({
+    kind: 'bug',
+    message: " It's broken'); DROP TABLE feedback;-- ",
+    about: 'x'.repeat(500),
+  });
+  assert.equal(response.status, 200);
+  const [row] = feedback.prepare('SELECT * FROM feedback').all();
+  assert.equal(row.kind, 'bug');
+  assert.equal(row.message, "It's broken'); DROP TABLE feedback;--");
+  assert.equal(row.about.length, 200);
+  assert.doesNotMatch(JSON.stringify(row), /1\.1\.1\.1/);
+});
+
+test('refuses odd, long and too much feedback', async () => {
+  const good = { kind: 'idea', message: 'More hats', about: '' };
+  for (const change of [
+    { kind: 'spam' }, { kind: undefined }, { message: ' ' }, { message: 5 },
+    { about: undefined },
+  ]) {
+    await refused(await tell({ ...good, ...change }), 400, 'no_feedback');
+  }
+  await refused(await post('/feedback', 'null'), 400, 'no_feedback');
+  const long = 'x'.repeat(2001);
+  await refused(
+    await tell({ ...good, message: long }), 400, 'feedback_too_long');
+  await tell(good);
+  await tell(good);
+  await refused(await tell(good), 429, 'your_limit');
+});
+
+test('a temporary preview link may use it, a lookalike may not', async () => {
+  env.WEB_APPS = `${OURS} https://*.preview.example`;
+  const from = async (origin) =>
+    (await draw('a cat', { origin, person: origin })).status;
+  assert.equal(await from('https://blue-cat-7.preview.example'), 200);
+  for (const origin of [
+    'https://preview.example',
+    'https://.preview.example',
+    'https://evil.example/.preview.example',
+    'https://a.b.preview.example',
+    'https://a.preview.example.evil.example',
+    'http://a.preview.example',
+  ]) {
+    assert.equal(await from(origin), 403, origin);
+  }
 });

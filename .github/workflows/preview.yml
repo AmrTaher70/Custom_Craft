@@ -32,7 +32,7 @@ jobs:
           git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
-      # The preview has no accounts and calls no server, so it gets no address.
+      # The preview has no accounts, so it gets no address of a server for them.
       - name: Build
         run: >
           flutter build web --release --no-web-resources-cdn
@@ -40,6 +40,10 @@ jobs:
           --dart-define=PREVIEW=true
           --dart-define=API_BASE_URL=
           --dart-define=AI_URL=${{ env.AI_URL }}
+          --dart-define=BUILD=${GITHUB_SHA::7}
+
+      - name: Look for keys and private addresses
+        run: dart run tool/check_web.dart
 
       - name: Mark it as a preview and keep it out of search engines
         run: |

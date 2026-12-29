@@ -101,6 +101,8 @@ access to it or choose a new one.
 
 ## Phase 8: stable team preview (S)
 
+- A form for feedback, and a check of every build before it is shared.
+- `preview.bat` watches its link. `PREVIEW.md` explains both links.
 - Named Cloudflare Tunnel once the owner has a domain in Cloudflare.
 - Always-on hosting that does not depend on the owner's PC: prepared early, on GitHub Pages, at the
   owner's request.
