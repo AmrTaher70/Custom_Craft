@@ -4,7 +4,7 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/ai_service.dart';
@@ -28,7 +28,7 @@ void main() {
 
   testWidgets('products without a model open in the 2D editor', (tester) async {
     await app.open(tester, const ProductScreen());
-    for (final product in Product.all.where((p) => p.studioId == null)) {
+    for (final product in Catalog.current.products.where((p) => !p.is3D)) {
       await tester.ensureVisible(find.text(product.name));
       await tester.tap(find.text(product.name));
       await tester.pumpAndSettle();
@@ -190,7 +190,7 @@ void main() {
     design.startWith(design.product);
     expect(design.shape, isNotNull);
 
-    design.startWith(Product.all.last);
+    design.startWith(Catalog.current.products.last);
     expect(design.layers, isEmpty);
     expect(design.productColor, isNull);
     expect(design.positionOf(DesignLayer.shape).value, Matrix4.identity());

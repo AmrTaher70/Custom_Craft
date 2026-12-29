@@ -64,7 +64,7 @@ class StudioModel extends ChangeNotifier {
       !_isSaved && (_design?.elements.isNotEmpty ?? false);
 
   /// Starts a new design, with the product as in [options] if given.
-  void start(StudioProduct product, {DesignDocument? options}) {
+  void start(Product product, {DesignDocument? options}) {
     final style = product.style(options?.style);
     final now = DateTime.now();
     _images.clear();

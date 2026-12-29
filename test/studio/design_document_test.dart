@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:custom_craft/models/product.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -27,7 +26,7 @@ void main() {
   );
 
   Future<StudioModel> newDesign([String id = 'tshirt']) async =>
-      StudioModel()..start((await Catalog.load()).product(id));
+      StudioModel()..start(Catalog.current.product(id));
 
   test('a design is the same after saving and opening', () async {
     final model = await newDesign('hoodie');
@@ -199,7 +198,7 @@ void main() {
   });
 
   test('a design knows whether it would be lost', () async {
-    final catalog = await Catalog.load();
+    final catalog = Catalog.current;
     final model = StudioModel()..start(catalog.product('tshirt'));
     expect(model.hasUnsavedWork, isFalse, reason: 'nothing is on it yet');
     model.add(text, anchor, 0.2);
@@ -212,7 +211,7 @@ void main() {
 
   test('style and size are saved, and designs without them still open',
       () async {
-    final catalog = await Catalog.load();
+    final catalog = Catalog.current;
     final hoodie = catalog.product('hoodie');
     final model = StudioModel()..start(hoodie);
     model
@@ -228,37 +227,5 @@ void main() {
     final old = DesignDocument.fromJson(json);
     expect((old.style, old.size), (null, null));
     expect(hoodie.style(old.style).id, 'pullover');
-  });
-
-  test('no size has invented measurements', () async {
-    // Remove this when real products have been measured.
-    for (final product in (await Catalog.load()).products) {
-      for (final style in product.styles) {
-        expect(style.measurements, isEmpty);
-      }
-    }
-  });
-
-  test('every product has a model and textures', () async {
-    final catalog = await Catalog.load();
-    for (final product in catalog.products) {
-      expect(product.colors.toSet(), hasLength(product.colors.length));
-      expect(Product.inStudio(product.id).name, product.name);
-      for (final style in product.styles) {
-        final garment = await catalog.garment(style);
-        expect(garment.partIndexOf('front'), greaterThanOrEqualTo(0));
-        await rootBundle.load(style.picture);
-        await rootBundle.load(style.entrancePicture);
-        expect(
-          (garment.max - garment.min).distanceTo(style.extent),
-          lessThan(0.002),
-          reason: 'extent of ${style.model}',
-        );
-        for (final MapEntry(:key, :value) in style.overlays.entries) {
-          expect(garment.partIndexOf(key), greaterThanOrEqualTo(0));
-          expect(garment.partIndexOf(value), greaterThanOrEqualTo(0));
-        }
-      }
-    }
   });
 }

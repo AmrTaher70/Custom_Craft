@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/assets.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/widgets/tinted_picture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,8 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('2D products get the colour that was chosen', (tester) async {
     await tester.runAsync(() async {
-      for (final product in Product.all) {
-        for (final (picture, grey) in product.sides) {
+      for (final product in Catalog.current.products) {
+        for (final (picture, grey)
+            in product.photos?.sides ?? const <(String, int)>[]) {
           final data = await rootBundle.load(picture);
           final codec =
               await ui.instantiateImageCodec(Uint8List.sublistView(data));

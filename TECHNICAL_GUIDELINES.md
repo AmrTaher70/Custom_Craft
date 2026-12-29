@@ -31,7 +31,7 @@ lib/studio/
   model/      DesignDocument, elements, history        plain Dart, no widgets
   surface/    garment mesh, picking, print painting    plain Dart and dart:ui
   render/     ProductRenderer, scene_renderer.dart     the only place that imports flutter_scene
-  catalog/    product definitions and loading
+  catalog/    products, their files, and loading them from the app or a server
   library/    shapes drawn in code, icons, search
   ui/         studio page, tool panels, view buttons
 assets/catalog/products.json
@@ -154,12 +154,8 @@ that is printed, in this order: crop, colours, flip, mask, border, shadow, repea
 
 ## Adding a product or a style
 
-1. Add the shape to `tool/models/garments.py`, make the GLB and go through the model checklist.
-2. Add it to `assets/catalog/products.json`; a new product also to `lib/models/product.dart`.
-3. Make its pictures with `tool/models/product_pictures.dart`: one for the lists, and one ending in
-   `_entrance` that stands in for the model while it loads. `extent` is the model's size in metres.
-4. `measurements` stay empty until someone has measured the real product. Then:
-   `"measurements": {"M": {"width": 0, "length": 0, "sleeve": 0}}`, in centimetres.
+It needs files only and no change to the Dart code. [CATALOG.md](CATALOG.md) has the steps and
+explains every field.
 
 ## Model checklist
 
@@ -180,7 +176,7 @@ in the app must be true for that product; otherwise call it a look, not a specif
 
 The colour that somebody picks is the colour of the product. In 3D the lights add up to 1 on cloth
 that faces the camera, tone mapping is linear and the cloth hardly shines. In the 2D pictures the grey
-of the cloth is taken out, see `frontGrey` in `product.dart`. Compare with the swatch after a
+of the cloth is taken out, see `frontGrey` in the catalog. Compare with the swatch after a
 change to the lights: white, black, dark teal and orange show a mistake first.
 
 ## Secrets and private data

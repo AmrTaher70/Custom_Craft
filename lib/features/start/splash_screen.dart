@@ -8,7 +8,8 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/start/first_page.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/features/start/logo_painter.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
+import 'package:custom_craft/studio/catalog/catalog_files.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/render/lazy_renderer.dart';
 import 'package:custom_craft/widgets/stitched_ring.dart';
@@ -71,12 +72,17 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _openFirstPage() async {
     final session = context.read<Session>();
-    await session.load();
+    await (session.load(), Catalog.shared()).wait;
     if (!mounted) return;
     if (kIsWeb) {
       // Home shows these. They arrive while people read the introduction.
-      for (final product in Product.all) {
-        unawaited(precacheImage(AssetImage(product.picture), context));
+      for (final product in Catalog.current.offered) {
+        unawaited(
+          precacheImage(
+            CatalogFiles.shared.picture(product.picture),
+            context,
+          ),
+        );
       }
       if (!session.introSeen) {
         await Future.wait([

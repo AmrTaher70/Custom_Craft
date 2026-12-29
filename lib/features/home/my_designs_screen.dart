@@ -4,7 +4,7 @@ import 'package:custom_craft/features/home/design_card.dart';
 import 'package:custom_craft/features/home/design_menu.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/models/design_sync.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/widgets/app_bars.dart';

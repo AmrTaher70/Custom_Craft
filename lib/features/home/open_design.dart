@@ -47,6 +47,11 @@ Future<void> continueDesign(
   // that could not be stored.
   final isOpen = studio.openId == design.id;
   if (!isOpen) {
+    if (design.product == null) {
+      showMessage(
+          context, 'This app does not have the product of this design.');
+      return;
+    }
     if (!await mayReplaceDesign(context)) return;
     try {
       studio.open(design.project!, await saved.photosOf(design));

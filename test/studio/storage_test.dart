@@ -110,8 +110,7 @@ void main() {
 
   test('20 elements survive saving, a restart, changes and undo', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    final model = StudioModel()
-      ..start((await Catalog.load()).product('tshirt'));
+    final model = StudioModel()..start(Catalog.current.product('tshirt'));
     for (var i = 0; i < 20; i++) {
       model.add(
         i.isEven

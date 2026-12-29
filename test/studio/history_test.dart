@@ -22,7 +22,7 @@ void main() {
   const text = TextContent(text: 'Hi', font: 'Lato', color: Colors.red);
 
   Future<StudioModel> newDesign() async =>
-      StudioModel()..start((await Catalog.load()).product('tshirt'));
+      StudioModel()..start(Catalog.current.product('tshirt'));
 
   List<String> labels(StudioModel model) =>
       [for (final step in model.history.steps) step.label];

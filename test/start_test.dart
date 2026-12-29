@@ -5,7 +5,7 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/features/start/splash_screen.dart';
 import 'package:custom_craft/main.dart';
-import 'package:custom_craft/models/product.dart';
+import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,7 +137,12 @@ void main() {
         ..._singleImages,
         ...AssetsData.shapes,
         ...AssetsData.icons,
-        for (final product in Product.all) ...[product.front, product.back],
+        for (final product in Catalog.current.products) ...[
+          product.picture,
+          for (final (picture, _)
+              in product.photos?.sides ?? const <(String, int)>[])
+            picture,
+        ],
       }),
     );
   });

@@ -16,6 +16,11 @@ abstract final class AppConfig {
   /// Without it, the app hides what needs AI. It is no secret.
   static const aiUrl = String.fromEnvironment('AI_URL');
 
+  /// The folder with `assets/catalog/products.json` on a server, with a slash
+  /// at the end. New products then arrive without an update of the app, see
+  /// CATALOG.md. Without it, the app only has the products it came with.
+  static const catalogUrl = String.fromEnvironment('CATALOG_URL');
+
   /// True in builds that are shared with the team for review.
   static const isPreview = bool.fromEnvironment('PREVIEW');
 

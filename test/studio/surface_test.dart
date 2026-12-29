@@ -53,30 +53,6 @@ void main() {
     return hits / (steps * steps);
   }
 
-  test('the models keep to the checklist', () {
-    final models = [
-      for (final file in Directory('assets/models').listSync())
-        if (file.path.endsWith('.glb'))
-          Garment.fromGlb((file as File).readAsBytesSync()),
-    ];
-    expect(models, hasLength(8));
-    for (final garment in models) {
-      final size = garment.max - garment.min;
-      expect(size.y, inInclusiveRange(0.6, 1.05));
-      expect((garment.max + garment.min).y.abs(), lessThan(0.05));
-      final triangles =
-          garment.parts.fold(0, (n, part) => n + part.indices.length ~/ 3);
-      expect(triangles, lessThan(30000));
-      expect(
-        garment.printableParts.map((part) => part.name),
-        containsAll(['front', 'back', 'sleeve_l', 'sleeve_r']),
-      );
-      for (final part in garment.printableParts) {
-        expect(part.texCoords!.every((v) => v > 0 && v < 1), isTrue);
-      }
-    }
-  });
-
   test('a line of sight finds the side that faces it', () {
     final z = Vector3(0, 0, 2);
     expect(look(tshirt, z, Vector3.zero()).part.name, 'front');

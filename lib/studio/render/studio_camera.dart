@@ -3,6 +3,21 @@ import 'dart:ui';
 
 import 'package:vector_math/vector_math.dart' show Ray, Vector3;
 
+/// Left and right are the wearer's, as in "left sleeve".
+enum ProductSide {
+  front('Front', 0),
+  left('Left', math.pi / 2),
+  back('Back', math.pi),
+  right('Right', -math.pi / 2);
+
+  const ProductSide(this.label, this.yaw);
+
+  final String label;
+
+  /// The [StudioCamera.yaw] that looks at it.
+  final double yaw;
+}
+
 /// A camera that circles the product.
 class StudioCamera {
   const StudioCamera({
@@ -17,15 +32,6 @@ class StudioCamera {
   static const _maxPitch = 1.35;
   static const minZoom = 0.6;
   static const maxZoom = 6.0;
-
-  /// The [yaw] of each side. Left and right are the wearer's, as in "left
-  /// sleeve".
-  static const sides = [
-    ('Front', 0.0),
-    ('Left', math.pi / 2),
-    ('Back', math.pi),
-    ('Right', -math.pi / 2),
-  ];
 
   /// How far the camera has gone round to the wearer's left, in radians. Zero
   /// looks at the front.
@@ -78,8 +84,12 @@ class StudioView {
     final reach = math.max(extent.y, across);
     final half = math.tan(StudioCamera.fieldOfView / 2);
     final aspect = size.isEmpty ? 1.0 : size.width / size.height;
-    final fit = math.max(extent.y, across / aspect) / 2 * 1.06 / half +
-        math.min(extent.x, extent.z) / 2;
+    // How much closer the product comes. The sides of a narrow one do so while it
+    // turns, and would leave the view.
+    final depth =
+        extent.y > across ? across * 0.8 : math.min(extent.x, extent.z);
+    final fit =
+        math.max(extent.y, across / aspect) / 2 * 1.06 / half + depth / 2;
     distance = fit / camera.zoom;
 
     backward = Vector3(

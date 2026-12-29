@@ -51,7 +51,7 @@ class StudioController extends ChangeNotifier {
 
   late final pictures = ElementPictures((file) async => model.image(file)!);
   late final Catalog catalog;
-  late final StudioProduct product;
+  late final Product product;
 
   /// The shape of the design's style.
   late Garment garment;

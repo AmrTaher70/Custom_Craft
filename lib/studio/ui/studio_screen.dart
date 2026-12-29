@@ -6,9 +6,8 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/design_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
-import 'package:custom_craft/models/product.dart';
-import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
+import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
@@ -322,8 +321,7 @@ class _StudioScreenState extends State<StudioScreen>
       // product listens for itself.
       body: StudioLoader(
         studio: _studio,
-        onFlatEditor: () {
-          final product = Product.inStudio(_studio.model.design.productId);
+        onFlatEditor: (product) {
           Navigator.pop(context);
           openFlatEditor(context, product);
         },
@@ -572,7 +570,7 @@ class _ViewButtons extends StatelessWidget {
           builder: (_, __) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (label, yaw) in StudioCamera.sides)
+              for (final ProductSide(:label, :yaw) in studio.product.sides)
                 _button(
                   label,
                   isCurrent: math.cos(studio.camera.yaw - yaw) > 0.92,
