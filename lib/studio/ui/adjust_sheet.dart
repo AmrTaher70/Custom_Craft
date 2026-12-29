@@ -206,27 +206,29 @@ class _Arrange extends StatelessWidget {
             ],
           ],
         ),
-        const SizedBox(height: Gaps.m),
-        const Text('Print', style: AppTextStyles.small),
-        const SizedBox(height: 6),
-        SegmentedButton<PrintLook>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: PrintLook.fabric,
-              icon: Icon(Icons.texture),
-              label: Text('In fabric'),
-            ),
-            ButtonSegment(
-              value: PrintLook.flat,
-              icon: Icon(Icons.layers_outlined),
-              label: Text('Flat print'),
-            ),
-          ],
-          selected: {element.print},
-          onSelectionChanged: (looks) =>
-              change((element) => element.copyWith(print: looks.single)),
-        ),
+        if (studio.product.isCloth) ...[
+          const SizedBox(height: Gaps.m),
+          const Text('Print', style: AppTextStyles.small),
+          const SizedBox(height: 6),
+          SegmentedButton<PrintLook>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: PrintLook.fabric,
+                icon: Icon(Icons.texture),
+                label: Text('In fabric'),
+              ),
+              ButtonSegment(
+                value: PrintLook.flat,
+                icon: Icon(Icons.layers_outlined),
+                label: Text('Flat print'),
+              ),
+            ],
+            selected: {element.print},
+            onSelectionChanged: (looks) =>
+                change((element) => element.copyWith(print: looks.single)),
+          ),
+        ],
       ],
     );
   }

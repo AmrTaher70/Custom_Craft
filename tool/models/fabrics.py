@@ -39,7 +39,7 @@ def save(folder, name, height, strength, ink):
     n = np.dstack([-dx * strength, dy * strength, np.ones_like(height)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     Image.fromarray(np.uint8(np.round((n * 0.5 + 0.5) * 255))).save(folder / f'{name}_normal.webp', quality=95)
-    h = (height - height.min()) / np.ptp(height)
+    h = (height - height.min()) / (np.ptp(height) or 1)
     alpha = np.uint8(np.round(255 * (1 - ink * (1 - h) ** 1.5)))
     white = np.full_like(alpha, 255)
     Image.fromarray(np.dstack([white, white, white, alpha])).resize((N // 2, N // 2), Image.LANCZOS).save(folder / f'{name}_print.png', optimize=True)
@@ -54,3 +54,6 @@ if __name__ == '__main__':
     save(out, 'fleece', 0.55 * noise(2.0) + 0.7 * noise(5) + 0.4 * noise(12), 1.5, 0.36)
     ribs = np.abs(np.sin(np.pi * 12 * x)) ** 0.8
     save(out, 'rib', ribs * (0.9 + 0.1 * np.cos(2 * np.pi * 40 * y)) + 0.03 * noise(1.5), 9.0, 0.32)
+    # Not cloth: the hard plastic of a phone cover, with a fine grain and without.
+    save(out, 'matte', noise(1.3), 0.35, 0.0)
+    save(out, 'glossy', np.zeros((N, N)), 1.0, 0.0)

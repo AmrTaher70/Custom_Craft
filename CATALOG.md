@@ -8,7 +8,7 @@ same file.
 
 1. Make the model and check it against the list in `TECHNICAL_GUIDELINES.md`. Put it in
    `assets/models/`, and where it comes from in `assets/models/LICENSES.md`.
-   `tool/models/garments.py` and `tote.py` show how the present ones are made.
+   `tool/models/garments.py`, `tote.py` and, for hard things, `cover.py` show how the present ones are made.
 2. Add it to `products` in the catalog. The bag is a short example.
 3. Make its pictures with `tool/models/product_pictures.dart`. The top of that file says how.
 4. Run `flutter test test/studio/catalog_test.dart`. It names what is missing or wrong, and it
@@ -25,7 +25,7 @@ A product without a model can be added too. It then needs `photos` and opens in 
 | `schema` | 1. It goes up when older apps could no longer read the file. They then keep what they have |
 | `featured` | The product on top of Home |
 | `categories` | `id` and `name`, in the order of the buttons |
-| `fabrics` | Looks of cloth that products share: `texture` is the start of two file names, `_normal.webp` and `_print.png` |
+| `fabrics` | Looks that products share: `texture` is the start of two file names, `_normal.webp` and `_print.png`. `shine` is for hard materials, 0 to 1; leave it out for cloth |
 | `rib` | The cloth of collars and cuffs |
 
 **A product**
@@ -39,6 +39,8 @@ A product without a model can be added too. It then needs `photos` and opens in 
 | `photos` | `front` and `back` for the 2D editor, and how bright the cloth is in them, 0 to 255. Optional with a model |
 | `styles` | The variants. See below |
 | `fabrics`, `colors` | The first one is the start of a new design. With one fabric there is nothing to choose |
+| `fabricTitle` | What the choice of `fabrics` is called, such as `Finish`. Without it: Fabric |
+| `printScale` | How large new prints are, compared with those on a T-shirt for adults: 0.6 for baby clothes. Without it: 1 |
 | `sizes` | Leave it out for a product that comes in one size |
 | `measures` | What the size guide lists, such as `{"width": "Width"}`. Without it: width, length and sleeve |
 | `sides` | Sides with a button and a picture: `front`, `left`, `back`, `right`. Without it: all four |

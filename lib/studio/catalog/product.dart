@@ -16,6 +16,7 @@ class Fabric {
     required this.tileMetres,
     required this.roughness,
     required this.bump,
+    this.shine = _clothShine,
   });
 
   factory Fabric.fromJson(Map<String, dynamic> json) => Fabric(
@@ -25,6 +26,7 @@ class Fabric {
         tileMetres: (json['tileMetres'] as num).toDouble(),
         roughness: (json['roughness'] as num).toDouble(),
         bump: (json['bump'] as num).toDouble(),
+        shine: (json['shine'] as num? ?? _clothShine).toDouble(),
       );
 
   final String id;
@@ -35,6 +37,12 @@ class Fabric {
   final double tileMetres;
   final double roughness;
   final double bump;
+
+  /// How much light it reflects, from 0 to 1. Cloth hardly shines, because that
+  /// makes dark colours grey.
+  final double shine;
+
+  static const _clothShine = 0.1;
 
   String get normalMap => '${texture}_normal.webp';
 
@@ -194,6 +202,8 @@ class Product {
     required this.measures,
     required this.sides,
     required this.export,
+    this.fabricTitle = _cloth,
+    this.printScale = 1,
   });
 
   /// [fabrics] are all that the catalog has, by id.
@@ -227,6 +237,8 @@ class Product {
       export: ExportSettings.fromJson(
         json['export'] as Map<String, dynamic>? ?? {},
       ),
+      fabricTitle: json['fabricTitle'] as String? ?? _cloth,
+      printScale: (json['printScale'] as num? ?? 1).toDouble(),
     );
     if (product.is3D && (product.fabrics.isEmpty || product.colors.isEmpty)) {
       throw FormatException('${product.id} needs a fabric and a color');
@@ -260,6 +272,17 @@ class Product {
   final List<ProductStyle> styles;
   final List<Fabric> fabrics;
   final List<Color> colors;
+
+  /// What the choice of [fabrics] is called. A phone cover has a finish.
+  final String fabricTitle;
+
+  static const _cloth = 'Fabric';
+
+  /// Whether a print can sink into the threads.
+  bool get isCloth => fabricTitle == _cloth;
+
+  /// How large new prints are, compared with those on a shirt for adults.
+  final double printScale;
 
   /// Empty for products that come in one size.
   final List<String> sizes;

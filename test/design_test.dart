@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/features/design/design_screen.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
@@ -9,6 +11,7 @@ import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/ai_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -17,6 +20,22 @@ import 'helpers.dart';
 void main() {
   late TestApp app;
   setUp(() => app = TestApp());
+
+  /// Every product of the app has a 3D model now. The catalog may still get some
+  /// that only have photos.
+  Future<void> useFlatProducts(WidgetTester tester) async {
+    final own = Catalog.current;
+    addTearDown(() => Catalog.current = own);
+    final json = (await tester.runAsync(
+      () async => jsonDecode(await rootBundle.loadString(Catalog.path)),
+    )) as Map<String, dynamic>;
+    for (final product in (json['products'] as List).cast<Map>()) {
+      if (const ['baby_tshirt', 'cover'].contains(product['id'])) {
+        product.remove('styles');
+      }
+    }
+    Catalog.current = Catalog.fromJson(json);
+  }
 
   DesignModel designOf(WidgetTester tester) =>
       tester.element(find.byType(MaterialApp)).read<DesignModel>();
@@ -27,8 +46,11 @@ void main() {
       );
 
   testWidgets('products without a model open in the 2D editor', (tester) async {
+    await useFlatProducts(tester);
     await app.open(tester, const ProductScreen());
-    for (final product in Catalog.current.products.where((p) => !p.is3D)) {
+    final flat = Catalog.current.products.where((p) => !p.is3D);
+    expect(flat, hasLength(2));
+    for (final product in flat) {
       await tester.ensureVisible(find.text(product.name));
       await tester.tap(find.text(product.name));
       await tester.pumpAndSettle();
@@ -92,6 +114,7 @@ void main() {
   });
 
   testWidgets('saving keeps the design and allows more edits', (tester) async {
+    await useFlatProducts(tester);
     await app.open(tester, const HomeScreen(), userName: 'Sara');
     await tester.tap(find.byTooltip('New design'));
     await tester.pumpAndSettle();
@@ -117,6 +140,7 @@ void main() {
   });
 
   testWidgets('leaving asks before unsaved work is lost', (tester) async {
+    await useFlatProducts(tester);
     await app.open(tester, const ProductScreen());
     await tester.tap(find.text('Baby T-shirt'));
     await tester.pumpAndSettle();

@@ -23,12 +23,16 @@ class DrawSheet extends StatefulWidget {
     required this.color,
     required this.background,
     required this.onDone,
+    required this.pageWidth,
     this.current,
     this.currentWidth = 0,
   });
 
   final Color color;
   final Color background;
+
+  /// In metres on the product. A larger drawing makes the page larger.
+  final double pageWidth;
 
   /// The drawing to go on with, and its width in metres.
   final DrawingContent? current;
@@ -50,9 +54,11 @@ class _DrawSheetState extends State<DrawSheet> {
 
   /// The page's width on the product, in metres. A drawing keeps its size.
   late final double _metres = switch (widget.current) {
-    null => 0.24,
-    final drawing =>
-      math.max(0.24, widget.currentWidth * math.max(1, drawing.aspect) * 1.25),
+    null => widget.pageWidth,
+    final drawing => math.max(
+        widget.pageWidth,
+        widget.currentWidth * math.max(1, drawing.aspect) * 1.25,
+      ),
   };
 
   List<Stroke> _fromCurrent() {

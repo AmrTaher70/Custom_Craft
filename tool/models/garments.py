@@ -279,6 +279,13 @@ class Garment:
         l = np.linalg.norm(self.x[self.e[m, 0]] - self.x[self.e[m, 1]], axis=1) / self.rest[m]
         print('stretch p1/p50/p99', np.percentile(l, [1, 50, 99]).round(3), 'min y', self.x[:, 1].min().round(1))
 
+    def straighten(self, ids, rounds=12, closed=False):
+        """Takes the small steps out of a seam or an edge that runs through `ids`."""
+        ids = list(dict.fromkeys(self.weld[ids]))
+        a, b, c = (np.roll(ids, 1), ids, np.roll(ids, -1)) if closed else (ids[:-2], ids[1:-1], ids[2:])
+        for _ in range(rounds):
+            self.x[b] = (self.x[a] + 2 * self.x[b] + self.x[c]) / 4
+
     def normals(self):
         n = np.zeros_like(self.x)
         for p in self.pieces.values():
@@ -373,18 +380,27 @@ def seg(c, h):
     return max(2, round(length(c) / h))
 
 
-def bodice(h, half, hem_y, arm_y, tip, neck, drop_f, drop_b, scoop):
-    """Front and back outlines, counter-clockwise from the bottom left."""
+def bodice(h, half, hem_y, arm_y, tip, neck, drop_f, drop_b, scoop, shape=None):
+    """Front and back outlines, counter-clockwise from the bottom left.
+
+    `shape` is the half width at the hem, the half width at the waist, and the
+    height of the waist. Without it the sides are straight.
+    """
     arm = bezier((half, arm_y), (half - scoop, arm_y + 2.0), (tip[0] - 2.4, arm_y + 8), tip)
     sh = line(tip, neck)
     side = line((half, hem_y), (half, arm_y))
+    if shape:
+        hem_half, waist, waist_y = shape
+        low, high = (waist_y - hem_y) / 2, (arm_y - waist_y) / 2
+        side = np.vstack([bezier((hem_half, hem_y), (hem_half, hem_y + low), (waist, waist_y - low), (waist, waist_y)),
+                          bezier((waist, waist_y), (waist, waist_y + high), (half, arm_y - high), (half, arm_y))[1:]])
     n = {k: seg(c, h) for k, c in dict(arm=arm, sh=sh, side=side).items()}
     out = []
     for drop in (drop_f, drop_b):
         nk = bezier(neck, (neck[0] - 0.4, neck[1] - drop * 0.72), (neck[0] * 0.55, neck[1] - drop), (0, neck[1] - drop))
         nn = seg(nk, h * 0.8)
         out.append({
-            'hem': (line((-half, hem_y), (half, hem_y)), seg(line((-half, 0), (half, 0)), h)),
+            'hem': (line((-side[0][0], hem_y), side[0]), seg(line((-half, 0), (half, 0)), h)),
             'side_r': (side, n['side']),
             'arm_r': (arm, n['arm']),
             'sh_r': (sh, n['sh']),
@@ -443,12 +459,24 @@ TORSO = [  # height, half width, half depth, centre z
     (50, 17.6, 12.4, 0.2), (58, 16.8, 10.5, -0.6), (64, 14, 7.5, -1.4)]
 
 
-def arms(down, r=5.0, reach=60, full=0.0):
+# A woman's shape for the fitted cuts.
+TORSO_WOMAN = [
+    (-30, 16.5, 11.5, 0), (2, 17.0, 11.6, 0), (12, 16.8, 11.4, 0), (22, 14.6, 9.8, 0.1), (31, 12.6, 8.9, 0.3), (40, 13.8, 10.2, 0.9),
+    (47, 15.0, 12.0, 1.3), (54, 15.2, 10.8, 0.6), (60, 14.6, 8.8, -0.7), (64, 12.4, 6.8, -1.4)]
+
+# A baby, at twice its size so that the numbers stay close to the others. Below the
+# first height there is nothing, see tote.py.
+TORSO_BABY = [
+    (0.9, 0.1, 0.1, 500), (1.0, 5.0, 6.0, 0), (4, 11.0, 9.0, 0), (9, 15.6, 11.8, -0.3), (16, 17.2, 13.2, 0), (28, 17.4, 14.0, 0.8),
+    (40, 16.8, 12.8, 0.6), (50, 16.4, 12.0, 0.2), (58, 15.8, 10.4, -0.4), (64, 13.6, 7.6, -1.0)]
+
+
+def arms(down, r=5.0, reach=60, full=0.0, wide=17.0):
     d = np.array([math.cos(math.radians(down)), -math.sin(math.radians(down)), 0])
     out = []
     for s in (-1, 1):
         f = np.array([s, 1, 1])
-        sh = np.array([17.0, 63.8, -0.6])
+        sh = np.array([wide, 63.8, -0.6])
         el = sh + d * 29
         wr = el + d * (reach - 29)
         # The last number is how softly a limb runs into the rest. The elbow would bulge.
@@ -469,16 +497,99 @@ def collar(fr, bk, y, height=2.1):
     return col
 
 
-def tshirt(h=1.6, half=26.5, hem=0, arm_y=48, tip=(22.6, 67.2), cuff=17.6, total=23.5, cap=12.5, down=52, joint=(19.5, 66, -0.6), radius=8.5, reach=50):
-    (fr, bk), al, n = bodice(h, half, hem, arm_y, tip, (8.8, 71.8), 8.6, 1.9, 5.6)
+def tshirt(h=1.6, half=26.5, hem=0, arm_y=48, tip=(22.6, 67.2), cuff=17.6, total=23.5, cap=12.5, down=52, joint=(19.5, 66, -0.6), radius=8.5, reach=50,
+           neck=(8.8, 71.8), drop=8.6, scoop=5.6, shape=None, torso=TORSO, limbs=None, rib=2.1):
+    (fr, bk), al, n = bodice(h, half, hem, arm_y, tip, neck, drop, 1.9, scoop, shape)
     sl, b, nc = sleeve(h, al, n['arm'], cuff, total, cap)
     dirn = (math.cos(math.radians(down)), -math.sin(math.radians(down)), 0)
     ps = [Piece('front', fr, h, wrap(True, 0, half, half - 1.5)), Piece('back', bk, h, wrap(False, 0, half, half - 1.5))]
     for s, nm in ((1, 'sleeve_l'), (-1, 'sleeve_r')):  # the wearer's left is on +x
         ps.append(Piece(nm, sl, h, tube(s, joint, dirn, b, radius, total, cuff)))
-    ps.append(collar(fr, bk, 69.5))
-    g = Garment(ps, body_seams() + collar_seams(), arms(down, reach=reach), TORSO)
+    ps.append(collar(fr, bk, neck[1] - 2.3, rib))
+    g = Garment(ps, body_seams() + collar_seams(), arms(down, reach=reach, **(limbs or {})), torso)
     g.drape()
+    if shape:
+        smooth_seams(g)
+    return g
+
+
+def smooth_seams(g):
+    for piece in ('front', 'back'):
+        for e, rounds in (('arm', 8), ('neck', 5), ('side', 30)):
+            if e != 'side' or piece == 'front':
+                for end in 'lr':
+                    g.straighten(g.ids(piece, f'{e}_{end}'), rounds)
+
+
+def bodysuit(h=1.7, half=25.0, arm_y=48, tip=(20.4, 67.0), neck=(10.4, 71.0), crotch=6.0, leg_y=17.0, total=18.5, cap=10.5, cuff=14.5, down=48):
+    """A baby's bodysuit: closed between the legs, with ribbed cuffs and leg openings."""
+    shape = (half - 1.0, half, 30)
+    (fr, bk), al, n = bodice(h, half, leg_y, arm_y, tip, neck, 8.0, 1.9, 4.6, shape)
+    edge = (half - 1.0, leg_y)
+    for piece, deep in ((fr, 0.62), (bk, 0.42)):
+        # The back covers more than the front.
+        leg = bezier((crotch, 0), (crotch + 1.0, leg_y * deep), (edge[0] * deep, leg_y - 2.5), edge)
+        del piece['hem']
+        rest = dict(piece)
+        piece.clear()
+        piece['crotch'] = (line((-crotch, 0), (crotch, 0)), 8)
+        piece['leg_r'] = (leg, seg(leg, h * 0.9))
+        piece.update(rest)
+        piece['leg_l'] = (mirror(leg), piece['leg_r'][1])
+    sl, b, nc = sleeve(h, al, n['arm'], cuff, total, cap)
+    dirn = np.array((math.cos(math.radians(down)), -math.sin(math.radians(down)), 0))
+
+    def place(front):
+        flat = wrap(front, 0, half, half - 2, half - 7)
+
+        def f(q):
+            x = flat(q)
+            x[:, 2] *= np.clip(q[:, 1] / 16, 0, 1) ** 0.5
+            return x
+        return f
+
+    joint = np.array((18.5, 65.5, -0.6))
+    ps = [Piece('front', fr, h, place(True)), Piece('back', bk, h, place(False))]
+    seams = body_seams() + collar_seams() + [(('front', 'crotch'), ('back', 'crotch'), True)]
+    for s, nm in ((1, 'l'), (-1, 'r')):
+        ps.append(Piece('sleeve_' + nm, sl, h, tube(s, joint, dirn, b, 8.0, total, cuff)))
+        c = Piece('cuff_' + nm, lower_band(cuff * 2, 3.2, [nc], h), h, None)
+        ring_ = limb_ring(s, joint + dirn * (total + 3.2), dirn, 7.0, cuff * 2)
+        c.place = lambda q, ring_=ring_: ring_(q - [cuff, 0])
+        c.stretch, c.stiff = (0.93, 1), 2e-5
+        ps.append(c)
+        seams += [(('cuff_' + nm, 'high0'), ('sleeve_' + nm, 'cuff'), True), (('cuff_' + nm, 'end_r'), ('cuff_' + nm, 'end_l'), True)]
+
+        # Seen from outside, the band runs from the crotch up the edge of the front
+        # and down that of the back, or the other way round on the other leg.
+        first, second = (('back', bk), ('front', fr)) if s > 0 else (('front', fr), ('back', bk))
+        parts = [first[1]['leg_l'], second[1]['leg_r']]
+        long = [length(q[0]) for q in parts]
+        band_ = Piece('leg_' + nm, lower_band(sum(long), 3.0, [q[1] for q in parts], h), h, None)
+        curve = np.vstack([place(first[0] == 'front')(parts[0][0]), place(second[0] == 'front')(parts[1][0])])
+        along = np.r_[np.linspace(0, long[0], len(parts[0][0])), np.linspace(long[0], sum(long), len(parts[1][0]))]
+        away = np.array([s * 0.5, -0.85, 0])
+
+        def around(q, curve=curve, along=along, away=away):
+            return np.c_[[np.interp(q[:, 0], along, curve[:, k]) for k in range(3)]].T + (3.0 - q[:, 1])[:, None] * away
+        band_.place, band_.stretch, band_.stiff = around, (0.86, 1), 2e-5
+        ps.append(band_)
+        seams += [(('leg_' + nm, 'high0'), (first[0], 'leg_l'), True), (('leg_' + nm, 'high1'), (second[0], 'leg_r'), True),
+                  (('leg_' + nm, 'end_r'), ('leg_' + nm, 'end_l'), True)]
+    ps.append(collar(fr, bk, neck[1] - 2.3, 2.8))
+    g = Garment(ps, seams, arms(down, 5.4, reach=46), TORSO_BABY)
+    g.drape()
+    smooth_seams(g)
+    for nm in 'lr':
+        band_ = 'leg_' + nm
+        g.straighten(g.ids(band_, 'low'), closed=True)
+        g.straighten(g.ids(band_, 'high1')[:-1] + g.ids(band_, 'high0'), closed=True)
+        rim = set(g.weld[g.ids(band_, 'low') + g.ids(band_, 'high1') + g.ids(band_, 'high0')])
+        # What lies between the two edges follows them.
+        m = g.comp < 1e-5
+        for i in set(g.weld[g.start[band_]:g.start[band_] + len(g.pieces[band_].flat)]) - rim:
+            near = np.r_[g.e[m & (g.e[:, 0] == i), 1], g.e[m & (g.e[:, 1] == i), 0]]
+            g.x[i] = g.x[near].mean(0)
     return g
 
 
@@ -624,6 +735,45 @@ def cord(path, r, sides=8):
     return x, n, tri
 
 
+def button(g, at, r, lift):
+    """A round button on the front, with a raised edge."""
+    (centre,), (n,) = g.on_surface('front', np.array([at], float))
+    a = np.cross([0, 1.0, 0], n)
+    a /= np.linalg.norm(a)
+    b = np.cross(n, a)
+    profile = [(0, 0.16), (0.55, 0.16), (0.72, 0.30), (0.88, 0.30), (1.0, 0.16), (1.0, -0.3)]
+    k = 20
+    x, tri = [], []
+    for i, (out, up) in enumerate(profile):
+        for j in range(k):
+            w = 2 * math.pi * j / k
+            x.append(centre + n * (lift + up * r) + (a * math.cos(w) + b * math.sin(w)) * out * r)
+            if i:
+                o, u, j2 = (i - 1) * k, i * k, (j + 1) % k
+                tri += [[o + j, u + j, u + j2]] + ([[o + j, u + j2, o + j2]] if i > 1 else [])
+    x, tri = np.array(x), np.array(tri)
+    f = np.cross(x[tri[:, 1]] - x[tri[:, 0]], x[tri[:, 2]] - x[tri[:, 0]])
+    normal = np.zeros_like(x)
+    for c in range(3):
+        np.add.at(normal, tri[:, c], f)
+    normal[:k] = n
+    return dict(x=x, n=normal / np.linalg.norm(normal, axis=1, keepdims=True), tri=tri)
+
+
+def baby_extras(g, snaps=False):
+    """A short button placket below the neck, and the snaps between the legs."""
+    front = g.pieces['front']
+    top = front.flat[front.edge['neck_r'][-1]][1] - 0.3
+    w, long = 2.1, 15.0
+    outline = np.array([(-w, top - long), (w, top - long), (w, top), (-w, top)], float)
+    edges = {str(i): (line(a, b), seg(line(a, b), 1.0)) for i, (a, b) in enumerate(zip(outline, np.roll(outline, -1, axis=0)))}
+    places = [((0, top - 2.4 - 5.0 * i), 1.0, 0.6) for i in range(3)]
+    if snaps:
+        places += [((x, 3.2), 0.95, 0.1) for x in (-3.6, 0, 3.6)]
+    return dict(extra=[('placket', patch(g, 'front', edges, 1.0, 0.35))],
+                plain=[dict(name=f'button_{i}', mat='cord', **button(g, *p)) for i, p in enumerate(places)])
+
+
 def pack(sizes, gap=1.6):
     """Shelf packing into the smallest square, in centimetres."""
     best = None
@@ -676,12 +826,16 @@ def write_glb(path, meshes, extras):
     Path(path).write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(blob)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
 
 
-def export(g, path, version, extra=(), cords=(), plain=(), thick=0.2):
+RIBBED = ('collar', 'cuff_', 'waist', 'leg_')
+
+
+def export(g, path, version, extra=(), cords=(), plain=(), thick=0.2, scale=1.0):
+    """`scale` turns the sizes used here into real ones."""
     nrm = g.normals()
     parts = []
     for k, p in g.pieces.items():
         ids = g.weld[g.start[k]:g.start[k] + len(p.flat)]
-        parts.append(dict(name=k, x=g.x[ids], n=nrm[ids], flat=p.flat, tri=p.tri, mat='rib' if k in ('collar', 'cuff_l', 'cuff_r', 'waist') else 'fabric'))
+        parts.append(dict(name=k, x=g.x[ids], n=nrm[ids], flat=p.flat, tri=p.tri, mat='rib' if k.startswith(RIBBED) else 'fabric'))
     for name, q in extra:
         parts.append(dict(name=name, mat='fabric', **q))
     side, pos = pack({m['name']: np.ptp(m['flat'], axis=0) for m in parts})
@@ -718,9 +872,10 @@ def export(g, path, version, extra=(), cords=(), plain=(), thick=0.2):
         x, n, t = cord(c, 0.32)
         parts.append(dict(name=f'cord_{"lr"[i]}', x=x, n=n, tri=t, mat='cord'))
     parts += plain
+    scale /= 100
     for q in parts:
-        q['x'] = (q['x'] - centre) / 100
-    write_glb(path, parts, dict(atlasMetres=round(side / 100, 5), version=version))
+        q['x'] = (q['x'] - centre) * scale
+    write_glb(path, parts, dict(atlasMetres=round(side * scale, 5), version=version))
     print(path, 'triangles', sum(len(q['tri']) for q in parts), 'vertices', sum(len(q['x']) for q in parts), 'sheet cm', round(side, 1), 'bytes', Path(path).stat().st_size)
 
 
@@ -798,6 +953,9 @@ def zipper(g, top):
     ]
 
 
+WOMAN = dict(h=1.5, half=22.2, hem=8, arm_y=50.5, tip=(17.4, 67.4), neck=(8.4, 71.6), drop=8.2, scoop=4.2, shape=(22.9, 18.4, 31),
+             down=58, joint=(16.0, 65.0, -0.6), radius=7.0, torso=TORSO_WOMAN, limbs=dict(r=4.0, wide=15.0))
+
 # The numbers change the cut of the pattern pieces. Raise the version when a shape
 # changes: the app then moves the prints of saved designs onto the new shape.
 PRODUCTS = {
@@ -805,6 +963,12 @@ PRODUCTS = {
     'tshirt_slim': (1, lambda: tshirt(half=24.8, hem=1, arm_y=50.5, tip=(20.8, 67.2), cuff=14.6, total=21.5, cap=12.0)),
     'tshirt_oversized': (1, lambda: tshirt(half=31.5, hem=-3, arm_y=43, tip=(28.0, 65.2), cuff=20.5, total=24, cap=8.0, joint=(23, 60.5, -0.6), radius=9.5)),
     'tshirt_long': (1, lambda: tshirt(cuff=10.5, total=61, down=63, joint=(17.5, 64.2, -0.6), radius=7.0, reach=66)),
+    'tshirt_women': (1, lambda: tshirt(**WOMAN, cuff=13.4, total=15.0, cap=10.5)),
+    'long_sleeve_woman': (1, lambda: tshirt(**{**WOMAN, 'hem': 5, 'half': 22.6, 'radius': 6.0}, cuff=9.0, total=59, cap=12.0, reach=66)),
+    'baby_tshirt': (1, lambda: tshirt(h=1.7, half=25.0, hem=14, arm_y=48, tip=(20.4, 67.0), neck=(10.4, 71.0), drop=8.0, scoop=4.6, shape=(25.6, 25.0, 32),
+                                      cuff=14.5, total=20.0, cap=10.5, down=48, joint=(18.5, 65.5, -0.6), radius=8.0, reach=46,
+                                      limbs=dict(r=5.4), torso=TORSO_BABY, rib=2.8)),
+    'baby_bodysuit': (1, lambda: bodysuit()),
     'hoodie': (2, lambda: hoodie(slide=4.0)),
     'hoodie_zip': (1, lambda: hoodie(slide=4.0)),
     'hoodie_oversized': (1, lambda: hoodie(half=33.5, arm_y=34, tip=(29.5, 57.0), total=54, cap=8.0, up=8.0, waist=112, slide=6.0)),
@@ -818,4 +982,6 @@ if __name__ == '__main__':
         version, make = PRODUCTS[name]
         g = make()
         extras = hoodie_extras(g, name == 'hoodie_zip') if name.startswith('hoodie') else {}
+        if name.startswith('baby'):
+            extras = dict(baby_extras(g, snaps=name == 'baby_bodysuit'), scale=0.5)
         export(g, folder / f'{name}.glb', version, **extras)

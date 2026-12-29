@@ -22,6 +22,9 @@ const _shapeWidth = 0.14;
 const _iconWidth = 0.1;
 const _qrWidth = 0.09;
 
+/// How much of the product the page for drawings covers.
+const _pageWidth = 0.24;
+
 /// The buttons that open the studio's tools.
 class StudioToolBar extends StatelessWidget {
   const StudioToolBar({super.key, required this.studio});
@@ -83,7 +86,9 @@ class StudioToolBar extends StatelessWidget {
         (_) => DrawSheet(
           color: readableOn(studio.model.design.color),
           background: studio.model.design.color,
-          onDone: (content, width, _) => _add(context, content, width),
+          pageWidth: _pageWidth * studio.product.printScale,
+          onDone: (content, width, _) =>
+              studio.model.add(content, studio.anchorForNew(width), width),
         ),
       );
 
@@ -120,6 +125,7 @@ class StudioToolBar extends StatelessWidget {
 
   void _add(BuildContext context, ElementContent content, double width) {
     if (!context.mounted) return;
+    width *= studio.product.printScale;
     studio.model.add(content, studio.anchorForNew(width), width);
   }
 
@@ -203,6 +209,7 @@ Future<void> editElement(
         (_) => DrawSheet(
           current: old,
           currentWidth: element.width,
+          pageWidth: _pageWidth * studio.product.printScale,
           color: old.strokes.last.color,
           background: studio.model.design.color,
           onDone: (content, width, middle) {

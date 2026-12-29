@@ -71,6 +71,9 @@ class Catalog {
   /// The catalog of the app. Only read this after [shared] is done.
   static Catalog get current => _current.value!;
 
+  @visibleForTesting
+  static set current(Catalog catalog) => _current.value = catalog;
+
   /// Tells when newer products arrive from the server.
   static Listenable get changes => _current;
 

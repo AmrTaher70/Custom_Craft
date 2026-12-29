@@ -290,7 +290,7 @@ class DesignElement {
     );
   }
 
-  static const minWidth = 0.02;
+  static const minWidth = 0.01;
   static const maxWidth = 0.6;
 
   final String id;

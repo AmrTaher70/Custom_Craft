@@ -32,9 +32,8 @@ taps, and you end up with pictures that a print shop can understand at a glance.
 
 ## How it works
 
-1. **Pick a product.** T-shirts, hoodies and sweatshirts open in the 3D studio, with
-   several cuts and fabrics. Women's tops, baby clothes, a bag and a phone cover open
-   in a simpler 2D editor.
+1. **Pick a product.** T-shirts, hoodies, a sweatshirt, women's tops, baby clothes, a bag
+   and a phone cover all open in the 3D studio. Some have several cuts and fabrics.
 2. **Decorate it** with the tools below.
 3. **Keep it.** 3D designs are saved on your device while you work. You can name your
    designs, put them in folders and return to 3D designs later.
@@ -60,7 +59,7 @@ repeated as a pattern.
 
 ## Good to know
 
-- The 2D editor has fewer tools, and its designs are saved as one picture that cannot
+- Devices that cannot show 3D get a simpler 2D editor. It has fewer tools, and its designs are saved as one picture that cannot
   be edited again later.
 - AI has a daily limit for each person and for everybody together.
 - The preview has no accounts yet, so designs stay on the device they were made on.
