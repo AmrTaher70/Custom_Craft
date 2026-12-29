@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY,
+  sent TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  message TEXT NOT NULL,
+  about TEXT NOT NULL,
+  browser TEXT NOT NULL
+);

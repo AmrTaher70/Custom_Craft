@@ -1,23 +1,27 @@
 # AI server
 
-A small Cloudflare Worker that draws pictures and cuts out photos for the app. It uses Cloudflare's
+A small Cloudflare Worker that draws pictures, cuts out photos and keeps the
+team's feedback for the app. It uses Cloudflare's
 own models, so there is no key to keep.
 
 | Request | Answer |
 | --- | --- |
 | `POST /pictures` with `{"prompt": "..."}`, English or Arabic, at most 500 letters | A JPEG |
 | `POST /cutouts` with a JPEG, PNG or WebP of at most 10 MB | A PNG without its background |
+| `POST /feedback` with `{"kind": "bug", "message": "...", "about": "..."}`, at most 2,000 letters | `{}` |
 
 Anything else is refused with `{"code": "..."}`; the app has the words for each code in
 `lib/services/ai_service.dart`.
 
 - **Limits for each day**, in `wrangler.jsonc`: 15 pictures and 30 cut-outs a person, 130 and 160
-  for everybody. The free plan gives about 140 pictures a day and 5,000 cut-outs a month. After that
+  for everybody. Feedback: 30 messages a person, 300 for everybody. The free plan gives about 140 pictures a day and 5,000 cut-outs a month. After that
   it answers with errors, never with a bill, as long as the account stays on the free plan.
 - **Harmful descriptions** are refused by a safety model before anything is drawn. If it does not
   answer, nothing is drawn.
 - **Private:** photos and descriptions are neither stored nor logged. People are counted by a
   scrambled form of their internet address that changes every day.
+- **Feedback is stored** in the D1 database `custom-craft-feedback`: the message, the time, the app and
+  screen, and the name of the browser. Nothing says who sent it. `PREVIEW.md` explains how to read it.
 - **Not protected:** without accounts, anybody who knows the address can use it up to the limits.
 
 ## Where it is
@@ -30,7 +34,7 @@ Cloudflare do it after every merge: in **Workers & Pages**, open `custom-craft-a
 **Builds**, connect this repository and set the root directory to `ai_server`.
 
 A web app at another address has to be added to `WEB_APPS` in `wrangler.jsonc`, with spaces between
-addresses. Stay on the free plan to be sure that nothing costs money.
+addresses. `*` stands for one part of a name, as in the quick links of `preview.bat`. Stay on the free plan to be sure that nothing costs money.
 
 ## Work on it
 

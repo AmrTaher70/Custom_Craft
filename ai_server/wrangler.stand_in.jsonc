@@ -7,12 +7,17 @@
   "durable_objects": {
     "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }]
   },
+  "d1_databases": [
+    { "binding": "FEEDBACK", "database_name": "feedback-stand-in", "database_id": "local" }
+  ],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Allowance"] }],
   "vars": {
     "WEB_APPS": "http://127.0.0.1:8139",
     "PICTURES_PER_PERSON": 3,
     "PICTURES_FOR_ALL": 130,
     "CUTOUTS_PER_PERSON": 30,
-    "CUTOUTS_FOR_ALL": 160
+    "CUTOUTS_FOR_ALL": 160,
+    "FEEDBACK_PER_PERSON": 30,
+    "FEEDBACK_FOR_ALL": 300
   }
 }

@@ -1,8 +1,8 @@
 import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/widgets/feedback_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Marks a build that is shared for review, and collects what the team thinks.
 class PreviewBar extends StatelessWidget {
@@ -12,30 +12,31 @@ class PreviewBar extends StatelessWidget {
 
   final Widget child;
 
-  static Future<void> _sendFeedback(Size size, double pixelRatio) async {
-    final details = [
-      'What did you do, and what happened?',
-      '',
-      '',
-      '',
-      '(You can attach a screenshot.)',
-      '---',
-      'Custom Craft ${AppConfig.version}, '
-          '${kIsWeb ? 'browser on ' : ''}${defaultTargetPlatform.name}, '
-          '${size.width.round()} x ${size.height.round()} at '
-          '${pixelRatio.toStringAsFixed(1)}',
-    ].join('\r\n');
-    final email = Uri(
-      scheme: 'mailto',
-      path: AppConfig.supportEmail,
-      query: 'subject=${Uri.encodeComponent('Custom Craft preview feedback')}'
-          '&body=${Uri.encodeComponent(details)}',
+  /// The bar lies above all pages, so it needs a way to open something there.
+  static final navigator = GlobalKey<NavigatorState>();
+
+  static bool _isOpen = false;
+
+  static Future<void> _open(MediaQueryData media) async {
+    final page = navigator.currentState;
+    if (_isOpen || page == null) return;
+    _isOpen = true;
+    await showModalBottomSheet<void>(
+      context: page.context,
+      isScrollControlled: true,
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: AppColors.page,
+      builder: (_) => FeedbackSheet(
+        about: [
+          'Custom Craft ${AppConfig.version}',
+          if (AppConfig.build.isNotEmpty) AppConfig.build,
+          '${kIsWeb ? 'browser on ' : ''}${defaultTargetPlatform.name}',
+          '${media.size.width.round()} x ${media.size.height.round()} at '
+              '${media.devicePixelRatio.toStringAsFixed(1)}',
+        ].join(', '),
+      ),
     );
-    try {
-      await launchUrl(email);
-    } catch (error) {
-      debugPrint('Could not open an email: $error');
-    }
+    _isOpen = false;
   }
 
   @override
@@ -63,8 +64,7 @@ class PreviewBar extends StatelessWidget {
                       ),
                     ),
                     TextButton(
-                      onPressed: () =>
-                          _sendFeedback(media.size, media.devicePixelRatio),
+                      onPressed: () => _open(media),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.yellow,
                         visualDensity: VisualDensity.compact,

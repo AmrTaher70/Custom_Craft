@@ -8,15 +8,26 @@
   "durable_objects": {
     "bindings": [{ "name": "ALLOWANCE", "class_name": "Allowance" }]
   },
+  // What the team writes in the preview. `feedback.sql` made the table.
+  "d1_databases": [
+    {
+      "binding": "FEEDBACK",
+      "database_name": "custom-craft-feedback",
+      "database_id": "8b0f821c-63d8-4902-ad55-c74c168a1f14"
+    }
+  ],
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Allowance"] }],
   "vars": {
-    // The web pages that may use this server. Phones do not send an address.
-    "WEB_APPS": "https://amrtaher70.github.io",
+    // The web pages that may use this server: the team link, and what
+    // tool/preview.dart shares. Phones do not send an address.
+    "WEB_APPS": "https://amrtaher70.github.io https://*.trycloudflare.com http://127.0.0.1:8137",
     // For each day. The free plan allows about 140 pictures a day and 5,000
     // cut-outs a month; after that it answers with errors, not with a bill.
     "PICTURES_PER_PERSON": 15,
     "PICTURES_FOR_ALL": 130,
     "CUTOUTS_PER_PERSON": 30,
-    "CUTOUTS_FOR_ALL": 160
+    "CUTOUTS_FOR_ALL": 160,
+    "FEEDBACK_PER_PERSON": 30,
+    "FEEDBACK_FOR_ALL": 300
   }
 }

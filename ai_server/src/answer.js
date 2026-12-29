@@ -5,6 +5,9 @@ const SAFETY_MODEL = '@cf/meta/llama-guard-3-8b';
 const LONGEST_PROMPT = 500;
 const LARGEST_PHOTO = 10 * 1024 * 1024;
 
+const FEEDBACK_KINDS = ['look', '3d', 'bug', 'slow', 'idea'];
+const LONGEST_FEEDBACK = 2000;
+
 /** An answer that the app acts on. The app has its own words for each code. */
 class Refusal extends Error {
   constructor(status, code) {
@@ -17,8 +20,10 @@ class Refusal extends Error {
 /**
  * POST /pictures  {"prompt": "..."}   gives a JPEG
  * POST /cutouts   a JPEG, PNG or WebP  gives a PNG without its background
+ * POST /feedback  {"kind": "bug", "message": "...", "about": "..."}  gives {}
  *
- * Nothing that people send is stored or logged.
+ * Pictures, photos and prompts are not stored or logged. Feedback is stored,
+ * without anything that says who sent it.
  */
 export async function answer(request, env) {
   const headers = headersFor(request, env);
@@ -27,9 +32,11 @@ export async function answer(request, env) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers });
     }
-    const make = { '/pictures': makePicture, '/cutouts': makeCutout }[
-      new URL(request.url).pathname
-    ];
+    const make = {
+      '/pictures': makePicture,
+      '/cutouts': makeCutout,
+      '/feedback': keepFeedback,
+    }[new URL(request.url).pathname];
     if (!make) throw new Refusal(404, 'not_found');
     if (request.method !== 'POST') throw new Refusal(405, 'not_allowed');
     const [body, type] = await make(request, env);
@@ -50,7 +57,7 @@ function headersFor(request, env) {
   const origin = request.headers.get('Origin');
   const headers = { 'Cache-Control': 'no-store', Vary: 'Origin' };
   if (!origin) return headers;
-  if (!env.WEB_APPS.split(' ').includes(origin)) return null;
+  if (!env.WEB_APPS.split(' ').some((app) => isAt(app, origin))) return null;
   return {
     ...headers,
     'Access-Control-Allow-Origin': origin,
@@ -58,6 +65,17 @@ function headersFor(request, env) {
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
   };
+}
+
+/** `https://*.example.com` stands for every name directly below example.com. */
+function isAt(app, origin) {
+  const [start, end] = app.split('*');
+  if (end === undefined) return app === origin;
+  return (
+    origin.startsWith(start) &&
+    origin.endsWith(end) &&
+    /^[a-z0-9-]+$/.test(origin.slice(start.length, -end.length))
+  );
 }
 
 async function makePicture(request, env) {
@@ -147,6 +165,42 @@ function isPhoto(bytes) {
     starts('\x89PNG') ||
     (starts('RIFF') && starts('WEBP', 8))
   );
+}
+
+async function keepFeedback(request, env) {
+  const text = await request.text();
+  let sent;
+  try {
+    sent = JSON.parse(text);
+  } catch {
+    // Handled below.
+  }
+  const { kind, message, about } = sent ?? {};
+  if (
+    !FEEDBACK_KINDS.includes(kind) ||
+    typeof message !== 'string' ||
+    !message.trim() ||
+    typeof about !== 'string'
+  ) {
+    throw new Refusal(400, 'no_feedback');
+  }
+  if (message.length > LONGEST_FEEDBACK) {
+    throw new Refusal(400, 'feedback_too_long');
+  }
+  await withAllowance(request, env, 'FEEDBACK', () =>
+    env.FEEDBACK.prepare(
+      'INSERT INTO feedback (sent, kind, message, about, browser) VALUES (?, ?, ?, ?, ?)',
+    )
+      .bind(
+        new Date().toISOString(),
+        kind,
+        message.trim(),
+        about.slice(0, 200),
+        (request.headers.get('User-Agent') ?? '').slice(0, 300),
+      )
+      .run(),
+  );
+  return ['{}', 'application/json'];
 }
 
 async function withAllowance(request, env, kind, make) {

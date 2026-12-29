@@ -9,6 +9,7 @@ import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/cloud_designs.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/ai_service.dart';
+import 'package:custom_craft/services/feedback_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -42,6 +43,7 @@ class CustomCraftApp extends StatelessWidget {
     required this.storage,
     this.accountService,
     this.aiService,
+    this.feedbackService,
     this.cloudDesigns,
     this.pictureSaver = const PictureSaver(),
     this.createRenderer = LazyRenderer.new,
@@ -52,6 +54,7 @@ class CustomCraftApp extends StatelessWidget {
   final DesignStorage storage;
   final AccountService? accountService;
   final AiService? aiService;
+  final FeedbackService? feedbackService;
   final CloudDesigns? cloudDesigns;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
@@ -67,6 +70,7 @@ class CustomCraftApp extends StatelessWidget {
               accountService ?? AccountService(ApiClient(session), session),
         ),
         Provider(create: (_) => aiService ?? AiService()),
+        Provider(create: (_) => feedbackService ?? FeedbackService()),
         Provider(create: (_) => pictureSaver),
         ChangeNotifierProvider(create: (_) => DesignModel()),
         ChangeNotifierProvider(create: (_) => StudioModel()),
@@ -100,6 +104,7 @@ class CustomCraftApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Custom Craft',
         debugShowCheckedModeBanner: false,
+        navigatorKey: PreviewBar.navigator,
         theme: buildAppTheme(),
         // A mouse can also drag the rows that scroll sideways.
         scrollBehavior: const MaterialScrollBehavior().copyWith(

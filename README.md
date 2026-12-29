@@ -102,20 +102,9 @@ flutter test
 
 ## Share a preview
 
-The newest version on `master` is at https://amrtaher70.github.io/Custom_Craft/ for anyone with the
-link. Every merge updates it after a few minutes, see `.github/workflows/preview.yml`. To take it down, choose
-"Unpublish site" on the same page.
-
-To show work that is not merged yet, use a temporary public link from a Windows PC:
-
-1. Once: install Flutter, then run `winget install --id Cloudflare.cloudflared`.
-2. Double-click `preview.bat` and wait for the `Public` address.
-3. Press `R` to rebuild after a change, `Q` to stop. The link changes on every start and works
-   only while the window is open.
-
-Anyone with the link can open it. `preview.bat --allowed-mail name@example.com` limits it to
-listed people. `preview.bat --local` makes no link. A Cloudflare tunnel of your own, with a fixed address:
-`preview.bat --tunnel NAME --address https://preview.example.com`.
+The newest version on `master` is at https://amrtaher70.github.io/Custom_Craft/ for anyone with the link.
+To show work that is not merged yet, double-click `preview.bat` on a Windows PC. `PREVIEW.md` explains
+both, their limits, and where the team's feedback arrives.
 
 ## Where things are
 
