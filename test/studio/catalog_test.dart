@@ -209,7 +209,9 @@ void _checkCatalog(Catalog Function() read) {
           expect(garment.partIndexOf(value), isNonNegative, reason: value);
         }
         // New prints need cloth at the place where they go.
-        for (final side in [ProductSide.front, ProductSide.back]) {
+        // Not on the back of a phone cover, which is its inside.
+        for (final side in [ProductSide.front, ProductSide.back]
+            .where(product.export.sides.contains)) {
           expect(
             garment.raycast(
               StudioView(

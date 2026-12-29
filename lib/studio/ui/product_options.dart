@@ -158,7 +158,7 @@ class FabricOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     if (studio.product.fabrics.length < 2) return const SizedBox.shrink();
     return _Option(
-      title: 'Fabric',
+      title: studio.product.fabricTitle,
       studio: studio,
       builder: (model) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,9 +176,9 @@ class FabricOptions extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Gaps.s),
-          const Text(
-            'Shows how the fabric looks. The print shop decides which '
-            'materials it can offer.',
+          Text(
+            'Shows how the ${studio.product.fabricTitle.toLowerCase()} looks. '
+            'The print shop decides which materials it can offer.',
             style: AppTextStyles.small,
           ),
         ],

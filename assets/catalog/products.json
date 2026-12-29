@@ -31,6 +31,24 @@
       "tileMetres": 0.07,
       "roughness": 1.0,
       "bump": 0.9
+    },
+    {
+      "id": "matte",
+      "name": "Matte",
+      "texture": "assets/fabrics/matte",
+      "tileMetres": 0.03,
+      "roughness": 0.6,
+      "bump": 0.4,
+      "shine": 0.2
+    },
+    {
+      "id": "glossy",
+      "name": "Glossy",
+      "texture": "assets/fabrics/glossy",
+      "tileMetres": 0.03,
+      "roughness": 0.18,
+      "bump": 0.0,
+      "shine": 0.5
     }
   ],
   "rib": {
@@ -189,49 +207,113 @@
       "id": "long_sleeve_woman",
       "name": "Long Sleeve Woman",
       "category": "women",
-      "picture": "assets/images/products/long_sleeve_woman_front.webp",
       "photos": {
         "front": "assets/images/long_sleeve_woman_front.webp",
         "back": "assets/images/long_sleeve_woman_back.webp",
         "frontGrey": 128,
         "backGrey": 103
-      }
+      },
+      "fabrics": ["cotton", "polyester"],
+      "sizes": ["S", "M", "L", "XL", "XXL"],
+      "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#B87193",
+      "styles": [
+        {
+          "id": "fitted",
+          "name": "Fitted",
+          "note": "Follows the waist, long sleeves",
+          "fit": "Fitted",
+          "model": "assets/models/long_sleeve_woman.glb",
+          "modelVersion": 1,
+          "extent": [0.962, 0.649, 0.254],
+          "picture": "assets/images/products/long_sleeve_woman.webp",
+          "chestHeight": 0.1
+        }
+      ]
     },
     {
       "id": "tshirt_women",
       "name": "T-Shirt Women",
       "category": "women",
-      "picture": "assets/images/products/front_tshirt_woman.webp",
       "photos": {
         "front": "assets/images/front_tshirt_woman.webp",
         "back": "assets/images/tshirt_woman_back.webp",
         "frontGrey": 145,
         "backGrey": 147
-      }
+      },
+      "fabrics": ["cotton", "polyester"],
+      "sizes": ["S", "M", "L", "XL", "XXL"],
+      "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#95A6DB",
+      "styles": [
+        {
+          "id": "fitted",
+          "name": "Fitted",
+          "note": "Follows the waist, short sleeves",
+          "fit": "Fitted",
+          "model": "assets/models/tshirt_women.glb",
+          "modelVersion": 1,
+          "extent": [0.529, 0.618, 0.253],
+          "picture": "assets/images/products/tshirt_women.webp",
+          "chestHeight": 0.08
+        }
+      ]
     },
     {
       "id": "baby_tshirt",
       "name": "Baby T-shirt",
       "category": "baby",
-      "picture": "assets/images/products/baby_shirt_front.webp",
       "photos": {
         "front": "assets/images/baby_shirt_front.webp",
         "back": "assets/images/baby_shirt_back.webp",
         "frontGrey": 137,
         "backGrey": 134
-      }
+      },
+      "fabrics": ["cotton"],
+      "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#F7C948",
+      "printScale": 0.6,
+      "styles": [
+        {
+          "id": "buttoned",
+          "name": "Buttoned",
+          "note": "Round neck with three buttons",
+          "model": "assets/models/baby_tshirt.glb",
+          "modelVersion": 1,
+          "extent": [0.343, 0.273, 0.147],
+          "picture": "assets/images/products/baby_tshirt.webp",
+          "chestHeight": -0.055,
+          "overlays": {"placket": "front"}
+        }
+      ]
     },
     {
       "id": "baby_bodysuit",
       "name": "Baby Bodysuit",
       "category": "baby",
-      "picture": "assets/images/products/baby_front.webp",
       "photos": {
         "front": "assets/images/baby_front.webp",
         "back": "assets/images/baby_back.webp",
         "frontGrey": 132,
         "backGrey": 110
-      }
+      },
+      "fabrics": ["cotton"],
+      "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#98C6C1",
+      "printScale": 0.6,
+      "styles": [
+        {
+          "id": "short_sleeve",
+          "name": "Short sleeve",
+          "note": "Closes with snaps between the legs",
+          "model": "assets/models/baby_bodysuit.glb",
+          "modelVersion": 1,
+          "extent": [0.351, 0.371, 0.144],
+          "picture": "assets/images/products/baby_bodysuit.webp",
+          "chestHeight": -0.01,
+          "overlays": {"placket": "front"}
+        }
+      ]
     },
     {
       "id": "bag",
@@ -270,7 +352,26 @@
         "back": "assets/images/phone.png",
         "frontGrey": 136,
         "backGrey": 136
-      }
+      },
+      "fabrics": ["matte", "glossy"],
+      "fabricTitle": "Finish",
+      "colors": ["#F4F2EC", "#1F201F", "#8D8F8C", "#1E454E", "#95A6DB", "#98C6C1", "#698360", "#F7C948", "#F58A2B", "#E44453", "#B87193", "#E7C4C8", "#B7A798"],
+      "pictureColor": "#1E454E",
+      "printScale": 0.34,
+      "sides": ["front", "back"],
+      "export": {"sides": ["front"]},
+      "styles": [
+        {
+          "id": "classic",
+          "name": "Classic",
+          "note": "Hard cover with raised edges",
+          "model": "assets/models/phone_cover.glb",
+          "modelVersion": 1,
+          "extent": [0.076, 0.152, 0.012],
+          "picture": "assets/images/products/phone_cover.webp",
+          "chestHeight": -0.01
+        }
+      ]
     }
   ]
 }

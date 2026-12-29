@@ -62,8 +62,14 @@ class PrintPainter {
                 .texCoords![garment.vertexOf(corner) * 2 + k],
   ]);
 
+  /// In metres. Small products are sewn with finer seams than a shirt.
+  late final double _seamWidth =
+      0.0022 * math.min(1, garment.min.distanceTo(garment.max) / 0.9);
+
   /// A thin shadow where pieces are sewn together.
   void _paintSeams(Canvas canvas, double size) {
+    // A phone cover is cast in one piece.
+    if (garment.seamPartner.every((edge) => edge < 0)) return;
     canvas
       ..save()
       ..scale(size)
@@ -72,7 +78,7 @@ class PrintPainter {
         _seams,
         Paint()
           ..color = const Color(0x40000000)
-          ..strokeWidth = 0.0022 / garment.textureMetres
+          ..strokeWidth = _seamWidth / garment.textureMetres
           ..strokeCap = StrokeCap.round,
       )
       ..restore();

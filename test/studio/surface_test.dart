@@ -115,6 +115,24 @@ void main() {
     }
   });
 
+  test('a phone cover is printed on the outside, over the edge as well', () {
+    final cover = Garment.fromGlb(
+      File('assets/models/phone_cover.glb').readAsBytesSync(),
+    );
+    final inside = Ray.originDirection(Vector3(0, 0, -1), Vector3(0, 0, 1));
+    expect(cover.raycast(inside), isNull);
+    final camera = Ray.originDirection(
+      Vector3(-0.0166, 0.055, 1),
+      Vector3(0, 0, -1),
+    );
+    expect(cover.raycast(camera), isNull, reason: 'the opening');
+    for (final (x, size) in [(0.0, 0.06), (0.03, 0.02)]) {
+      final hit = look(cover, Vector3(x, -0.02, 1), Vector3(x, -0.02, 0));
+      final patch = ClothMap(cover, anchorOf(cover, hit), size, size).patch();
+      expect(coverageOf(patch), closeTo(1, 0.09), reason: '$size at $x');
+    }
+  });
+
   test('a print crosses a seam without a step', () {
     final hit = look(tshirt, Vector3(2, -0.15, 0), Vector3(0, -0.15, 0));
     final map = ClothMap(tshirt, anchorOf(tshirt, hit), 0.2, 0.2);

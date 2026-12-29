@@ -1,6 +1,6 @@
 # Current phase
 
-**Phase 9: final testing and performance**
+**Phase 9: final testing and performance, and 3D models for the last five products**
 Approval: the owner asked for the new phase, and with that approved Phase 8 (commit `8e3dae6`), on
 29 December 2026.
 Updated: 29 December 2026
@@ -16,6 +16,13 @@ Updated: 29 December 2026
   - Screen readers did not find the Feedback button, and the text field had no name
 - The Android app has its own ID, `com.customcraft.app`, and takes a signing key. See `ANDROID_RELEASE.md`
 
+- Asked for by the owner on 29 December 2026: the women's T-shirt and long sleeve, the baby T-shirt and
+  bodysuit, and the phone cover have real 3D models. All nine products are 3D now
+  - Small products start with smaller prints, finer seams and a smaller page to draw on
+  - The phone cover has a finish, matte or glossy, instead of a fabric
+  - Designs that were made in 2D still open as the pictures they are. The 2D editor stays for devices
+    without 3D and for products that only have photos
+
 ## Waiting for the owner
 
 - Approval of Phase 9
@@ -24,11 +31,12 @@ Updated: 29 December 2026
 - The signing key, before the first release in the store
 - Accounts and designs in the account (Phase 5) stay off until there is a server for them, see
   `SERVER_DESIGNS.md`
-- Real measurements for the size guide
+- Real measurements for the size guide, and the sizes of the baby clothes. They have none yet
+- Which phones the cover is for. The model is no particular phone
 
 ## Checked
 
-- 227 automated tests of the app and 17 of the server
+- 228 automated tests of the app and 17 of the server
 - Web, phone size: all nine products, styles, colors, text, photos (JPEG, transparent PNG, SVG), library,
   drawing, QR code, an AI picture, border and shadow, layers (rename, lock, hide), history, undo and redo,
   turning, pinch zoom, all sides, export, saving, reopening after a reload, copies, names and deleting
@@ -66,7 +74,7 @@ Updated: 29 December 2026
 - Without the AI server, background removal works for plain backgrounds only
 - **The size guide has no numbers.** They must be measured on real products
 - The fabrics are looks. The print shop decides what it can offer
-- Caps and mugs are not there yet. Women's, baby and cover products stay 2D
+- Caps and mugs are not there yet
 - In the emulator (no graphics card) a changed print can take 25 seconds. The newest
   Android emulator crashes with the 3D engine; use 36.1.9
 - A text or shape in the same color as the product cannot be seen after the product's color changes. The

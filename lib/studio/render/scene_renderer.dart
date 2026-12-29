@@ -57,7 +57,6 @@ class SceneRenderer implements ProductRenderer {
     shadowDepthBias: 0.004,
     shadowMapResolution: 1024,
   );
-  static const _clothShine = 0.1;
   late Garment _garment;
 
   /// A product that waits for its print.
@@ -80,12 +79,11 @@ class SceneRenderer implements ProductRenderer {
     for (final name in ['fabric', 'rib'])
       name: PhysicallyBasedMaterial()
         ..metallicFactor = 0
-        ..specular = _clothShine
         ..baseColorTexture = _print,
     for (final name in ['inside', 'cord'])
       name: PhysicallyBasedMaterial()
         ..metallicFactor = 0
-        ..specular = _clothShine,
+        ..specular = 0.1,
     'zip': PhysicallyBasedMaterial()
       ..metallicFactor = 0.6
       ..roughnessFactor = 0.35
@@ -138,6 +136,8 @@ class SceneRenderer implements ProductRenderer {
       _scene
         ..removeAll()
         ..addAll(parts);
+      // On something as small as a phone cover, shadows only leave stripes.
+      _light.castsShadow = garment.min.distanceTo(garment.max) > 0.25;
       _next = null;
       if (!_isWarm) {
         _isWarm = true;
@@ -168,6 +168,7 @@ class SceneRenderer implements ProductRenderer {
           scale: Vector2.all(cloth.textureMetres / look.tileMetres),
         )
         ..normalScale = look.bump
+        ..specular = look.shine
         ..roughnessFactor = look.roughness;
     }
     _materials['inside']!
