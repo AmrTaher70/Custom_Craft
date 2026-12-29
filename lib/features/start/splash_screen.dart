@@ -57,8 +57,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
-    // Browsers show the first page of web/index.html during the download. The
-    // app takes over from there, without an opening in between.
+    // Browsers show the logo of web/index.html until the pictures are here.
     if (kIsWeb) WidgetsBinding.instance.deferFirstFrame();
   }
 
@@ -74,6 +73,14 @@ class _SplashScreenState extends State<SplashScreen>
     final session = context.read<Session>();
     await (session.load(), Catalog.shared()).wait;
     if (!mounted) return;
+    // Browsers also open the app when a page is loaded again. The animation is
+    // for the first visit, after the long download.
+    final isOpening = !kIsWeb || !session.introSeen;
+    if (isOpening) {
+      if (session.introSeen) _animation.duration = _shortDuration;
+      await _play();
+      if (!mounted) return;
+    }
     if (kIsWeb) {
       // Home shows these. They arrive while people read the introduction.
       for (final product in Catalog.current.offered) {
@@ -84,24 +91,12 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         );
       }
-      if (!session.introSeen) {
-        await Future.wait([
-          for (final picture in [AssetsData.introHoodie, AssetsData.rocket])
-            precacheImage(AssetImage(picture), context),
-        ]);
-      }
-    } else {
-      if (session.introSeen) _animation.duration = _shortDuration;
-      await _play();
-    }
-    if (!mounted) return;
-    // On the web nothing of the 3D view is here yet. It comes while people look
-    // around, but not during the move to the next page.
-    if (kIsWeb) {
+      // On the web nothing of the 3D view is here yet. It comes while people
+      // look around, but not during the move to the next page.
       Timer(const Duration(milliseconds: 800), LazyRenderer.prefetch);
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => WidgetsBinding.instance.allowFirstFrame(),
-      );
+      if (!isOpening) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _show());
+      }
     }
     restartAt(
       context,
@@ -110,23 +105,31 @@ class _SplashScreenState extends State<SplashScreen>
           : session.introSeen
               ? firstPageForGuests()
               : const IntroScreen(),
-      isInstant: kIsWeb,
+      isInstant: !isOpening,
       revealFrom:
           MediaQuery.of(context).disableAnimations ? null : _logoAlignment,
     );
   }
 
+  /// Lets browsers take away the logo of web/index.html.
+  void _show() {
+    if (kIsWeb) WidgetsBinding.instance.allowFirstFrame();
+  }
+
   Future<void> _play() async {
     if (MediaQuery.of(context).disableAnimations) {
+      _show();
       _animation.value = 1;
       return Future<void>.delayed(const Duration(seconds: 1));
     }
     // Decoding pictures during the animation would make it stutter.
     await Future.wait([
-      for (final product in AssetsData.introProducts)
-        precacheImage(AssetImage(product), context),
+      for (final picture in [...AssetsData.introProducts, AssetsData.rocket])
+        precacheImage(AssetImage(picture), context),
     ]);
-    if (mounted) await _animation.forward().orCancel.catchError((_) {});
+    if (!mounted) return;
+    _show();
+    await _animation.forward().orCancel.catchError((_) {});
   }
 
   @override
