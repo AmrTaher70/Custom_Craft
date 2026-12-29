@@ -7,6 +7,7 @@ import 'package:custom_craft/features/account/forgot_password_screen.dart';
 import 'package:custom_craft/features/account/sign_up_screen.dart';
 import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/services/account_service.dart';
+import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/widgets/app_text_field.dart';
 import 'package:custom_craft/widgets/form_submitter.dart';
 import 'package:custom_craft/widgets/submit_button.dart';
@@ -119,7 +120,10 @@ class _LoginScreenState extends State<LoginScreen> with FormSubmitter {
         ),
         Center(
           child: TextButton(
-            onPressed: () => restartAt(context, const HomeScreen()),
+            onPressed: () {
+              context.read<Session>().continueAsGuest();
+              restartAt(context, const HomeScreen());
+            },
             child: const Text('Continue without an account'),
           ),
         ),

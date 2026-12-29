@@ -76,6 +76,7 @@ void main() {
       await tester.tap(find.text('Continue without an account'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);
+      expect(app.session.isGuest, isTrue);
     });
   });
 

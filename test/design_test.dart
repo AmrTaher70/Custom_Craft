@@ -214,6 +214,14 @@ void main() {
     expect(saved.designs, hasLength(1));
   });
 
+  test('a design that is only a picture gets the name of its product',
+      () async {
+    final saved = SavedDesignsModel(MemoryDesignStorage());
+    await saved.showDesignsOf(null);
+    await saved.add(testPicture, name: 'Baby Bodysuit');
+    expect(saved.designs.single.name, 'Baby Bodysuit');
+  });
+
   test('a design that cannot be stored is still shown', () async {
     final saved = SavedDesignsModel(MemoryDesignStorage()..isFull = true);
     await saved.showDesignsOf(null);

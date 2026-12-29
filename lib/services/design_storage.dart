@@ -131,28 +131,33 @@ class HiveDesignStorage implements DesignStorage {
   @override
   Future<List<SavedDesign>> load(String owner) async {
     final (pictures, projects) = (await _pictures, await _projects);
-    final prefix = _prefix(owner);
-    final designs = <SavedDesign>[];
-    for (final key in {
-      ..._keysOf(pictures, owner),
-      ..._keysOf(projects, owner),
-    }) {
-      final image = await pictures.get(key);
-      final project = await _project(key);
-      if (image == null && project == null) continue;
-      final (name, folder) = await _label(key);
-      designs.add(
-        SavedDesign(
-          id: key.substring(prefix.length),
-          image: image,
-          project: project,
-          givenName: name,
-          folder: folder,
-          isUnreadable: project == null && projects.containsKey(key),
-        ),
-      );
-    }
-    return designs..sort((a, b) => a.editedAt.compareTo(b.editedAt));
+    // All at once: browsers take some milliseconds for each answer.
+    final designs = await [
+      for (final key in {
+        ..._keysOf(pictures, owner),
+        ..._keysOf(projects, owner),
+      })
+        _design(owner, key),
+    ].wait;
+    return designs.nonNulls.toList()
+      ..sort((a, b) => a.editedAt.compareTo(b.editedAt));
+  }
+
+  Future<SavedDesign?> _design(String owner, String key) async {
+    final (image, project, (name, folder)) = await (
+      _pictures.then((box) => box.get(key)),
+      _project(key),
+      _label(key),
+    ).wait;
+    if (image == null && project == null) return null;
+    return SavedDesign(
+      id: key.substring(_prefix(owner).length),
+      image: image,
+      project: project,
+      givenName: name,
+      folder: folder,
+      isUnreadable: project == null && (await _projects).containsKey(key),
+    );
   }
 
   Future<DesignDocument?> _project(String key) async {

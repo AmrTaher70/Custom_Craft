@@ -225,7 +225,7 @@ flutter build web --release
 flutter build apk --release
 ```
 
-- `flutter analyze` reports 98 notes on 3.50.4 today, all about the Material package move.
+- `flutter analyze` reports 99 notes on 3.50.4 today, all about the Material package move.
   Add no new ones.
 - Unit tests: JSON in both directions, painting (compare small pictures), picking, history.
 - Browser test at 390 x 844 with touch: add, drag, turn, zoom, save, reopen, with screenshots.

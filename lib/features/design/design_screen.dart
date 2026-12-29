@@ -56,7 +56,8 @@ class _DesignScreenState extends State<DesignScreen> {
           mimeType: 'image/png',
         ).saveTo('design_image.png');
       }
-      final isStored = await savedDesigns.add(picture);
+      final isStored =
+          await savedDesigns.add(picture, name: design.product.name);
       if (!mounted) return;
       if (isStored) design.markSaved();
       showMessage(

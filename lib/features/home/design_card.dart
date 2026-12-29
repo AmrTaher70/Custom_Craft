@@ -16,7 +16,12 @@ class DesignPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (design.image) {
-        final image? => Image.memory(image, excludeFromSemantics: true),
+        final image? => Image.memory(
+            image,
+            // Not larger than it is shown, which makes long lists lighter.
+            cacheHeight: (240 * MediaQuery.devicePixelRatioOf(context)).round(),
+            excludeFromSemantics: true,
+          ),
         null => Image.asset(
             design.product?.picture ?? AssetsData.logo,
             excludeFromSemantics: true,

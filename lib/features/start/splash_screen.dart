@@ -100,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
     }
     restartAt(
       context,
-      session.isLoggedIn
+      session.isLoggedIn || session.isGuest
           ? const HomeScreen()
           : session.introSeen
               ? firstPageForGuests()

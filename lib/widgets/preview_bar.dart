@@ -79,14 +79,19 @@ class PreviewBar extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: MediaQuery(
-            data: media.removePadding(removeTop: true).copyWith(
-                  size: Size(
-                    media.size.width,
-                    media.size.height - _height - media.padding.top,
+          // Pages hide what lies below them from screen readers. Without a node
+          // of their own, that would include this bar.
+          child: Semantics(
+            container: true,
+            child: MediaQuery(
+              data: media.removePadding(removeTop: true).copyWith(
+                    size: Size(
+                      media.size.width,
+                      media.size.height - _height - media.padding.top,
+                    ),
                   ),
-                ),
-            child: child,
+              child: child,
+            ),
           ),
         ),
       ],
