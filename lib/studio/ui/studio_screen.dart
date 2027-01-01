@@ -248,7 +248,7 @@ class _StudioScreenState extends State<StudioScreen>
       final picture = await _studio.takePicture();
       final isStored = await _keep(picture: picture);
       if (!mounted) return;
-      if (isStored) showMessage(context, 'Design saved');
+      if (isStored) showMessage(context, 'Design saved', isShort: true);
       final wantsExport = await openPage<bool>(context, _picturePage(picture));
       if (mounted && (wantsExport ?? false)) _export();
     } catch (error) {
@@ -259,19 +259,17 @@ class _StudioScreenState extends State<StudioScreen>
     }
   }
 
-  Widget _picturePage(Uint8List picture) => Builder(
-        builder: (context) => SavedDesignScreen(
-          design: DesignSubject(
-            image: picture,
-            product: _studio.product,
-            color: _model.design.color,
-            name: _saved.design(_model.design.id)?.name ?? _studio.product.name,
-            document: _model.design,
-            loadPhotos: () async => _model.images,
-          ),
-          onEdit: () => Navigator.pop(context),
-          onExport: () => Navigator.pop(context, true),
+  Widget _picturePage(Uint8List picture) => SavedDesignScreen(
+        design: DesignSubject(
+          image: picture,
+          product: _studio.product,
+          color: _model.design.color,
+          name: _saved.design(_model.design.id)?.name ?? _studio.product.name,
+          document: _model.design,
+          loadPhotos: () async => _model.images,
         ),
+        onEdit: () => Navigator.pop(context),
+        onExport: () => Navigator.pop(context, true),
       );
 
   @override

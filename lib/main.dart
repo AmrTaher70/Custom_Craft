@@ -64,7 +64,7 @@ class CustomCraftApp extends StatelessWidget {
   final FeedbackService? feedbackService;
   final CloudDesigns? cloudDesigns;
   final ShopSearch? shopSearch;
-  final PrintShopSource? printShops;
+  final PrintShopDirectory? printShops;
   final DeviceLocation deviceLocation;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
@@ -83,7 +83,7 @@ class CustomCraftApp extends StatelessWidget {
         Provider(create: (_) => feedbackService ?? FeedbackService()),
         Provider(create: (_) => pictureSaver),
         Provider(create: (_) => shopSearch ?? ShopSearch()),
-        Provider(create: (_) => printShops ?? OvertureShops()),
+        Provider(create: (_) => printShops ?? PrintShopDirectory.standard()),
         Provider.value(value: deviceLocation),
         ChangeNotifierProxyProvider<Session, LocationModel>(
           create: (_) => LocationModel(),

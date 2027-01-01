@@ -9,7 +9,7 @@ enum PrintMethod {
   embroidery('Embroidery', 'Sewn with thread'),
   vinyl('Vinyl', 'Cut from colored film'),
   heat('Heat transfer', 'Pressed on from paper or film'),
-  uv('UV printing', 'For hard things such as phone covers');
+  uv('UV printing', 'Ink hardened with light');
 
   const PrintMethod(this.label, this.note);
 
@@ -19,6 +19,15 @@ enum PrintMethod {
   static PrintMethod? byName(Object? name) =>
       values.where((method) => method.name == name).firstOrNull;
 }
+
+/// The kind of thing that a product is, as print shops list it.
+String printKind(String productId) => switch (productId) {
+      'tshirt' || 'tshirt_women' => 'tshirt',
+      'long_sleeve_woman' => 'long_sleeve',
+      'baby_tshirt' || 'baby_bodysuit' => 'baby',
+      'cover' => 'phone_cover',
+      _ => productId,
+    };
 
 /// What a print shop needs from a file, as the shop itself has said. Without
 /// it, files are made for general use.
@@ -60,45 +69,73 @@ class PrintRequirements {
   final String? notes;
 }
 
-/// What a shop has confirmed about itself. Everything can be missing, and what
-/// is missing is not known.
+/// What a shop says about itself, and where it said so. Everything else can be
+/// missing, and what is missing is not known.
 @immutable
-class ConfirmedFacts {
-  const ConfirmedFacts({
+class ShopFacts {
+  const ShopFacts({
     required this.on,
+    this.website,
     this.methods = const [],
+    this.products = const {},
+    this.prices = const {},
+    this.minPieces,
     this.whatsApp,
     this.hours,
-    this.smallestOrder,
-    this.price,
     this.turnaround,
+    this.delivery,
+    this.deliversTo = const {},
+    this.note,
     this.requirements,
   });
 
-  factory ConfirmedFacts.fromJson(Map<String, dynamic> json) => ConfirmedFacts(
-        on: DateTime.parse(json['confirmedOn'] as String),
+  factory ShopFacts.fromJson(Map<String, dynamic> json) => ShopFacts(
+        on: DateTime.parse(json['checkedOn'] as String),
+        website: webLink(json['source']),
         methods: [
           for (final name in json['methods'] as List? ?? const [])
             if (PrintMethod.byName(name) case final method?) method,
         ],
+        products: {...(json['products'] as List? ?? const []).cast<String>()},
+        prices: (json['prices'] as Map? ?? const {}).cast(),
+        minPieces: json['minPieces'] as int?,
         whatsApp: json['whatsApp'] as String?,
         hours: json['hours'] as String?,
-        smallestOrder: json['smallestOrder'] as String?,
-        price: json['price'] as String?,
         turnaround: json['turnaround'] as String?,
+        delivery: json['delivery'] as String?,
+        deliversTo: {
+          ...(json['deliversTo'] as List? ?? const []).cast<String>(),
+        },
+        note: json['note'] as String?,
         requirements: switch (json['requirements']) {
           final Map<String, dynamic> json => PrintRequirements.fromJson(json),
           _ => null,
         },
       );
 
+  /// When it was read or said.
   final DateTime on;
+
+  /// The page of the shop that says it. Null when the shop told us directly.
+  final Uri? website;
   final List<PrintMethod> methods;
+
+  /// See [printKind].
+  final Set<String> products;
+
+  /// In words, by the kind of product.
+  final Map<String, String> prices;
+
+  /// The smallest order.
+  final int? minPieces;
   final String? whatsApp;
   final String? hours;
-  final String? smallestOrder;
-  final String? price;
   final String? turnaround;
+  final String? delivery;
+
+  /// Codes of countries.
+  final Set<String> deliversTo;
+  final String? note;
   final PrintRequirements? requirements;
 }
 
@@ -111,7 +148,14 @@ enum ClothesHint {
   listing,
 }
 
-/// A business that prints, as a public map describes it.
+Uri? webLink(Object? link) {
+  final url = link is String ? Uri.tryParse(link) : null;
+  return url != null && (url.isScheme('https') || url.isScheme('http'))
+      ? url
+      : null;
+}
+
+/// A business that prints.
 @immutable
 class PrintShop {
   const PrintShop({
@@ -120,30 +164,37 @@ class PrintShop {
     required this.latitude,
     required this.longitude,
     this.isRough = false,
+    this.isOnline = false,
+    this.area,
     this.address,
     this.phones = const [],
     this.website,
     this.social,
     this.clothes,
     this.namedMethods = const [],
-    this.confirmed,
+    this.facts,
   });
 
   factory PrintShop.fromJson(
     Map<String, dynamic> json, {
     Map<String, dynamic>? confirmed,
   }) {
-    final [latitude, longitude] = (json['at'] as List).cast<num>();
+    // Shops that only work online have no place.
+    final [latitude, longitude] =
+        (json['at'] as List? ?? const [0, 0]).cast<num>();
+    final facts = confirmed ?? json['facts'] as Map<String, dynamic>?;
     return PrintShop(
       id: json['id'] as String,
       name: json['name'] as String,
       latitude: latitude.toDouble(),
       longitude: longitude.toDouble(),
       isRough: json['rough'] as bool? ?? false,
+      isOnline: json['isOnline'] as bool? ?? false,
+      area: json['area'] as String?,
       address: json['address'] as String?,
       phones: (json['phones'] as List? ?? const []).cast(),
-      website: _link(json['website']),
-      social: _link(json['social']),
+      website: webLink(json['website']),
+      social: webLink(json['social']),
       clothes: ClothesHint.values
           .where((hint) => hint.name == json['clothes'])
           .firstOrNull,
@@ -151,15 +202,8 @@ class PrintShop {
         for (final name in json['methods'] as List? ?? const [])
           if (PrintMethod.byName(name) case final method?) method,
       ],
-      confirmed: confirmed == null ? null : ConfirmedFacts.fromJson(confirmed),
+      facts: facts == null ? null : ShopFacts.fromJson(facts),
     );
-  }
-
-  static Uri? _link(Object? link) {
-    final url = link is String ? Uri.tryParse(link) : null;
-    return url != null && (url.isScheme('https') || url.isScheme('http'))
-        ? url
-        : null;
   }
 
   final String id;
@@ -170,6 +214,12 @@ class PrintShop {
   /// Whether the place is only somewhere in its city, so that a distance would
   /// be wrong.
   final bool isRough;
+
+  /// Whether it takes orders online only, so that nobody can walk in.
+  final bool isOnline;
+
+  /// Such as "Nasr City, Cairo".
+  final String? area;
   final String? address;
 
   /// With the code of the country, such as +20.
@@ -183,15 +233,13 @@ class PrintShop {
   /// What its name mentions. The shop has to confirm it.
   final List<PrintMethod> namedMethods;
 
-  /// Null as long as nobody has asked the shop.
-  final ConfirmedFacts? confirmed;
+  /// Null as long as only a map knows the shop.
+  final ShopFacts? facts;
 
-  bool get isForClothes =>
-      clothes != null ||
-      (confirmed?.methods.any((method) => method != PrintMethod.uv) ?? false);
+  /// Whether the shop says that it prints on [kind], see [printKind].
+  bool prints(String kind) => facts?.products.contains(kind) ?? false;
 
-  /// What the shop confirmed, or else what its name mentions.
-  List<PrintMethod> get methods => confirmed?.methods.isNotEmpty ?? false
-      ? confirmed!.methods
-      : namedMethods;
+  /// What the shop says it can do, or else what its name mentions.
+  List<PrintMethod> get methods =>
+      facts?.methods.isNotEmpty ?? false ? facts!.methods : namedMethods;
 }

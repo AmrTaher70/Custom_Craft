@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 /// A page that uses the whole width of a large window.
 abstract interface class WidePage {}
 
+/// A [Builder] of a [WidePage].
+class WideBuilder extends Builder implements WidePage {
+  const WideBuilder({super.key, required super.builder});
+}
+
 /// Most pages are designed for phones, so wide windows show them as a centred
 /// column. A [WidePage] is left alone.
 Widget framed(Widget page) => page is WidePage ? page : PhoneFrame(child: page);

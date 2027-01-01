@@ -8,6 +8,7 @@ import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/widgets/app_card.dart';
+import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -46,7 +47,7 @@ class DesignCard extends StatelessWidget {
     }
     openPage(
       context,
-      Builder(
+      WideBuilder(
         builder: (context) => SavedDesignScreen(
           design: DesignSubject(
             image: image,

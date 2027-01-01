@@ -187,8 +187,8 @@ change to the lights: white, black, dark teal and orange show a mistake first.
   knows its address, `AI_URL`. It limits what each person and everybody together can use in a day.
 - Sources of products have their keys as secrets of the Worker. The app only asks the Worker. Rules of the
   sources and how to add one: `SHOPPING_AND_PRINTING.md`.
-- Print shops and print files are in `lib/features/printing`. Only facts that a shop confirmed itself go into
-  `assets/print_shops/confirmed.json`. Never call a file ready for production.
+- Print shops and print files are in `lib/features/printing`. Only what a shop says itself, in person or on its
+  website, goes into `confirmed.json` and `websites.json` in `assets/print_shops`. Never call a file ready for production.
 - The person's position picks the nearest city on the device and is neither sent nor kept.
 - This repository is public. Security findings about the server go to the owner directly.
 

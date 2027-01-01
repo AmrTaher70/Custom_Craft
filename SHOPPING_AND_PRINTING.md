@@ -6,7 +6,7 @@ can be changed, switched off or replaced alone.
 | Feature | State |
 | --- | --- |
 | Find Similar Products Online | Built in Phase 10, with Shopify's Global Catalog |
-| Find Printing Services, and Prepare My Print Files | Built in Phase 11, with Overture Maps Places |
+| Find Printing Services, and Prepare My Print Files | Built in Phase 11, with shops' own websites and Overture Maps Places |
 
 Facts about the services were read on 1 January 2027, on the pages linked here. Prices and rules change:
 read them again before signing up.
@@ -61,7 +61,7 @@ SavedDesignScreen
 ### What the app says, and what it does not
 
 - There is no percentage of similarity. Shopify gives no measured score, so results only keep its order.
-- "Shipping availability not verified" stands on a product unless the shop confirmed delivery to the
+- "Shipping not verified" stands on a product unless the shop confirmed delivery to the
   chosen country. Shopify knows countries, not cities, so the city is not used for shipping.
 - Each result shows its shop, and the page shows when prices were checked. The shop's page is what counts.
 - Paid places would be marked. Shopify's results have none at the moment, and no affiliate links are used.
@@ -73,6 +73,13 @@ Chosen from a list (`assets/places/places.json`, made by `tool/places/places.mjs
 device after the person taps "Use my location" and allows it. The position only picks the nearest city,
 on the device. It is not sent or kept; the country goes with a search. Guests have their own choice, and
 every account on the device has one. It moves between devices once accounts have a server.
+
+### The search on the screen
+
+`lib/features/shopping/similar_search.dart` does the work and says in which of four steps it is: preparing the
+picture, understanding it, searching, loading the first photos. The scene only draws that step, so a step is on
+the screen exactly as long as it runs. Cancelling leaves the search at once, and a late answer is ignored. The
+photos of the first products fly into the gallery when they have loaded, or after five seconds without them.
 
 ## Printing services: what was compared
 
@@ -87,8 +94,8 @@ Limits of the Overture data, so that the feature does not promise more than it k
 
 - It contains duplicates and wrong entries, for example dealers of copy machines. `print_shops.py` takes out
   what its words give away. 716 of the 1,589 in Egypt are left. Some wrong ones will still be there.
-- It has no opening hours, ratings, prices, smallest orders or printing methods. Those stay under "Not
-  confirmed, ask the shop" until the shop or the owner confirms them.
+- It has no opening hours, ratings, prices, smallest orders or printing methods. Those stay under "Ask the
+  shop" until the shop or the owner confirms them.
 - Some businesses stand in the middle of their city because the map knows only the city. Where several with
   different addresses share one point, the app shows "Place not exact" instead of a distance.
 - Its category "T-shirt printer" is often wrong, so the name of a shop is the better hint.
@@ -99,31 +106,63 @@ Algeria 186, Lebanon 180, Saudi Arabia 123, Qatar 73, Palestine 51, Bahrain 41, 
 
 ## Printing services: how it works
 
+Shops come from several sources, which `PrintShopDirectory` puts together. The first one that knows a shop wins,
+and one that fails does not stop the others.
+
+| Source | What it knows | Where |
+| --- | --- | --- |
+| `ServerShops` | A list on a server, in the form of `websites.json`. Shops then change without a new version of the app. Off until the app is built with `--dart-define=PRINT_SHOPS_URL=https://...` | your server |
+| `WebsiteShops` | Shops that say on their own website what they print, with the page and the day | `assets/print_shops/websites.json` |
+| `OvertureShops` | Businesses on a public map. Nobody has checked what they print | `assets/print_shops/<country>.json` |
+
+A new source is one class with the shape of `PrintShopSource`, added to `PrintShopDirectory.standard`. No page
+changes.
+
+- Shops with facts come first. They are left out when they do not say that they print the person's product, or
+  cannot reach the person. Then they are sorted by: the chosen way of printing, the amount, distance, a price for
+  the product, WhatsApp. Nobody can pay for a place.
+- Shops of the map follow under their own heading, marked as not checked.
 - `assets/print_shops/<country>.json` comes with the app and is loaded when that country is chosen. Distances
   are worked out on the device, so nobody learns where the person is. No server and no key are needed.
 - A new month of data or a new country: `tool/print_shops/print_shops.py` says how.
-- Another source, such as Google Places through the server, is a class with the shape of `PrintShopSource`
-  in `lib/services/print_shop_directory.dart`. Google's rules do not allow keeping its data, so it could not
-  become a file like these.
+- Google Places could be a source through the server. Google's rules do not allow keeping its data, so it could
+  not become a file like these.
+- "Around you" draws shops in their true direction and distance, without streets. Directions open Google Maps.
 - Distances start at the device's position right after "Use my location", and else at the middle of the
   chosen city. The page says which.
 - Hours and reviews are a link to a Google Maps search, because the app has none of its own.
 - There is no "Request a quote": no shop takes requests through the app yet.
 
-### When a shop confirms something
+### How shops with facts are chosen
+
+Read on 1 January 2027 on the shops' own websites: 9 in Egypt and 3 in the Emirates. A shop is taken when its
+website is its own, says that it prints people's own pictures on a product of this app, and gives a way to reach
+it. Nothing is filled in that the page does not say. `zinkprint.co`, `zaahe.com`, `buny.store` and
+`alameer-adv.com` could not be read from the work machine and are left out. There are no photos or ratings of
+shops: none of them allowed the use of its pictures, and ratings belong to Google. The shop's page links to them.
+
+To add one, put it into `websites.json` under its country. Products are `tshirt`, `long_sleeve`, `hoodie`,
+`sweatshirt`, `baby`, `bag`, `phone_cover`. `at` is the place, `rough` says that it is only the area, and
+`isOnline` that nobody can walk in. `facts` are as below, with `source`, the page that says it. Facts should be
+read again every few months, and `checkedOn` changed.
+
+### When a shop of the map confirms something
 
 Put it into `assets/print_shops/confirmed.json` under the shop's `id`. Only what the shop has said itself, with
-the day. Everything except `confirmedOn` can be left out, and then stays "Not confirmed".
+the day. Everything except `checkedOn` can be left out, and then stays under "Ask the shop".
 
 ```json
 {
   "the shop's id": {
-    "confirmedOn": "2027-01-15",
+    "checkedOn": "2027-01-15",
+    "products": ["tshirt", "hoodie"],
     "methods": ["dtf", "dtg", "screen", "sublimation", "embroidery", "vinyl", "heat", "uv"],
     "whatsApp": "+20 ...",
     "hours": "...",
-    "smallestOrder": "...",
-    "price": "...",
+    "minPieces": 1,
+    "prices": {"tshirt": "..."},
+    "delivery": "...",
+    "deliversTo": ["EG"],
     "turnaround": "...",
     "requirements": {
       "minDpi": 300,
@@ -141,7 +180,9 @@ the day. Everything except `confirmedOn` can be left out, and then stays "Not co
 ### Printing advice
 
 General rules in `lib/features/printing/print_advice.dart`, from the design's colors, photos, size and fabric,
-and the amount that the person chooses. The page says that the print shop has to confirm it.
+and the amount that the person chooses. Ways that do not suit the product or its fabric are not shown. The
+pictures of the ways are the person's own artwork, drawn with the look of each (`method_picture.dart`). The
+page calls them illustrations, and says that the shop decides.
 
 ## Print files
 

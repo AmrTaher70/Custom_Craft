@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/printing/prepared_print.dart';
 import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/models/print_shop.dart';
 import 'package:custom_craft/services/picture_saver.dart';
@@ -64,7 +65,7 @@ class _PrintFilesScreenState extends State<PrintFilesScreen> {
   static const _sharpEnough = 150;
 
   late final _document = widget.design.document!;
-  late final _requirements = widget.shop?.confirmed?.requirements;
+  late final _requirements = widget.shop?.facts?.requirements;
   late final int _dpi = math.max(300, _requirements?.minDpi ?? 0);
 
   late PrintFiles _files;
@@ -94,32 +95,8 @@ class _PrintFilesScreenState extends State<PrintFilesScreen> {
   Future<void> _prepare() async {
     final choices = <_Choice>[];
     try {
-      final photos =
-          await widget.design.loadPhotos?.call() ?? const <String, Uint8List>{};
-      final style =
-          Catalog.current.product(_document.productId).style(_document.style);
-      final garment = await Catalog.current.garment(style);
-      final isOlder = _document.modelVersion != style.modelVersion;
-      final missing = <String>[];
-      final elements = <DesignElement>[];
-      for (final element in _document.elements) {
-        if (!element.visible) continue;
-        if (element.content case ImageContent(:final file)
-            when !photos.containsKey(file)) {
-          missing.add(element.name);
-          continue;
-        }
-        elements.add(
-          isOlder
-              ? element.copyWith(anchor: garment.adopt(element.anchor))
-              : element,
-        );
-      }
-      final files = await PrintFiles.of(
-        _document.copyWith(elements: elements),
-        garment,
-        (file) async => photos[file]!,
-      );
+      final PreparedPrint(:files, :missing) =
+          await PreparedPrint.of(widget.design);
       for (final area in files.areas) {
         final Rect(:width, :longestSide) = area.bounds;
         choices.add(
@@ -189,10 +166,10 @@ class _PrintFilesScreenState extends State<PrintFilesScreen> {
   /// What these files are, for the page and for the print sheet.
   List<String> get _aboutFiles => [
         if (_requirements == null)
-          'General-purpose files. No print shop has told us what it needs, '
-              'so ask the shop to check them before it prints.'
+          'General-purpose files. It is not known what the print shop needs, '
+              'so ask it to check them before it prints.'
         else
-          'Made after what ${widget.shop!.name} has told us. Ask the shop to '
+          'Made after what ${widget.shop!.name} says it needs. Ask the shop to '
               'check them before it prints.',
         'PNG with a see-through background and sRGB colors. No bleed and no '
             'print color profile, so colors can come out differently.',

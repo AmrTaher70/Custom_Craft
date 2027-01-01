@@ -97,8 +97,16 @@ void restartAt(
 void backToHome(BuildContext context) =>
     Navigator.of(context).popUntil((route) => route.isFirst);
 
-void showMessage(BuildContext context, String message) {
+/// A message that [isShort] leaves what it covers free again quickly.
+void showMessage(
+  BuildContext context,
+  String message, {
+  bool isShort = false,
+}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(SnackBar(
+      content: Text(message),
+      duration: Duration(milliseconds: isShort ? 1600 : 4000),
+    ));
 }

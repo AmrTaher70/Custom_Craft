@@ -186,7 +186,7 @@ class TestApp {
     String? userName,
     AiService? aiService,
     ShopSearch? shopSearch,
-    PrintShopSource? printShops,
+    PrintShopDirectory? printShops,
     DeviceLocation deviceLocation = const DeviceLocation(),
     Map<String, Object> prefs = const {},
     Size size = const Size(390, 844),

@@ -415,6 +415,27 @@ class DesignDocument {
   /// From bottom to top.
   final List<DesignElement> elements;
 
+  /// The colours that were chosen for what is printed. Photos have their own.
+  Set<Color> get printColors => {
+        for (final element in elements)
+          if (element.visible) ...[
+            if (element.effects.border case final border? when border.width > 0)
+              border.color,
+            ...switch (element.content) {
+              ImageContent() => const [],
+              TextContent(:final color) => [color],
+              PictureContent(:final color) => [color],
+              QrContent(:final color, :final background) => [
+                  color,
+                  if (background != null) background,
+                ],
+              DrawingContent(:final strokes) => [
+                  for (final stroke in strokes) stroke.color,
+                ],
+            },
+          ],
+      };
+
   /// The files of all photos in the design.
   Set<String> get imageFiles => {
         for (final element in elements)

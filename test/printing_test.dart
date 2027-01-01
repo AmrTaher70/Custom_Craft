@@ -25,7 +25,7 @@ PrintShop _shop(
   double latitude = 30.05,
   ClothesHint? clothes,
   List<PrintMethod> methods = const [],
-  ConfirmedFacts? confirmed,
+  ShopFacts? facts,
 }) =>
     PrintShop(
       id: name,
@@ -35,13 +35,13 @@ PrintShop _shop(
       phones: const ['+20212345678'],
       clothes: clothes,
       namedMethods: methods,
-      confirmed: confirmed,
+      facts: facts,
     );
 
 class _Shops implements PrintShopSource {
   _Shops(this.shops);
 
-  List<PrintShop>? shops;
+  final List<PrintShop> shops;
   bool isBroken = false;
 
   @override
@@ -49,7 +49,7 @@ class _Shops implements PrintShopSource {
   @override
   Uri get creditUrl => Uri.parse('https://source.example');
   @override
-  Future<List<PrintShop>?> shopsIn(String countryCode) async =>
+  Future<List<PrintShop>> shopsIn(String countryCode) async =>
       isBroken ? throw StateError('broken') : shops;
 }
 
@@ -105,7 +105,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
 
     test('has real places around Cairo, the closest first', () async {
-      final shops = (await OvertureShops().shopsIn('EG'))!;
+      final shops = await OvertureShops().shopsIn('EG');
       expect(shops.length, greaterThan(500));
       expect(shops.map((shop) => shop.id).toSet(), hasLength(shops.length));
       final near = shopsNear(shops, 30.05, 31.25, radius: 10);
@@ -129,59 +129,235 @@ void main() {
     });
 
     test('claims nothing that no shop has confirmed', () async {
-      final shops = (await OvertureShops().shopsIn('EG'))!;
-      expect(shops.where((shop) => shop.confirmed != null), isEmpty);
+      final shops = await OvertureShops().shopsIn('EG');
+      expect(shops.where((shop) => shop.facts != null), isEmpty);
     });
 
     test('is missing where there is none', () async {
-      expect(await OvertureShops().shopsIn('SE'), isNull);
+      expect(await OvertureShops().shopsIn('SE'), isEmpty);
+    });
+  });
+
+  group('the list from websites', () {
+    test('names its page for each shop, and only known kinds', () async {
+      for (final country in ['EG', 'AE']) {
+        final shops = await WebsiteShops().shopsIn(country);
+        expect(shops, isNotEmpty);
+        for (final shop in shops) {
+          expect(shop.facts!.website, isNotNull, reason: shop.name);
+          expect(shop.facts!.products, isNotEmpty, reason: shop.name);
+          expect(shop.phones.isEmpty && shop.website == null, isFalse);
+          expect(
+            shop.facts!.products.difference(const {
+              'tshirt',
+              'long_sleeve',
+              'hoodie',
+              'sweatshirt',
+              'baby',
+              'bag',
+              'phone_cover',
+            }),
+            isEmpty,
+            reason: shop.name,
+          );
+        }
+      }
+    });
+  });
+
+  group('the directory', () {
+    ShopFacts says(
+      String kind, {
+      List<PrintMethod> methods = const [],
+      int? least,
+      Set<String> deliversTo = const {},
+    }) =>
+        ShopFacts(
+          on: DateTime(2027),
+          products: {kind},
+          methods: methods,
+          minPieces: least,
+          deliversTo: deliversTo,
+        );
+
+    test('puts sources together, and keeps the first of two', () async {
+      final known = PrintShop(
+        id: 'a',
+        name: 'Known',
+        latitude: 30,
+        longitude: 31,
+        website: Uri.parse('https://www.shop.example/en'),
+        facts: says('tshirt'),
+      );
+      final again = PrintShop(
+        id: 'b',
+        name: 'Again',
+        latitude: 30,
+        longitude: 31,
+        website: Uri.parse('http://shop.example'),
+      );
+      final other = PrintShop(
+        id: 'c',
+        name: 'Other',
+        latitude: 30,
+        longitude: 31,
+        website: Uri.parse('https://facebook.com/other'),
+      );
+      final found = await PrintShopDirectory([
+        _Shops([known]),
+        _Shops([])..isBroken = true,
+        _Shops([again, other]),
+      ]).shopsIn('EG');
+      expect([for (final shop in found.shops) shop.name], ['Known', 'Other']);
+      expect(found.sources, hasLength(2));
+    });
+
+    test('fails only when every source fails', () {
+      expect(
+        PrintShopDirectory([_Shops([])..isBroken = true]).shopsIn('EG'),
+        throwsStateError,
+      );
+    });
+
+    test('ranks by what the shops say, and leaves out who cannot help', () {
+      final shops = [
+        _shop('Hoodies', facts: says('hoodie')),
+        _shop('Far', latitude: 20, facts: says('tshirt')),
+        _shop('Many', facts: says('tshirt', least: 30)),
+        _shop(
+          'Sends',
+          latitude: 20,
+          facts: says(
+            'tshirt',
+            methods: [PrintMethod.dtf],
+            least: 1,
+            deliversTo: {'EG'},
+          ),
+        ),
+        _shop('Map only', clothes: ClothesHint.name),
+      ];
+      List<String> order(PrintMethod? method, int pieces) => [
+            for (final near in shopsFor(
+              shops,
+              kind: 'tshirt',
+              countryCode: 'EG',
+              latitude: 30.05,
+              longitude: 31.25,
+              method: method,
+              pieces: pieces,
+            ))
+              near.shop.name,
+          ];
+      expect(order(PrintMethod.dtf, 1), ['Sends', 'Many']);
+      expect(order(null, 50).first, 'Many');
+    });
+
+    test('reads a server list and refuses a broken one', () async {
+      final server = FakeServer()
+        ..answer = '{"EG":[{"id":"x","name":"X","at":[30,31]}]}';
+      ServerShops source() => ServerShops(
+            url: 'https://lists.example/shops.json',
+            client: server.client,
+          );
+      expect((await source().shopsIn('EG')).single.name, 'X');
+      expect(await source().shopsIn('SE'), isEmpty);
+      server.status = 500;
+      expect(source().shopsIn('EG'), throwsStateError);
     });
   });
 
   group('print shops', () {
-    final design = DesignSubject(image: testPicture);
+    final design = DesignSubject(
+      image: testPicture,
+      product: Catalog.current.product('tshirt'),
+    );
+    final tells = ShopFacts(
+      on: DateTime(2027),
+      website: Uri.parse('https://good.example/shirts'),
+      products: const {'tshirt'},
+      methods: const [PrintMethod.screen],
+      whatsApp: '+20 100 000',
+      prices: const {'tshirt': 'From 50'},
+      deliversTo: const {'EG'},
+    );
     Future<void> open(
       WidgetTester tester,
       _Shops shops, {
       bool isInCairo = true,
+      DesignSubject? of,
     }) =>
         TestApp().open(
           tester,
-          PrintShopsScreen(design: design),
-          printShops: shops,
+          PrintShopsScreen(design: of ?? design),
+          printShops: PrintShopDirectory([shops]),
           prefs: {if (isInCairo) 'place.guest': _cairo},
-          size: const Size(390, 1400),
+          size: const Size(390, 2400),
         );
 
-    testWidgets('are close, and those for clothes come first', (tester) async {
+    testWidgets('that say what they print come before those of the map',
+        (tester) async {
       await open(
         tester,
         _Shops([
           _shop('Papers'),
           _shop('Shirts', latitude: 30.1, clothes: ClothesHint.name),
-          _shop('Alexandria', latitude: 31.2),
+          _shop('Good Print', facts: tells),
         ]),
       );
-      expect(find.text('Alexandria'), findsNothing);
+      expect(find.text('Papers'), findsNothing);
+      expect(find.text('From 50. Screen printing'), findsOneWidget);
+      expect(find.textContaining('Read on its website'), findsOneWidget);
       expect(
-        tester.getTopLeft(find.text('Shirts')).dy,
-        lessThan(tester.getTopLeft(find.text('Papers')).dy),
+        tester.getTopLeft(find.text('Good Print')).dy,
+        lessThan(tester.getTopLeft(find.text('Shirts')).dy),
       );
-      expect(find.text('5.6 km'), findsOneWidget);
-      await tester.ensureVisible(find.text('Whole country'));
-      await tester.tap(find.text('Whole country'));
-      await tester.pumpAndSettle();
-      expect(find.text('Alexandria'), findsOneWidget);
+      expect(find.text('5.6 km away'), findsOneWidget);
     });
 
-    testWidgets('can be found by way of printing and by name', (tester) async {
+    testWidgets('say when none names the product', (tester) async {
+      await open(tester, _Shops([_shop('Papers')]));
+      expect(
+        find.textContaining('says on its website that it prints on your'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('can be seen around the city', (tester) async {
+      await open(
+        tester,
+        _Shops([_shop('North', latitude: 30.1, clothes: ClothesHint.name)]),
+      );
+      await tester.tap(find.text('Around you'));
+      await tester.pumpAndSettle();
+      final around = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            '${widget.painter.runtimeType}' == '_AroundPainter',
+      );
+      final box = tester.getRect(around);
+      // 5.5 km to the north, of 10.
+      await tester.tapAt(
+        box.center - Offset(0, (box.width / 2 - 14) * 0.553),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('North'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PrintShopScreen), findsOneWidget);
+    });
+
+    testWidgets('of the map can be searched', (tester) async {
       await open(
         tester,
         _Shops([
           _shop('One', methods: [PrintMethod.dtf], clothes: ClothesHint.name),
           _shop('Two'),
+          _shop('Alexandria', latitude: 31.2),
         ]),
       );
+      await tester.tap(find.text('Search all shops on the map'));
+      await tester.pumpAndSettle();
+      expect(find.text('Two'), findsOneWidget);
+      expect(find.text('Alexandria'), findsNothing);
       final dtf = find.widgetWithText(ChoiceChip, PrintMethod.dtf.label);
       await tester.ensureVisible(dtf);
       await tester.pumpAndSettle();
@@ -192,7 +368,9 @@ void main() {
       await tester.enterText(find.byType(TextField), 'nobody');
       await tester.pumpAndSettle();
       expect(
-          find.text('No print shop like this is known here.'), findsOneWidget);
+        find.text('No print shop like this is known here.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('need a city', (tester) async {
@@ -202,24 +380,25 @@ void main() {
     });
 
     testWidgets('say when a country has no list', (tester) async {
-      await open(tester, _Shops(null));
+      await open(tester, _Shops([]));
       expect(
-        find.textContaining('no list of print shops for Egypt'),
+        find.textContaining('No print shops in Egypt are known'),
         findsOneWidget,
       );
     });
 
     testWidgets('can be loaded again', (tester) async {
-      final shops = _Shops([_shop('One')])..isBroken = true;
+      final shops = _Shops([_shop('Good Print', facts: tells)])
+        ..isBroken = true;
       await open(tester, shops);
-      expect(find.text('One'), findsNothing);
+      expect(find.text('Good Print'), findsNothing);
       shops.isBroken = false;
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('One'), findsOneWidget);
+      expect(find.text('Good Print'), findsOneWidget);
     });
 
-    testWidgets('offer WhatsApp only when the shop confirmed it',
+    testWidgets('offer WhatsApp and prices only when the shop names them',
         (tester) async {
       Future<void> show(PrintShop shop) => TestApp().open(
             tester,
@@ -232,24 +411,49 @@ void main() {
             size: const Size(390, 1600),
           );
       await show(_shop('One'));
-      expect(find.text('Call +20212345678'), findsOneWidget);
-      expect(find.text('Get directions'), findsOneWidget);
-      expect(find.textContaining('WhatsApp number'), findsOneWidget);
-      expect(find.text('Confirmed by the shop'), findsNothing);
-      await show(
-        _shop(
-          'Two',
-          confirmed: ConfirmedFacts(
-            on: DateTime(2027),
-            methods: const [PrintMethod.screen],
-            whatsApp: '+20 100 000',
-            price: 'From 50',
+      expect(find.text('Call'), findsOneWidget);
+      expect(find.text('Directions'), findsOneWidget);
+      expect(find.text('WhatsApp'), findsNothing);
+      expect(find.textContaining('Nobody has checked'), findsOneWidget);
+      expect(find.textContaining('Whether it prints on your'), findsOneWidget);
+      await show(_shop('Two', facts: tells));
+      expect(find.text('WhatsApp'), findsOneWidget);
+      expect(find.text('From 50'), findsOneWidget);
+      expect(find.textContaining('Nobody has checked'), findsNothing);
+    });
+
+    testWidgets('come after a tour of the design that can be skipped',
+        (tester) async {
+      final app = TestApp();
+      await app.open(
+        tester,
+        PrintShopsScreen(
+          design: DesignSubject(
+            image: testPicture,
+            product: Catalog.current.product('tshirt'),
+            document: _design([_element(_star)]),
           ),
         ),
+        printShops: PrintShopDirectory([
+          _Shops([_shop('Good Print', facts: tells)]),
+        ]),
+        prefs: {'place.guest': _cairo},
+        size: const Size(390, 2400),
+        canSettle: false,
       );
-      expect(find.text('WhatsApp +20 100 000'), findsOneWidget);
-      expect(find.text('Price: From 50'), findsOneWidget);
-      expect(find.text('Confirmed by the shop'), findsOneWidget);
+      expect(find.text('Good Print'), findsNothing);
+      await tester.tap(find.text('Skip'));
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Skip'), findsNothing);
+      expect(find.text('Good Print'), findsOneWidget);
+      // Only ways that can work for white cotton are there.
+      expect(find.text('DTF'), findsOneWidget);
+      expect(find.text('Sublimation'), findsNothing);
+      await tester.tap(find.text('More than 50 pieces'));
+      await tester.pumpAndSettle();
+      expect(find.text('Screen printing'), findsWidgets);
+      expect(find.text('Prepare print files'), findsOneWidget);
     });
   });
 
@@ -397,7 +601,7 @@ void main() {
         tester,
         shop: _shop(
           'Best Print',
-          confirmed: ConfirmedFacts(
+          facts: ShopFacts(
             on: DateTime(2027),
             requirements: const PrintRequirements(maxWidth: 20, bleed: 3),
           ),
@@ -423,10 +627,9 @@ void main() {
     );
     for (final text in [
       'Edit',
-      'Export pictures',
-      'Find similar products online',
-      'Find printing services near me',
-      'Prepare my print files',
+      'Find similar products',
+      'Find printing services',
+      'Export design',
     ]) {
       expect(find.text(text), findsOneWidget);
     }

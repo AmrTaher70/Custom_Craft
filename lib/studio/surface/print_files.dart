@@ -61,6 +61,7 @@ class PrintArea {
     required this.photos,
     required this.outline,
     required this.slant,
+    required this.anchor,
     required List<_Layer> layers,
   }) : _layers = layers;
 
@@ -80,6 +81,9 @@ class PrintArea {
 
   /// How far the flat piece is turned against the picture.
   final double slant;
+
+  /// Where its largest print sits on the 3D model.
+  final Anchor anchor;
   final List<_Layer> _layers;
 }
 
@@ -207,6 +211,7 @@ class PrintFiles {
       bounds: bounds,
       layers: layers,
       slant: main.slant,
+      anchor: main.element.anchor,
       outline: found.first.outline,
       notes: [
         for (final note in PrintNote.values)
