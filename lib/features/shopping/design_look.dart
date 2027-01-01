@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/features/printing/prepared_print.dart';
 import 'package:custom_craft/features/saved_design/design_subject.dart';
+import 'package:custom_craft/features/shopping/lab_color.dart';
 import 'package:custom_craft/features/shopping/search_picture.dart';
 import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/services/shop_search.dart';
@@ -122,16 +122,16 @@ List<InkColor> inkColors(Uint8List rgba) {
   }
   if (all == 0) return const [];
   final sorted = boxes.values.toList()..sort((a, b) => b[3].compareTo(a[3]));
-  final groups = <({List<double> lab, List<double> sum})>[];
+  final groups = <({LabColor lab, List<double> sum})>[];
   for (final box in sorted) {
-    final lab = _lab(box[0] / box[3], box[1] / box[3], box[2] / box[3]);
-    final near = groups.where((group) => _distance(group.lab, lab) < 26);
+    final lab = LabColor(box[0] / box[3], box[1] / box[3], box[2] / box[3]);
+    final near = groups.where((group) => group.lab.distanceTo(lab) < 26);
     if (near.isEmpty) {
       groups.add((lab: lab, sum: [...box]));
     } else {
       final sum = near
           .reduce(
-            (a, b) => _distance(b.lab, lab) < _distance(a.lab, lab) ? b : a,
+            (a, b) => b.lab.distanceTo(lab) < a.lab.distanceTo(lab) ? b : a,
           )
           .sum;
       for (var k = 0; k < 4; k++) {
@@ -141,8 +141,8 @@ List<InkColor> inkColors(Uint8List rgba) {
   }
   groups.sort((a, b) => b.sum[3].compareTo(a.sum[3]));
   return [
-    for (final (:lab, :sum) in groups.take(most))
-      if (lab.isNotEmpty && sum[3] / all >= least)
+    for (final (lab: _, :sum) in groups.take(most))
+      if (sum[3] / all >= least)
         InkColor(
           ui.Color.fromARGB(
             255,
@@ -153,27 +153,4 @@ List<InkColor> inkColors(Uint8List rgba) {
           sum[3] / all,
         ),
   ];
-}
-
-double _distance(List<double> a, List<double> b) => math.sqrt(
-      [for (var k = 0; k < 3; k++) (a[k] - b[k]) * (a[k] - b[k])]
-          .reduce((a, b) => a + b),
-    );
-
-/// CIELAB, where distances are about as large as the eye sees them.
-List<double> _lab(double r, double g, double b) {
-  double linear(double value) {
-    final v = value / 255;
-    return v <= 0.04045
-        ? v / 12.92
-        : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
-  }
-
-  double bend(double t) =>
-      t > 0.008856 ? math.pow(t, 1 / 3).toDouble() : 7.787 * t + 16 / 116;
-  final (lr, lg, lb) = (linear(r), linear(g), linear(b));
-  final x = bend((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.95047);
-  final y = bend(0.2126 * lr + 0.7152 * lg + 0.0722 * lb);
-  final z = bend((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.08883);
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }

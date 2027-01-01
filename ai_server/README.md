@@ -9,8 +9,9 @@ own models, so there is no key to keep.
 | `POST /pictures` with `{"prompt": "..."}`, English or Arabic, at most 500 letters | A JPEG |
 | `POST /cutouts` with a JPEG, PNG or WebP of at most 10 MB | A PNG without its background |
 | `POST /feedback` with `{"kind": "bug", "message": "...", "about": "..."}`, at most 2,000 letters | `{}` |
-| `POST /shop/look` with a picture of a design, at most 1 MB | `{"graphic": "teal heart", "style": "minimalist"}` |
+| `POST /shop/look` with JSON, see `src/shopping/look.js`. Older apps send a picture alone | What the print shows, its style, and searches for it |
 | `POST /shop/search` with JSON, see `src/shopping/search.js` | Products of real shops |
+| `POST /shop/compare` with JSON, see `src/shopping/compare.js` | Which products look like the design, and why |
 
 Anything else is refused with `{"code": "..."}`; the app has the words for each code in
 `lib/services/ai_service.dart`.

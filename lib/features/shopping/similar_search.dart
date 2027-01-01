@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/design_look.dart';
+import 'package:custom_craft/features/shopping/photo_colors.dart';
 import 'package:custom_craft/features/shopping/shop_filters.dart';
 import 'package:custom_craft/models/location_model.dart';
 import 'package:custom_craft/services/shop_search.dart';
@@ -194,7 +195,8 @@ class SimilarSearch extends ChangeNotifier {
     if (_isOld(round)) return null;
     _pictures = pictures;
     final sent = pictures.forShops(design);
-    if (_look == null) {
+    final needsLook = _filters.comparesPicture || words.trim().isEmpty;
+    if (_look == null && needsLook) {
       _enter(SearchStage.understanding);
       final look = await shops.describe(sent);
       if (_isOld(round)) return null;
@@ -281,21 +283,75 @@ class SimilarSearch extends ChangeNotifier {
     final photos = [
       for (final item in found)
         if (item.picture != null) item,
-    ];
+    ].take(ShopSearch.mostCompared).toList();
     if (photos.isEmpty) return;
-    _comparing = math.min(photos.length, ShopSearch.mostCompared);
+    _comparing = photos.length;
     _enter(SearchStage.comparing);
-    final matches = await shops.compare(sent, look, photos);
+    final colors = <ShopItem, ColorMatch>{};
+    if (inks.isNotEmpty) {
+      await Future.wait([
+        for (final item in photos)
+          () async {
+            if (await _colorsOf(item) case final match?) colors[item] = match;
+          }(),
+      ]);
+      if (_isOld(round)) return;
+      if (colors.isEmpty) throw const ShopException(_noPhotos);
+      // The AI need not look at what has other colors, or no print.
+      photos.removeWhere((item) => colors[item]?.isWrong ?? true);
+    }
+    final matches = photos.isEmpty
+        ? const <String, ShopMatch>{}
+        : await shops.compare(sent, look, photos);
     if (_isOld(round)) return;
     _compared += _comparing;
     final alike = [
       for (final item in photos)
-        if (matches[item.id] case final match?) (item, match),
+        if (matches[item.id] case final match?)
+          (item, _withColors(match, colors[item])),
     ]..sort((a, b) => b.$2.fit.compareTo(a.$2.fit));
     for (final (item, match) in alike) {
       _matches[(item.source, item.id)] = match;
       (match.isStrong ? _items : _looser).add(item);
     }
+  }
+
+  static const _noPhotos = 'The photos of the products could not be loaded, so '
+      'nothing could be compared with your design. Please try again.';
+
+  /// Null if the photo cannot be read.
+  Future<ColorMatch?> _colorsOf(ShopItem item) async {
+    try {
+      final bytes = await shops.photoOf(item);
+      if (bytes == null) return null;
+      final codec = await ui.instantiateImageCodec(bytes);
+      final photo = (await codec.getNextFrame()).image;
+      final match = await matchColors(inks, photo);
+      photo.dispose();
+      codec.dispose();
+      return match;
+    } catch (error) {
+      debugPrint('Could not measure a photo: $error');
+      return null;
+    }
+  }
+
+  /// What the AI thinks of a product, checked with its measured [colors].
+  ShopMatch _withColors(ShopMatch match, ColorMatch? colors) {
+    if (colors == null) return match;
+    final cloth = design.color;
+    return ShopMatch(
+      fit: match.fit + 2 * colors.score,
+      isStrong: match.isStrong &&
+          (colors.isStrong || colors.isPossible && match.colors >= 1.5),
+      colors: match.colors,
+      reasons: [
+        if (colors.reason case final reason?) reason,
+        ...match.reasons,
+        if (cloth != null && colors.hasCloth(cloth))
+          'Same ${colorName(cloth).toLowerCase()} base',
+      ].take(3).toList(),
+    );
   }
 
   /// How many photos are being held against the design now.

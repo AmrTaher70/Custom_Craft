@@ -131,12 +131,14 @@ class ShopMatch {
   const ShopMatch({
     required this.fit,
     required this.isStrong,
+    required this.colors,
     required this.reasons,
   });
 
   factory ShopMatch.fromJson(Map<String, dynamic> json) => ShopMatch(
         fit: (json['fit'] as num).toDouble(),
         isStrong: json['isStrong'] as bool,
+        colors: (json['colors'] as num).toDouble(),
         reasons: (json['reasons'] as List).cast<String>(),
       );
 
@@ -145,6 +147,9 @@ class ShopMatch {
 
   /// Otherwise it has only something in common with the design.
   final bool isStrong;
+
+  /// How alike the AI finds the colors, from 0 to 3. It is often too kind.
+  final double colors;
 
   /// Written for the user.
   final List<String> reasons;
@@ -298,6 +303,23 @@ class ShopSearch {
 
   /// How many photos are compared at once. The server takes no more.
   static const mostCompared = 42;
+
+  /// A small photo of [item], or null if it cannot be read.
+  Future<Uint8List?> photoOf(ShopItem item) async {
+    var address = Uri.parse(item.picture!);
+    if (address.host == 'cdn.shopify.com') {
+      address = address.replace(
+        queryParameters: {...address.queryParameters, 'width': '256'},
+      );
+    }
+    try {
+      final answer =
+          await _client.get(address).timeout(const Duration(seconds: 8));
+      return answer.statusCode == 200 ? answer.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Looks at the photos of [items] and gives those that resemble [design], by
   /// their id. The others have nothing to do with it.

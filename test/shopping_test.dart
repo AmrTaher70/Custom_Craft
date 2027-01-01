@@ -8,6 +8,7 @@ import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/design_look.dart';
+import 'package:custom_craft/features/shopping/photo_colors.dart';
 import 'package:custom_craft/features/shopping/search_picture.dart';
 import 'package:custom_craft/features/shopping/shop_item_card.dart';
 import 'package:custom_craft/features/shopping/similar_products_screen.dart';
@@ -111,6 +112,7 @@ void main() {
                       // The last product fits best.
                       'fit': 5 + int.parse(id) / 10,
                       'isStrong': isStrong,
+                      'colors': 2,
                       'reasons': ['Similar red and pink print'],
                     },
               ],
@@ -470,6 +472,46 @@ void main() {
     expect([for (final ink in colors) colorName(ink.color)], ['Red', 'Black']);
     expect(colors.first.share, closeTo(0.6, 0.01));
     expect(inkColors(Uint8List(40)), isEmpty);
+  });
+
+  test('a print in other colors is no match, whatever it shows', () {
+    const design = [
+      InkColor(Color(0xffE2332F), 0.6),
+      InkColor(Color(0xffEBE7C5), 0.4),
+    ];
+    // A black product with a print of two colors in the middle.
+    ColorMatch match(Color first, Color second) {
+      const side = 100;
+      final pixels = Uint8List(side * side * 4);
+      for (var y = 0; y < side; y++) {
+        for (var x = 0; x < side; x++) {
+          final isPrint = x > 35 && x < 65 && y > 30 && y < 60;
+          final color = !isPrint
+              ? const Color(0xff111111)
+              : x < 52
+                  ? first
+                  : second;
+          pixels.setAll((y * side + x) * 4, [
+            (color.r * 255).round(),
+            (color.g * 255).round(),
+            (color.b * 255).round(),
+            255,
+          ]);
+        }
+      }
+      return matchPixels(design, pixels, side, side);
+    }
+
+    final same = match(const Color(0xffD93530), const Color(0xffEFE9CC));
+    expect(same.isStrong, isTrue);
+    expect(same.reason, 'Similar red and beige colors');
+    expect(same.hasCloth(const Color(0xff111111)), isTrue);
+    expect(same.hasCloth(Colors.white), isFalse);
+    final turquoise = match(const Color(0xff25B7C4), const Color(0xff1A7F9C));
+    expect(turquoise.isWrong, isTrue);
+    expect(turquoise.reason, isNull);
+    final plain = match(const Color(0xff111111), const Color(0xff131313));
+    expect(plain.isPossible, isFalse);
   });
 
   test('the picture for the search is small, white and without margins',

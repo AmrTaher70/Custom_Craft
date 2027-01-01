@@ -10,21 +10,23 @@ const JUDGE_MODEL = '@cf/cloudflare/clef-2';
 export const MOST_COMPARED = 42;
 /** So many of the nearest ones are looked at closely. */
 const MOST_JUDGED = 24;
-/** The judge takes 64 questions, and there are 5 for each product. */
+/** The judge takes 64 questions, and there are 4 for each product. */
 const AT_ONCE = 12;
 /** The likeness model takes 32 pictures. */
 const PICTURES_AT_ONCE = 22;
 
 /**
- * From 0 to 3, or 0 to 2 for the cloth. The limits come from real designs and
+ * Every mark goes from 0 to 3. The limits come from real designs and
  * real products that were judged by eye: see tool/similar_cases.
  */
-const STRONG = { colors: 1.3, subject: 1.5, overall: 1.2, fit: 6.5 };
-const LOOSE = { colors: 0.9, subject: 1, overall: 0.9, fit: 5 };
+const STRONG = { colors: 1.3, subject: 1.5, overall: 1.2, fit: 6 };
+const LOOSE = { colors: 0.9, subject: 1, overall: 0.9, fit: 4.2 };
 /** So alike are two copies of one photo. Different prints came up to 0.992. */
 const SAME_PICTURE = 0.995;
 /** From here on a part is alike enough to be given as a reason. */
 const ALIKE = 1.75;
+/** Enough when nothing is clearer. Below it, no reason is given at all. */
+const FAIRLY_ALIKE = 1.5;
 
 const rate = (instructions, ...criteria) => ({
   type: 'score',
@@ -56,13 +58,6 @@ const QUESTIONS = {
       'Similar',
       'Same',
     ),
-  cloth: (name) =>
-    rate(
-      `${name}: color of the product itself`,
-      'Other color than the design',
-      'Near',
-      'Same',
-    ),
   overall: (name) =>
     rate(
       `${name}: would a shopper who loves the design say it looks like it?`,
@@ -79,7 +74,9 @@ const QUESTIONS = {
  * `sent` is {look, whole, artwork, product, cloth, products}: the look from
  * look.js, the two pictures of the design as base64, and the products as
  * [{id, picture}]. Gives {matches, compared}: the matches, best first, as
- * {id, fit, isStrong, reasons}, and how many photos were really looked at.
+ * {id, fit, isStrong, colors, reasons}, and how many photos were really looked at.
+ * The app measures the colors of the photos itself, because the judge is too
+ * kind there. `colors` is its mark for them.
  * Whatever is not in `matches` does not resemble the design.
  */
 export async function compareProducts(sent, env, withAllowance, thumbOf) {
@@ -105,6 +102,7 @@ export async function compareProducts(sent, env, withAllowance, thumbOf) {
           id,
           fit: Math.round(fitOf(marks) * 100) / 100,
           isStrong: passes(marks, STRONG),
+          colors: Math.round(marks.colors * 100) / 100,
           reasons: reasonsFor(marks, design),
         }))
         .sort((a, b) => b.fit - a.fit),
@@ -113,8 +111,8 @@ export async function compareProducts(sent, env, withAllowance, thumbOf) {
   });
 }
 
-const fitOf = ({ colors, subject, style, cloth, overall }) =>
-  colors + subject + style + overall + cloth * 0.75;
+const fitOf = ({ colors, subject, style, overall }) =>
+  colors + subject + style + overall;
 
 const passes = (marks, limit) =>
   marks.colors >= limit.colors &&
@@ -218,29 +216,28 @@ async function judge(design, photos, env) {
   return answers.flat();
 }
 
-/** At most three, the clearest first, and only what the photo bears out. */
-function reasonsFor(marks, { look, cloth }) {
+/** The clearest first, and only what the photo bears out. */
+function reasonsFor(marks, { look }) {
   const isText = Boolean(look.letters) && /quote|text|word|letter|slogan/i.test(look.subject);
+  const isRepeating =
+    /stripe|check|plaid|dot|repeat|geometric|grid|pattern|tile|floral|camo|wave/i.test(
+      look.pattern,
+    );
   const parts = [
-    look.colors && ['colors', `Similar ${look.colors} print`],
     isText
       ? ['style', look.lettering ? `Similar ${look.lettering} lettering` : 'Similar lettering']
       : look.style && ['style', `Related ${look.style} style`],
-    look.pattern
+    isRepeating
       ? ['subject', `Similar ${look.pattern} pattern`]
       : look.subject && !isText && ['subject', `Similar motif: ${look.subject}`],
   ].filter(Boolean);
   const alike = parts
     .filter(([part]) => marks[part] >= ALIKE)
     .sort(([a], [b]) => marks[b] - marks[a]);
-  if (!alike.length && parts.length) {
-    alike.push(parts.reduce((a, b) => (marks[b[0]] > marks[a[0]] ? b : a)));
+  if (!alike.length) {
+    alike.push(...parts.filter(([part]) => marks[part] >= FAIRLY_ALIKE).slice(0, 1));
   }
-  const reasons = alike.map(([, text]) => text);
-  if (reasons.length < 3 && cloth && marks.cloth >= 1.4) {
-    reasons.push(`Same ${cloth} base`);
-  }
-  return reasons;
+  return alike.map(([, text]) => text);
 }
 
 /** As a data URL, or null for anything that is not a usable photo. */

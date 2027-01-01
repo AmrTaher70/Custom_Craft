@@ -59,6 +59,16 @@ final cases = [
   Case('skull', 'hoodie', _black, (m) => m.photo('skull', 0.27)),
   Case('slogan', 'tshirt', _black,
       (m) => m.text('NO PAIN\nNO GAIN', 'Anton', _white, 0.27)),
+  // Made after the limits were set. Nothing was changed for them.
+  Case('bicycle', 'tshirt', _white, (m) => m.icon('bicycle', _black, 0.2)),
+  Case('jellyfish', 'hoodie', const Color(0xff1E2A44),
+      (m) => m.photo('jellyfish', 0.26)),
+  Case('motorcycle', 'tshirt', _black, (m) => m.photo('motorcycle', 0.28)),
+  Case('coffee', 'bag', _white,
+      (m) => m.text('But first,\ncoffee', 'Pacifico', _black, 0.24)),
+  Case('sunflower', 'tshirt_women', _white, (m) => m.photo('sunflower', 0.24)),
+  Case('stripes', 'tshirt', _white, (m) => m.photo('bauhaus', 0.27)),
+  Case('parrot', 'tshirt', _white, (m) => m.photo('parrot', 0.27)),
 ];
 
 class Maker {
@@ -141,7 +151,10 @@ class _PageState extends State<_Page> {
 
   Future<void> _run() async {
     final catalog = await Catalog.shared();
+    // ?only=cat,surf makes just these.
+    final only = Uri.base.queryParameters['only']?.split(',');
     for (final one in cases) {
+      if (only?.contains(one.id) == false) continue;
       try {
         final product = catalog.product(one.product);
         final model = StudioModel()..start(product);

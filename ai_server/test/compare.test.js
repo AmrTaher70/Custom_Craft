@@ -78,7 +78,7 @@ const env = {
     },
   },
 };
-const alike = { colors: 2.2, subject: 2, style: 1.9, cloth: 1.8, overall: 2 };
+const alike = { colors: 2.2, subject: 2, style: 1.9, overall: 2 };
 const compare = (sent) => compareProducts(sent, env, now, thumbOf);
 
 test('leaves out what does not look like the design', async () => {
@@ -88,7 +88,7 @@ test('leaves out what does not look like the design', async () => {
     // The right subject in other colors, and the right colors on nothing.
     blue: { ...alike, colors: 0.3 },
     plain: { ...alike, subject: 0.1, overall: 0.4 },
-    near: { colors: 1, subject: 1.4, style: 1.4, cloth: 0.5, overall: 1.2 },
+    near: { colors: 1, subject: 1.4, style: 1.4, overall: 1.2 },
   };
   marks = (name) => all[name];
   const found = await compare(sent(['good', 'blue', 'plain', 'near', 'better', 'gone']));
@@ -97,8 +97,8 @@ test('leaves out what does not look like the design', async () => {
     found.matches.map(({ id, isStrong }) => [id, isStrong]),
     [['better', true], ['good', true], ['near', false]],
   );
+  assert.equal(found.matches[0].colors, 2.2);
   assert.deepEqual(found.matches[0].reasons, [
-    'Similar red and cream print',
     'Similar motif: dragon',
     'Related vintage style',
   ]);
@@ -106,9 +106,9 @@ test('leaves out what does not look like the design', async () => {
 });
 
 test('gives only reasons that the photo bears out', async () => {
-  marks = () => ({ colors: 1.4, subject: 2.2, style: 1.2, cloth: 1.9, overall: 1.5 });
+  marks = () => ({ colors: 1.4, subject: 2.2, style: 1.2, overall: 1.5 });
   const { matches } = await compare(sent(['a']));
-  assert.deepEqual(matches[0].reasons, ['Similar motif: dragon', 'Same black base']);
+  assert.deepEqual(matches[0].reasons, ['Similar motif: dragon']);
 });
 
 test('shows the same photo once, and judges only the nearest', async () => {
