@@ -6,7 +6,8 @@ import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/location/location_sheet.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/location/place_button.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/search_picture.dart';
 import 'package:custom_craft/features/shopping/shop_filters.dart';
 import 'package:custom_craft/features/shopping/shop_item_card.dart';
@@ -14,6 +15,7 @@ import 'package:custom_craft/models/location_model.dart';
 import 'package:custom_craft/services/shop_search.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
+import 'package:custom_craft/widgets/page_note.dart';
 import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:custom_craft/widgets/site_row.dart';
 import 'package:custom_craft/widgets/wide_content.dart';
@@ -296,7 +298,7 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen> {
             ),
             const SizedBox(height: Gaps.m),
             if (place != null) ...[
-              _PlaceButton(place: place, onTap: _changePlace),
+              PlaceButton(place: place, onTap: _changePlace),
               const SizedBox(height: Gaps.s),
             ],
             ElevatedButton(
@@ -406,7 +408,7 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen> {
           Row(
             spacing: Gaps.s,
             children: [
-              Expanded(child: _PlaceButton(place: place, onTap: _changePlace)),
+              Expanded(child: PlaceButton(place: place, onTap: _changePlace)),
               OutlinedButton.icon(
                 onPressed: _changeFilters,
                 style: OutlinedButton.styleFrom(
@@ -450,7 +452,7 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen> {
 
   Widget _status(UserPlace place, List<ShopItem> shown) {
     if (_problem case final problem?) {
-      return _Note(
+      return PageNote(
         text: problem,
         action: 'Try again',
         onAction: () => _last == null ? _find() : _find(isMore: true),
@@ -474,7 +476,7 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen> {
     }
     final hasMore = _last?.next != null;
     if (shown.isEmpty && _filters.sellers.isEmpty && _filters.shipsHere) {
-      return _Note(
+      return PageNote(
         text: 'No shop confirmed that it delivers something like this to '
             '${place.countryName}. Try other words, or also look at shops '
             'that did not confirm it.',
@@ -483,79 +485,19 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen> {
       );
     }
     if (shown.isEmpty && !hasMore) {
-      return const _Note(
+      return const PageNote(
         text: 'Nothing like this was found. Try fewer or other words, or '
             'change the filters.',
       );
     }
     if (hasMore) {
-      return _Note(
+      return PageNote(
         text: shown.isEmpty ? 'Nothing on this page of the results.' : null,
         action: 'Show more',
         onAction: () => _find(isMore: true),
       );
     }
     return const SizedBox.shrink();
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({this.text, this.action, this.onAction});
-
-  final String? text;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Gaps.l),
-      child: Column(
-        spacing: Gaps.m,
-        children: [
-          if (text != null)
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Text(
-                text!,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.small.copyWith(fontSize: 16),
-              ),
-            ),
-          if (action != null)
-            OutlinedButton(
-              onPressed: onAction,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
-              child: Text(action!),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlaceButton extends StatelessWidget {
-  const _PlaceButton({required this.place, required this.onTap});
-
-  final UserPlace place;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        backgroundColor: AppColors.card,
-      ),
-      icon: const Icon(Icons.place_outlined, size: 20),
-      label: Text(
-        place.label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        semanticsLabel: 'Change location, now ${place.label}',
-      ),
-    );
   }
 }
 

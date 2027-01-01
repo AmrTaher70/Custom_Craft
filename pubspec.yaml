@@ -45,6 +45,7 @@ flutter:
     - assets/fabrics/
     - assets/catalog/
     - assets/places/
+    - assets/print_shops/
     - assets/fonts/text/
     - flutter_scene_generated/
     - path: flutter_scene_generated/metal_ios/

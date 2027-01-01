@@ -75,7 +75,10 @@ class _LocationState extends State<_Location> {
       final (latitude, longitude) = await context.read<DeviceLocation>().find();
       if (!mounted) return;
       final (country, city) = _places!.nearest(latitude, longitude)!;
-      _choose(UserPlace.at(country, city));
+      _choose(
+        UserPlace.at(country, city),
+        position: (latitude, longitude),
+      );
     } on LocationException catch (error) {
       if (mounted) setState(() => _problem = error.message);
     } finally {
@@ -83,8 +86,8 @@ class _LocationState extends State<_Location> {
     }
   }
 
-  void _choose(UserPlace place) {
-    context.read<LocationModel>().choose(place);
+  void _choose(UserPlace place, {(double, double)? position}) {
+    context.read<LocationModel>().choose(place, position: position);
     Navigator.pop(context, place);
   }
 

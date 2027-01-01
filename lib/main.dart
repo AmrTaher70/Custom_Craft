@@ -13,6 +13,7 @@ import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/services/device_location.dart';
 import 'package:custom_craft/services/feedback_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
+import 'package:custom_craft/services/print_shop_directory.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/services/shop_search.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -49,6 +50,7 @@ class CustomCraftApp extends StatelessWidget {
     this.feedbackService,
     this.cloudDesigns,
     this.shopSearch,
+    this.printShops,
     this.deviceLocation = const DeviceLocation(),
     this.pictureSaver = const PictureSaver(),
     this.createRenderer = LazyRenderer.new,
@@ -62,6 +64,7 @@ class CustomCraftApp extends StatelessWidget {
   final FeedbackService? feedbackService;
   final CloudDesigns? cloudDesigns;
   final ShopSearch? shopSearch;
+  final PrintShopSource? printShops;
   final DeviceLocation deviceLocation;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
@@ -80,6 +83,7 @@ class CustomCraftApp extends StatelessWidget {
         Provider(create: (_) => feedbackService ?? FeedbackService()),
         Provider(create: (_) => pictureSaver),
         Provider(create: (_) => shopSearch ?? ShopSearch()),
+        Provider(create: (_) => printShops ?? OvertureShops()),
         Provider.value(value: deviceLocation),
         ChangeNotifierProxyProvider<Session, LocationModel>(
           create: (_) => LocationModel(),

@@ -41,8 +41,12 @@ taps, and you end up with pictures that a print shop can understand at a glance.
    downloads, with or without a background.
 5. **Print it or find something like it.** "Find similar products online" looks for real
    products in online shops and can show only those that deliver to your country. You buy
-   in the shop itself. Instagram print shops, Google Lens, Shein and Bing open as links;
-   you send or upload the picture there yourself.
+   in the shop itself. Google Lens, Shein and Bing open as links; you upload the picture
+   there yourself. "Find printing services near me" lists print businesses around your
+   city in 15 countries, with phone, directions and pages. They come from a public map, so
+   ask the shop what it can do.
+6. **Prepare print files.** One flat, see-through picture for each printed area, and a sheet
+   with sizes and places for the print shop.
 
 | Tool in the 3D studio | What it does |
 | --- | --- |

@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/search_picture.dart';
 import 'package:custom_craft/features/shopping/shop_item_card.dart';
 import 'package:custom_craft/features/shopping/similar_products_screen.dart';

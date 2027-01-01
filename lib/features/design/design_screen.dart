@@ -6,7 +6,7 @@ import 'package:custom_craft/features/design/design_canvas.dart';
 import 'package:custom_craft/features/design/layer_strip.dart';
 import 'package:custom_craft/features/design/tool_bar.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/widgets/app_bars.dart';

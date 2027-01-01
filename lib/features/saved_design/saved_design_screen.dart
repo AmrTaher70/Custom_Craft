@@ -1,33 +1,12 @@
-import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/printing/print_files_screen.dart';
+import 'package:custom_craft/features/printing/print_shops_screen.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/similar_products_screen.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/app_card.dart';
-import 'package:custom_craft/widgets/site_row.dart';
 import 'package:flutter/material.dart';
-
-const _printShops = <Site>[
-  (
-    name: 'Print Let',
-    logo: AssetsData.printLegLogo,
-    url: 'https://www.instagram.com/direct/t/102436881156532?hl=en',
-    isLogoWhite: false,
-  ),
-  (
-    name: 'Print T-shirt',
-    logo: AssetsData.printTshirtLogo,
-    url: 'https://www.instagram.com/direct/t/102753431123691',
-    isLogoWhite: false,
-  ),
-  (
-    name: 'Design Kaf',
-    logo: AssetsData.kafLogo,
-    url: 'https://www.instagram.com/direct/t/102984774433894?hl=en',
-    isLogoWhite: false,
-  ),
-];
 
 /// A finished design, with places to find similar items or have it printed.
 class SavedDesignScreen extends StatelessWidget {
@@ -107,8 +86,28 @@ class SavedDesignScreen extends StatelessWidget {
                           SimilarProductsScreen(design: design),
                         ),
                       ),
-                      const SizedBox(height: Gaps.m),
-                      const _PrintShops(),
+                      const SizedBox(height: Gaps.s),
+                      _NextStep(
+                        icon: Icons.storefront_outlined,
+                        title: 'Find printing services near me',
+                        note: 'Print shops around your city',
+                        onTap: () => openPage<void>(
+                          context,
+                          PrintShopsScreen(design: design),
+                        ),
+                      ),
+                      if (design.document != null) ...[
+                        const SizedBox(height: Gaps.s),
+                        _NextStep(
+                          icon: Icons.file_present_outlined,
+                          title: 'Prepare my print files',
+                          note: 'Flat pictures for the print shop',
+                          onTap: () => openPage<void>(
+                            context,
+                            PrintFilesScreen(design: design),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -117,27 +116,6 @@ class SavedDesignScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Shops that print designs. Opens outside the app.
-class _PrintShops extends StatelessWidget {
-  const _PrintShops();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Have it printed', style: AppTextStyles.label),
-        Text(
-          'Opens a chat with the store on Instagram.',
-          style: AppTextStyles.small,
-        ),
-        SizedBox(height: Gaps.s),
-        SiteRow(sites: _printShops),
-      ],
     );
   }
 }
@@ -161,7 +139,7 @@ class _NextStep extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(Gaps.m),
+        padding: const EdgeInsets.symmetric(horizontal: Gaps.m, vertical: 12),
         child: Row(
           spacing: Gaps.m,
           children: [

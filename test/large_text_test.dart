@@ -9,13 +9,18 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/similar_products_screen.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:custom_craft/features/printing/print_shop_screen.dart';
+import 'package:custom_craft/features/printing/print_shops_screen.dart';
+import 'package:custom_craft/models/print_shop.dart';
+import 'package:custom_craft/services/print_shop_directory.dart';
 
 import 'helpers.dart';
 
@@ -39,6 +44,22 @@ void main() {
       onExport: () {},
     ),
     SimilarProductsScreen(design: DesignSubject(image: testPicture)),
+    PrintShopsScreen(design: DesignSubject(image: testPicture)),
+    PrintShopScreen(
+      from: 'the middle of Cairo',
+      design: DesignSubject(image: testPicture),
+      near: const NearbyShop(
+        PrintShop(
+          id: '1',
+          name: 'A print shop with quite a long name',
+          latitude: 30,
+          longitude: 31,
+          address: '12 A street with a long name, Cairo',
+          phones: ['+20 2 1234 5678'],
+        ),
+        1.2,
+      ),
+    ),
   ];
   for (final page in pages) {
     for (final scale in const [1.3, 2.0]) {

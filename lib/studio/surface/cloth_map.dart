@@ -335,6 +335,40 @@ class ClothMap {
     return best;
   }
 
+  /// Where the picture lies on the flat pattern piece of [part]: its middle in
+  /// metres, x to the right and y up, and its turn counter clockwise. Null when
+  /// it is not on that piece.
+  ({double x, double y, double turn})? placeOn(int part) {
+    final sheet = _sheets.where((sheet) => sheet.part == part).firstOrNull;
+    if (sheet == null) return null;
+    final _Placement(:dx, :dy, :cos, :sin) = _Placement.fit(
+      sheet.places,
+      _flatOf(part),
+      List.filled(sheet.places.length ~/ 2, 1),
+    );
+    return (x: dx, y: dy, turn: math.atan2(sin, cos));
+  }
+
+  /// The outline of the flat piece of [part], as pairs of points, in the same
+  /// measures as [placeOn].
+  Float32List outlineOf(int part) {
+    final flat = _flatOf(part);
+    return Float32List.fromList([
+      for (final edge in garment.outlines[part])
+        for (final corner in [edge, Garment.nextCorner(edge)])
+          for (final k in [0, 1]) flat[garment.vertexOf(corner) * 2 + k],
+    ]);
+  }
+
+  /// All pieces that the picture reaches.
+  Set<int> get touchedParts {
+    final touched = <int>{};
+    for (final sheet in _sheets) {
+      _forEachTriangle(sheet, (_, __, ___, ____) => touched.add(sheet.part));
+    }
+    return touched;
+  }
+
   /// The triangles under the picture. See [ClothPatch].
   ///
   /// [bleed] is how far, in texture units, the picture continues past the edge
