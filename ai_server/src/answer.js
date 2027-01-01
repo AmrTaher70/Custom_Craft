@@ -1,26 +1,27 @@
+import { withAllowance } from './allowance.js';
+import { Refusal } from './refusal.js';
+import { describeLook } from './shopping/look.js';
+import { findProducts } from './shopping/search.js';
+
 const PICTURE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 const TRANSLATION_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const SAFETY_MODEL = '@cf/meta/llama-guard-3-8b';
 
 const LONGEST_PROMPT = 500;
 const LARGEST_PHOTO = 10 * 1024 * 1024;
+/** The app sends small pictures of designs. */
+const LARGEST_DESIGN = 1024 * 1024;
+const LARGEST_SEARCH = 1.5 * 1024 * 1024;
 
 const FEEDBACK_KINDS = ['look', '3d', 'bug', 'slow', 'idea'];
 const LONGEST_FEEDBACK = 2000;
-
-/** An answer that the app acts on. The app has its own words for each code. */
-class Refusal extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
 
 /**
  * POST /pictures  {"prompt": "..."}   gives a JPEG
  * POST /cutouts   a JPEG, PNG or WebP  gives a PNG without its background
  * POST /feedback  {"kind": "bug", "message": "...", "about": "..."}  gives {}
+ * POST /shop/look    a picture of a design  gives what is printed on it
+ * POST /shop/search  see shopping/search.js  gives products of real shops
  *
  * Pictures, photos and prompts are not stored or logged. Feedback is stored,
  * without anything that says who sent it.
@@ -36,6 +37,8 @@ export async function answer(request, env) {
       '/pictures': makePicture,
       '/cutouts': makeCutout,
       '/feedback': keepFeedback,
+      '/shop/look': lookAt,
+      '/shop/search': searchShops,
     }[new URL(request.url).pathname];
     if (!make) throw new Refusal(404, 'not_found');
     if (request.method !== 'POST') throw new Refusal(405, 'not_allowed');
@@ -138,15 +141,41 @@ async function checkIsSafe(prompt, env) {
   if (!isSafe) throw new Refusal(422, 'prompt_refused');
 }
 
-async function makeCutout(request, env) {
-  if (Number(request.headers.get('Content-Length')) > LARGEST_PHOTO) {
+async function photoOf(request, largest) {
+  if (Number(request.headers.get('Content-Length')) > largest) {
     throw new Refusal(413, 'photo_too_large');
   }
   const photo = await request.arrayBuffer();
-  if (photo.byteLength > LARGEST_PHOTO) {
-    throw new Refusal(413, 'photo_too_large');
-  }
+  if (photo.byteLength > largest) throw new Refusal(413, 'photo_too_large');
   if (!isPhoto(new Uint8Array(photo))) throw new Refusal(415, 'not_a_photo');
+  return photo;
+}
+
+async function lookAt(request, env) {
+  const photo = new Uint8Array(await photoOf(request, LARGEST_DESIGN));
+  const look = await withAllowance(request, env, 'LOOKS', () =>
+    describeLook(photo, env),
+  );
+  return [JSON.stringify(look), 'application/json'];
+}
+
+async function searchShops(request, env) {
+  const text = await request.text();
+  if (text.length > LARGEST_SEARCH) throw new Refusal(413, 'photo_too_large');
+  let wish;
+  try {
+    wish = JSON.parse(text);
+  } catch {
+    throw new Refusal(400, 'no_search');
+  }
+  const found = await findProducts(wish, env, (search) =>
+    withAllowance(request, env, 'SEARCHES', search),
+  );
+  return [JSON.stringify(found), 'application/json'];
+}
+
+async function makeCutout(request, env) {
+  const photo = await photoOf(request, LARGEST_PHOTO);
   const cutout = await withAllowance(request, env, 'CUTOUTS', async () => {
     const result = await env.IMAGES.input(new Blob([photo]).stream())
       .transform({ segment: 'foreground' })
@@ -201,39 +230,4 @@ async function keepFeedback(request, env) {
       .run(),
   );
   return ['{}', 'application/json'];
-}
-
-async function withAllowance(request, env, kind, make) {
-  const day = new Date().toISOString().slice(0, 10);
-  const use = {
-    day,
-    kind,
-    person: await personOf(request, day),
-    forPerson: Number(env[`${kind}_PER_PERSON`]),
-    forAll: Number(env[`${kind}_FOR_ALL`]),
-  };
-  const allowance = env.ALLOWANCE.get(env.ALLOWANCE.idFromName('all'));
-  const usedUpBy = await allowance.take(use);
-  if (usedUpBy) {
-    throw new Refusal(429, usedUpBy === 'person' ? 'your_limit' : 'our_limit');
-  }
-  try {
-    return await make();
-  } catch (error) {
-    // A refused prompt counts, or people could try all day.
-    if (!(error instanceof Refusal)) await allowance.giveBack(use);
-    throw error;
-  }
-}
-
-/** Tells people apart for one day, without keeping their address. */
-async function personOf(request, day) {
-  const address = request.headers.get('CF-Connecting-IP') ?? '';
-  const hash = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(`${day} ${address}`),
-  );
-  return [...new Uint8Array(hash).slice(0, 12)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
 }

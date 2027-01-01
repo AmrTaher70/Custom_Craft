@@ -4,6 +4,7 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/home/design_menu.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
+import 'package:custom_craft/features/shopping/design_subject.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/widgets/app_card.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +46,11 @@ class DesignCard extends StatelessWidget {
       context,
       Builder(
         builder: (context) => SavedDesignScreen(
-          image: image,
+          design: DesignSubject(
+            image: image,
+            product: design.product,
+            color: design.project?.color,
+          ),
           onEdit: design.project == null
               ? null
               : () => continueDesign(context, design),

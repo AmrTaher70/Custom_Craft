@@ -45,6 +45,7 @@ A product without a model can be added too. It then needs `photos` and opens in 
 | `measures` | What the size guide lists, such as `{"width": "Width"}`. Without it: width, length and sleeve |
 | `sides` | Sides with a button and a picture: `front`, `left`, `back`, `right`. Without it: all four |
 | `export` | `sides` that are chosen at first, and `height` in pixels: 1024, 2048 or 4096 |
+| `shopping` | How online shops name it: `words` to search for, `titles` of which one is in the title of every such product, and `gender`, `female` or `male`, if it is made for one. Without it, the name |
 | `pictureColor` | The color in its own pictures. Only the tool reads it |
 
 **A style**

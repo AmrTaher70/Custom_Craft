@@ -64,6 +64,7 @@
       "id": "tshirt",
       "name": "T-Shirt",
       "category": "tops",
+      "shopping": {"words": "t-shirt", "titles": ["t-shirt", "tee"]},
       "photos": {
         "front": "assets/images/tshirt_front.webp",
         "back": "assets/images/tshirt_back.webp",
@@ -125,6 +126,7 @@
       "id": "hoodie",
       "name": "Hoodie",
       "category": "tops",
+      "shopping": {"words": "hoodie", "titles": ["hoodie", "hooded sweatshirt"]},
       "photos": {
         "front": "assets/images/hodi.webp",
         "back": "assets/images/hoodieBack.webp",
@@ -179,6 +181,7 @@
       "id": "sweatshirt",
       "name": "Sweatshirt",
       "category": "tops",
+      "shopping": {"words": "sweatshirt", "titles": ["sweatshirt", "crewneck", "pullover"]},
       "photos": {
         "front": "assets/images/products/sweatshirt_front.webp",
         "back": "assets/images/products/sweatshirt_back.webp",
@@ -207,6 +210,7 @@
       "id": "long_sleeve_woman",
       "name": "Long Sleeve Woman",
       "category": "women",
+      "shopping": {"words": "women's long sleeve top", "titles": ["long sleeve", "longsleeve"], "gender": "female"},
       "photos": {
         "front": "assets/images/long_sleeve_woman_front.webp",
         "back": "assets/images/long_sleeve_woman_back.webp",
@@ -235,6 +239,7 @@
       "id": "tshirt_women",
       "name": "T-Shirt Women",
       "category": "women",
+      "shopping": {"words": "women's t-shirt", "titles": ["t-shirt", "tee"], "gender": "female"},
       "photos": {
         "front": "assets/images/front_tshirt_woman.webp",
         "back": "assets/images/tshirt_woman_back.webp",
@@ -263,6 +268,7 @@
       "id": "baby_tshirt",
       "name": "Baby T-shirt",
       "category": "baby",
+      "shopping": {"words": "baby t-shirt", "titles": ["t-shirt", "tee"]},
       "photos": {
         "front": "assets/images/baby_shirt_front.webp",
         "back": "assets/images/baby_shirt_back.webp",
@@ -291,6 +297,7 @@
       "id": "baby_bodysuit",
       "name": "Baby Bodysuit",
       "category": "baby",
+      "shopping": {"words": "baby bodysuit", "titles": ["bodysuit", "onesie", "romper"]},
       "photos": {
         "front": "assets/images/baby_front.webp",
         "back": "assets/images/baby_back.webp",
@@ -319,6 +326,7 @@
       "id": "bag",
       "name": "Bag",
       "category": "accessories",
+      "shopping": {"words": "tote bag", "titles": ["tote", "bag"]},
       "photos": {
         "front": "assets/images/bag.png",
         "back": "assets/images/bag.png",
@@ -347,6 +355,7 @@
       "id": "cover",
       "name": "Cover",
       "category": "accessories",
+      "shopping": {"words": "phone case", "titles": ["case", "cover"]},
       "photos": {
         "front": "assets/images/phone.png",
         "back": "assets/images/phone.png",

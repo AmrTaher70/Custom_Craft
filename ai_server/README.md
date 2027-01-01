@@ -9,12 +9,15 @@ own models, so there is no key to keep.
 | `POST /pictures` with `{"prompt": "..."}`, English or Arabic, at most 500 letters | A JPEG |
 | `POST /cutouts` with a JPEG, PNG or WebP of at most 10 MB | A PNG without its background |
 | `POST /feedback` with `{"kind": "bug", "message": "...", "about": "..."}`, at most 2,000 letters | `{}` |
+| `POST /shop/look` with a picture of a design, at most 1 MB | `{"graphic": "teal heart", "style": "minimalist"}` |
+| `POST /shop/search` with JSON, see `src/shopping/search.js` | Products of real shops |
 
 Anything else is refused with `{"code": "..."}`; the app has the words for each code in
 `lib/services/ai_service.dart`.
 
 - **Limits for each day**, in `wrangler.jsonc`: 15 pictures and 30 cut-outs a person, 130 and 160
-  for everybody. Feedback: 30 messages a person, 300 for everybody. The free plan gives about 140 pictures a day and 5,000 cut-outs a month. After that
+  for everybody. Feedback: 30 messages a person, 300 for everybody.
+  Shops: 30 looks and 150 searches a person, 200 and 3,000 for everybody. The free plan gives about 140 pictures a day and 5,000 cut-outs a month. After that
   it answers with errors, never with a bill, as long as the account stays on the free plan.
 - **Harmful descriptions** are refused by a safety model before anything is drawn. If it does not
   answer, nothing is drawn.
@@ -23,6 +26,25 @@ Anything else is refused with `{"code": "..."}`; the app has the words for each 
 - **Feedback is stored** in the D1 database `custom-craft-feedback`: the message, the time, the app and
   screen, and the name of the browser. Nothing says who sent it. `PREVIEW.md` explains how to read it.
 - **Not protected:** without accounts, anybody who knows the address can use it up to the limits.
+
+## Products of real shops
+
+`src/shopping/` finds products that look like a design. `search.js` asks every provider at the same
+time, checks what it can about their answers and mixes them fairly. `shopify.js` is the first
+provider: Shopify's Global Catalog, which searches by words and picture and knows which shops deliver
+to a country. Another provider is one more file with `id`, `name`, `isSetUp` and `search`, added to
+`PROVIDERS`. `SHOPPING_AND_PRINTING.md` compares them.
+
+Without a key, Shopify puts everybody who has none in one queue, which is fine for the team but not for
+the launch. For a key: open https://dev.shopify.com/dashboard, create an Agent Identity under
+**Agents**, and store it here. It is then never in the app or in this repository:
+
+```sh
+npx wrangler secret put SHOPIFY_CLIENT_ID
+npx wrangler secret put SHOPIFY_CLIENT_SECRET
+```
+
+Shopify's rules: no collecting of products, prices kept for 10 minutes at most, links unchanged.
 
 ## Where it is
 
