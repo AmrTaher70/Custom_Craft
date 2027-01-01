@@ -8,6 +8,9 @@ import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/core/text_fonts.dart';
 import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/design_look.dart';
+import 'package:custom_craft/features/shopping/similar_search.dart';
+import 'package:custom_craft/models/location_model.dart';
+import 'package:custom_craft/services/shop_search.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/library/library.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -196,6 +199,9 @@ class _PageState extends State<_Page> {
             'color': colorName(one.color),
           })),
         );
+        if (Uri.base.queryParameters['server'] case final server?) {
+          await _send('${one.id}-found.json', await _search(subject, server));
+        }
         setState(() => _studio = null);
       } catch (error, stack) {
         await _send('${one.id}-error.txt', utf8.encode('$error\n$stack'));
@@ -203,6 +209,45 @@ class _PageState extends State<_Page> {
     }
     setState(() => _status = 'Done');
     await _send('done.txt', utf8.encode('done'));
+  }
+
+  /// What the app itself would show, with the real search behind it.
+  Future<List<int>> _search(DesignSubject subject, String server) async {
+    final search = SimilarSearch(
+      shops: ShopSearch(baseUrl: server),
+      design: subject,
+      loadPhotos: (_) async {},
+    );
+    const place = UserPlace(
+      countryCode: 'EG',
+      countryName: 'Egypt',
+      currency: 'EGP',
+      city: 'Cairo',
+    );
+    await search.begin(place);
+    final strong = search.items;
+    if (search.hasLooser) await search.broaden(place);
+    final result = {
+      'problem': search.problem,
+      'look': search.look?.json,
+      'compared': search.compared,
+      for (final (name, items) in [
+        ('strong', strong),
+        ('loose', search.items.skip(strong.length)),
+      ])
+        name: [
+          for (final item in items)
+            {
+              'id': item.id,
+              'title': item.title,
+              'picture': item.picture,
+              'fit': search.matchOf(item)?.fit,
+              'reasons': search.matchOf(item)?.reasons,
+            },
+        ],
+    };
+    search.dispose();
+    return utf8.encode(jsonEncode(result));
   }
 
   Future<void> _send(String name, List<int> bytes) =>

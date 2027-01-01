@@ -373,15 +373,21 @@ class ShopSearch {
     List<int> body,
     String type,
   ) async {
-    final http.Response response;
+    Future<http.Response> send() => _client
+        .post(
+          Uri.parse('$baseUrl$path'),
+          headers: {'Content-Type': type},
+          body: body,
+        )
+        .timeout(const Duration(seconds: 40));
+    http.Response response;
     try {
-      response = await _client
-          .post(
-            Uri.parse('$baseUrl$path'),
-            headers: {'Content-Type': type},
-            body: body,
-          )
-          .timeout(const Duration(seconds: 40));
+      try {
+        response = await send();
+      } on http.ClientException {
+        // Phones reuse a connection that the server may just have closed.
+        response = await send();
+      }
     } on http.ClientException {
       throw const ShopException(
         'Could not reach the shops. Check your connection.',
