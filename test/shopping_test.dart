@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
 import 'package:custom_craft/features/saved_design/design_subject.dart';
+import 'package:custom_craft/features/shopping/design_look.dart';
 import 'package:custom_craft/features/shopping/search_picture.dart';
 import 'package:custom_craft/features/shopping/shop_item_card.dart';
 import 'package:custom_craft/features/shopping/similar_products_screen.dart';
@@ -30,6 +32,7 @@ Map<String, dynamic> _item(int i, {bool isSponsored = false}) => {
       'source': 'shopify',
       'id': '$i',
       'title': 'Tee $i',
+      'picture': 'https://cdn.shopify.com/$i.jpg',
       'url': 'https://shop.example/$i?ref=kept',
       'price': 1250,
       'currency': 'EGP',
@@ -55,6 +58,10 @@ void main() {
   late http.Response Function(Map<String, dynamic>) answer;
   late ShopSearch shops;
 
+  /// What the comparison says of each product. Null leaves it out.
+  late bool? Function(String id) isStrong;
+  late List<Map<String, dynamic>> comparisons;
+
   /// Holds the shops' answer back until it is done.
   Completer<void>? gate;
 
@@ -73,6 +80,8 @@ void main() {
 
   setUp(() {
     searches = [];
+    comparisons = [];
+    isStrong = (_) => true;
     gate = null;
     answer = (_) => page([_item(1), _item(2)]);
     shops = ShopSearch(
@@ -80,7 +89,33 @@ void main() {
       client: MockClient((request) async {
         if (request.url.path == '/shop/look') {
           return http.Response(
-            '{"graphic":"red cat","style":"cartoon"}',
+            '{"subject":"cat","style":"cartoon","colors":"red, pink",'
+            '"searches":["red cartoon cat"]}',
+            200,
+          );
+        }
+        if (request.url.path == '/shop/compare') {
+          final sent = jsonDecode(request.body) as Map<String, dynamic>;
+          comparisons.add(sent);
+          final ids = [
+            for (final product in sent['products'] as List)
+              (product as Map)['id'] as String,
+          ];
+          return http.Response(
+            jsonEncode({
+              'matches': [
+                for (final id in ids)
+                  if (isStrong(id) case final isStrong?)
+                    {
+                      'id': id,
+                      // The last product fits best.
+                      'fit': 5 + int.parse(id) / 10,
+                      'isStrong': isStrong,
+                      'reasons': ['Similar red and pink print'],
+                    },
+              ],
+              'compared': ids.length,
+            }),
             200,
           );
         }
@@ -137,17 +172,24 @@ void main() {
     await search(tester);
     expect(
       searches.single,
-      allOf(
-        containsPair('words', 'cartoon red cat black t-shirt'),
+      allOf([
+        // The server makes several searches of the look.
+        containsPair('look', containsPair('subject', 'cat')),
+        containsPair('product', 't-shirt'),
+        containsPair('cloth', 'Black'),
+        isNot(contains('words')),
         containsPair('country', 'EG'),
         containsPair('currency', 'EGP'),
         containsPair('kind', ['t-shirt', 'tee']),
         containsPair('shipsHere', true),
         contains('picture'),
-      ),
+      ]),
     );
     expect(jsonEncode(searches.single), isNot(contains('Cairo')));
+    expect(find.text('red cartoon cat t-shirt'), findsOneWidget);
     expect(find.text('Tee 1'), findsOneWidget);
+    expect(find.text('Similar red and pink print'), findsNWidgets(2));
+    expect(find.textContaining('Compared 2 product photos'), findsOneWidget);
     expect(find.text('EGP 1,250'), findsNWidgets(2));
     expect(
         find.textContaining('Delivers to Egypt for EGP 98'), findsNWidgets(2));
@@ -177,7 +219,7 @@ void main() {
       final done = search.begin(place);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       expect(search.stage, SearchStage.searching);
-      expect(search.graphic, isNotEmpty);
+      expect(search.look!.subject, 'cat');
       expect(search.items, isEmpty);
       gate!.complete();
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -186,7 +228,39 @@ void main() {
       await done;
     });
     expect(stages, [...SearchStage.values, null]);
-    expect(search.items, hasLength(2));
+    expect([for (final item in search.items) item.id], ['2', '1']);
+  });
+
+  testWidgets('shows only what looks like the design', (tester) async {
+    answer = (_) => page([for (var i = 1; i < 5; i++) _item(i)]);
+    isStrong = (id) => const {'1': true, '2': false}[id];
+    await search(tester);
+    expect(find.text('Tee 1'), findsOneWidget);
+    expect(find.text('Tee 2'), findsNothing);
+    await tester.tap(find.text('Show looser matches'));
+    await settle(tester);
+    expect(find.text('Tee 2'), findsOneWidget);
+    expect(find.textContaining('Loosely related'), findsOneWidget);
+    expect(find.text('Tee 3'), findsNothing);
+    expect(comparisons, hasLength(1));
+  });
+
+  testWidgets('says so when nothing looks like it', (tester) async {
+    const none = "We couldn't find strong visual matches right now.";
+    isStrong = (_) => null;
+    await search(tester);
+    expect(find.text(none), findsOneWidget);
+    expect(find.textContaining('Tee'), findsNothing);
+    await tester.tap(find.text('Broaden the search'));
+    await settle(tester);
+    expect(searches.last, containsPair('kind', isEmpty));
+    expect(find.text(none), findsOneWidget);
+    await tester.tap(find.text('Search by words only'));
+    await settle(tester);
+    expect(searches.last, containsPair('words', 'red cartoon cat'));
+    expect(comparisons, hasLength(2));
+    expect(find.text('Tee 1'), findsOneWidget);
+    expect(find.textContaining('not compared'), findsOneWidget);
   });
 
   testWidgets('can be cancelled, and leaves late answers', (tester) async {
@@ -232,6 +306,13 @@ void main() {
         ? page([for (var i = 0; i < 6; i++) _item(i)], next: 'more')
         : page([_item(5), _item(7)]);
     await search(tester);
+    await tester.scrollUntilVisible(
+      find.text('Look further'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Look further'));
+    await settle(tester);
     await tester.scrollUntilVisible(
       find.text('Tee 7'),
       300,
@@ -376,6 +457,19 @@ void main() {
   test('writes prices with their currency', () {
     expect(priceText(1234567, 'EGP'), 'EGP 1,234,567');
     expect(priceText(24.5, 'USD'), 'USD 24.50');
+  });
+
+  test('the colors of a print are measured without what is see-through', () {
+    final pixels = Uint8List.fromList([
+      for (var i = 0; i < 60; i++) ...[200, 20, 30, 255],
+      for (var i = 0; i < 38; i++) ...[10, 10, 10, 255],
+      for (var i = 0; i < 2; i++) ...[0, 255, 0, 255],
+      for (var i = 0; i < 500; i++) ...[0, 0, 0, 0],
+    ]);
+    final colors = inkColors(pixels);
+    expect([for (final ink in colors) colorName(ink.color)], ['Red', 'Black']);
+    expect(colors.first.share, closeTo(0.6, 0.01));
+    expect(inkColors(Uint8List(40)), isEmpty);
   });
 
   test('the picture for the search is small, white and without margins',

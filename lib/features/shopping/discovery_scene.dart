@@ -55,6 +55,8 @@ String stageText(SearchStage stage, SimilarSearch search, String country) =>
       SearchStage.searching => search.filters.shipsHere
           ? 'Searching stores that deliver to $country'
           : 'Searching available stores',
+      SearchStage.comparing =>
+        'Comparing ${search.comparing} product photos with your design',
       SearchStage.receiving => 'Bringing in what was found',
     };
 
@@ -162,9 +164,12 @@ class _DiscoverySceneState extends State<DiscoveryScene>
                     radius: layout.radius,
                     time: _time,
                     sewn: sewn,
-                    isScanning:
-                        widget.stage.index <= SearchStage.understanding.index &&
-                            !isStill(context),
+                    isScanning: !isStill(context) &&
+                        const {
+                          SearchStage.preparing,
+                          SearchStage.understanding,
+                          SearchStage.comparing,
+                        }.contains(widget.stage),
                     scanned: layout.design.inflate(6),
                     opacity: widget.opacity,
                     ends: [

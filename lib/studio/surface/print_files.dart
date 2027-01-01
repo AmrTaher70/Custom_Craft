@@ -235,14 +235,15 @@ class PrintFiles {
 
   static Future<PrintPhoto> _photo(
       DesignElement element, Uint8List bytes) async {
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    final photo = await ui.ImageDescriptor.encoded(buffer);
+    // Browsers do not tell the size of a photo before it is decoded.
+    final codec = await ui.instantiateImageCodec(bytes);
+    final photo = (await codec.getNextFrame()).image;
+    codec.dispose();
     final size = sizeAfter(
       element.effects,
       Size(photo.width.toDouble(), photo.height.toDouble()),
     );
     photo.dispose();
-    buffer.dispose();
     return PrintPhoto(element.name, size.width / element.width);
   }
 

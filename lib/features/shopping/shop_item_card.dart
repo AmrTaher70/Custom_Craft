@@ -33,6 +33,7 @@ class ShopItemCard extends StatefulWidget {
     required this.item,
     required this.countryName,
     required this.onOpen,
+    this.match,
     this.photoKey,
     this.isLead = false,
     this.photoRatio,
@@ -40,11 +41,16 @@ class ShopItemCard extends StatefulWidget {
 
   /// How high a card of [width] is, with the user's text size.
   static double heightFor(BuildContext context, double width) =>
-      width * 1.15 + 12 + MediaQuery.textScalerOf(context).scale(122);
+      width * 1.15 + 12 + MediaQuery.textScalerOf(context).scale(_textHeight);
+
+  static const _textHeight = 162.0;
 
   final ShopItem item;
   final String countryName;
   final VoidCallback onOpen;
+
+  /// Why it is there, if its photo was compared with the design.
+  final ShopMatch? match;
   final Key? photoKey;
 
   /// Whether it is the large one.
@@ -83,7 +89,9 @@ class _ShopItemCardState extends State<ShopItemCard> {
             SizedBox(
               height: widget.photoRatio != null
                   ? null
-                  : MediaQuery.textScalerOf(context).scale(122) + 12,
+                  : MediaQuery.textScalerOf(context)
+                          .scale(ShopItemCard._textHeight) +
+                      12,
               child: Padding(
                 padding: const EdgeInsets.only(top: 10, left: 2, right: 2),
                 child: Column(
@@ -99,6 +107,11 @@ class _ShopItemCardState extends State<ShopItemCard> {
                         color: AppColors.ink,
                       ),
                     ),
+                    if (widget.match case final match?)
+                      _reasons([
+                        if (!match.isStrong) 'Loosely related',
+                        ...match.reasons,
+                      ]),
                     if (_item.seller != null)
                       Text(
                         _item.seller!,
@@ -132,6 +145,22 @@ class _ShopItemCardState extends State<ShopItemCard> {
       ),
     );
   }
+
+  /// The large card has room for all of them.
+  Widget _reasons(List<String> reasons) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Text(
+          widget.isLead ? reasons.join('\n') : reasons.take(2).join('. '),
+          maxLines: widget.isLead ? null : 2,
+          overflow: widget.isLead ? null : TextOverflow.ellipsis,
+          style: AppTextStyles.small.copyWith(
+            fontSize: widget.isLead ? 15 : 13,
+            height: 1.3,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary,
+          ),
+        ),
+      );
 
   String get _stock => switch (_item.isAvailable) {
         true => 'In stock',
