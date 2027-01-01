@@ -25,6 +25,7 @@ import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -131,7 +132,13 @@ class CustomCraftApp extends StatelessWidget {
         locale: DevicePreview.locale(context),
         builder: (context, child) => DevicePreview.appBuilder(
           context,
-          AppConfig.isPreview ? PreviewBar(child: child!) : child!,
+          // For pages that do not say so themselves. The bar of a preview is dark.
+          AnnotatedRegion(
+            value: AppConfig.isPreview
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: AppConfig.isPreview ? PreviewBar(child: child!) : child!,
+          ),
         ),
         home: framed(home),
       ),

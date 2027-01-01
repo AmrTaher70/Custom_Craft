@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:custom_craft/core/assets.dart';
+import 'package:custom_craft/core/config.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/journey/design_stage.dart';
 import 'package:custom_craft/features/journey/journey_backdrop.dart';
@@ -266,7 +267,9 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
         if (!hasPopped) _cancel();
       },
       child: AnnotatedRegion(
-        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        value: isDark || AppConfig.isPreview
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         child: Scaffold(
           backgroundColor: isDark ? JourneyBackdrop.shade : AppColors.page,
           body: LayoutBuilder(

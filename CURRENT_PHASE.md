@@ -4,19 +4,25 @@
 Asked for by the owner on 1 January 2027, started after the approval of Phase 10 the same day.
 Updated: 1 January 2027
 
+After the first version the owner asked for a redesign of both discovery features the same day, and for other
+print shops than the three that were set. Plan: `DISCOVERY_REDESIGN.md`. State before it: commit `5474f03`.
+
 ## Completed
 
-- "Find printing services near me" on the finished design: real businesses around the chosen city or the
-  device's position, in 15 countries, with call, directions, website and social page. What no shop has
-  confirmed is listed as not confirmed. The Instagram print shops moved to this page
-- Printing advice from the design, the fabric and the amount
-- "Prepare my print files": one flat, see-through file for each printed area, drawn from the editable design,
-  with its size, warnings and a print sheet. The normal export is unchanged
-- The search for similar products is on the live server and was checked on the team link
+- The finished design is shown in 3D with three separate actions: similar products, printing services, export
+- Similar products: the design, the search with its real steps, the change to real products, a gallery. It can
+  be cancelled, and the change can be skipped
+- Printing: a tour of the printed places, the ways of printing that suit the design on its own artwork, and
+  the people who can make it, as a list or around the person. "Prepare print files" is part of it
+- The three Instagram shops are gone. Shops now come from sources that can be added to: 12 shops with facts from
+  their own websites (Egypt and the Emirates), the public map for 15 countries, and a list on a server
+- Files for a print shop: one flat, see-through file for each printed area, with a print sheet. The normal
+  export is unchanged
+- The search for similar products is on the live server and was checked on the team link in Phase 10
 
 ## Waiting for the owner
 
-- Approval of Phase 11
+- Approval of Phase 11 with the redesign
 - Real measurements of the print areas. Until then the widths come from the 3D model and say so
 - Facts that shops confirmed, see "When a shop confirms something" in `SHOPPING_AND_PRINTING.md`
 - A free Shopify key before launch, steps in `ai_server/README.md`. Without it all users share a small
@@ -27,21 +33,21 @@ Updated: 1 January 2027
 
 ## Checked
 
-- 268 automated tests, among them exact sizes, see-through backgrounds, several areas, sleeves and pockets
-- Web, 390 x 844, as a guest: design on front and back, position in Cairo, real shops, shop page, directions
-  link, advice, three saved files. The files were opened: right pixels, 300 dots per inch, see-through. The
-  list also at 1280 wide
-- Android 11 emulator, as a guest: the same with one printed side. Files in the gallery, "Call" opens the
-  phone app, directions open the browser
-- The team link: similar products for a design, with delivery to Egypt, from the live server
+- 278 automated tests, among them: each step of the search is shown only while it runs, cancelling, late answers,
+  failures, several sources of shops, and pages with large text and without movement
+- Web as a guest, 390 x 844 and 1280 x 800: a real search with products that deliver to Egypt, cancelling, a lost
+  connection and trying again, the printing tour and skipping it, position in Cairo, list and "Around you", a
+  shop's page, two saved print files, export. WhatsApp and website buttons open the right address
+- Android 11 emulator as a guest, with a design that an earlier version had saved: the finished design, a real
+  search, the printing tour, the list of shops, a shop's page, "Call" opens the phone app with the number, and
+  both print files in the gallery. The shops' photos do not load there, because of the test machine's network
 
 ## Not checked
 
-- Whether the shops still exist, and whether their phone numbers are right. They come from a public map
+- The WhatsApp numbers, prices and times with the shops themselves. They are what the websites said on the day
+- Whether the shops of the map still exist
 - A real print from the files
-- What Google Maps shows for a shop: the test machine may not open it
-- WhatsApp with a real shop: none has confirmed a number
-- iPhone, real phones
+- iPhone and real phones, and so the smoothness of the animation on a real mid-range phone
 
 ## Known limits
 
@@ -64,7 +70,8 @@ Updated: 1 January 2027
 - A text or shape in the same color as the product cannot be seen after the product's color changes. The
   design keeps it, and "Edit" gives it another color
 - Shopify knows delivery for a country, not for a city
-- The lists of print shops have some wrong entries and no hours, ratings, prices or ways of printing
+- The lists of the map have some wrong entries and no hours, ratings, prices or ways of printing
+- No photos or ratings of print shops, see `SHOPPING_AND_PRINTING.md`
 - Designs from the 2D editor have no print files, because they are one picture
 - Some shops answer in their own currency. The app shows it as it is and does not convert
 
