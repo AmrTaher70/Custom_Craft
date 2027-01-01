@@ -51,7 +51,9 @@ class PrintShopScreen extends StatelessWidget {
               shop.isRough
                   ? 'The map does not know the exact place. Ask the shop for '
                       'the way.'
-                  : '${distanceLabel(near.kilometres)} from $from, in a '
+                  : '${near.kilometres < 1 ? 'Less' : 'About'} '
+                      '${distanceLabel(near.kilometres).replaceFirst('less ', '')} '
+                      'from $from, in a '
                       'straight line',
               style: AppTextStyles.small,
             ),

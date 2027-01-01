@@ -27,12 +27,20 @@ Updated: 1 January 2027
 
 ## Checked
 
-CHECKED
+- 268 automated tests, among them exact sizes, see-through backgrounds, several areas, sleeves and pockets
+- Web, 390 x 844, as a guest: design on front and back, position in Cairo, real shops, shop page, directions
+  link, advice, three saved files. The files were opened: right pixels, 300 dots per inch, see-through. The
+  list also at 1280 wide
+- Android 11 emulator, as a guest: the same with one printed side. Files in the gallery, "Call" opens the
+  phone app, directions open the browser
+- The team link: similar products for a design, with delivery to Egypt, from the live server
 
 ## Not checked
 
 - Whether the shops still exist, and whether their phone numbers are right. They come from a public map
 - A real print from the files
+- What Google Maps shows for a shop: the test machine may not open it
+- WhatsApp with a real shop: none has confirmed a number
 - iPhone, real phones
 
 ## Known limits
