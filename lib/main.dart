@@ -13,6 +13,7 @@ import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/services/device_location.dart';
 import 'package:custom_craft/services/feedback_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
+import 'package:custom_craft/services/print_shop_directory.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/services/shop_search.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
@@ -24,6 +25,7 @@ import 'package:device_preview/device_preview.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -49,6 +51,7 @@ class CustomCraftApp extends StatelessWidget {
     this.feedbackService,
     this.cloudDesigns,
     this.shopSearch,
+    this.printShops,
     this.deviceLocation = const DeviceLocation(),
     this.pictureSaver = const PictureSaver(),
     this.createRenderer = LazyRenderer.new,
@@ -62,6 +65,7 @@ class CustomCraftApp extends StatelessWidget {
   final FeedbackService? feedbackService;
   final CloudDesigns? cloudDesigns;
   final ShopSearch? shopSearch;
+  final PrintShopDirectory? printShops;
   final DeviceLocation deviceLocation;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
@@ -80,6 +84,7 @@ class CustomCraftApp extends StatelessWidget {
         Provider(create: (_) => feedbackService ?? FeedbackService()),
         Provider(create: (_) => pictureSaver),
         Provider(create: (_) => shopSearch ?? ShopSearch()),
+        Provider(create: (_) => printShops ?? PrintShopDirectory.standard()),
         Provider.value(value: deviceLocation),
         ChangeNotifierProxyProvider<Session, LocationModel>(
           create: (_) => LocationModel(),
@@ -127,7 +132,13 @@ class CustomCraftApp extends StatelessWidget {
         locale: DevicePreview.locale(context),
         builder: (context, child) => DevicePreview.appBuilder(
           context,
-          AppConfig.isPreview ? PreviewBar(child: child!) : child!,
+          // For pages that do not say so themselves. The bar of a preview is dark.
+          AnnotatedRegion(
+            value: AppConfig.isPreview
+                ? SystemUiOverlayStyle.light
+                : SystemUiOverlayStyle.dark,
+            child: AppConfig.isPreview ? PreviewBar(child: child!) : child!,
+          ),
         ),
         home: framed(home),
       ),

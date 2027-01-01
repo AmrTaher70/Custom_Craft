@@ -1,50 +1,53 @@
 # Current phase
 
-**Phase 10: find similar products online**
-Asked for by the owner on 1 January 2027, together with printing services (Phase 11).
+**Phase 11: printing services and print files**
+Asked for by the owner on 1 January 2027, started after the approval of Phase 10 the same day.
 Updated: 1 January 2027
+
+After the first version the owner asked for a redesign of both discovery features the same day, and for other
+print shops than the three that were set. Plan: `DISCOVERY_REDESIGN.md`. State before it: commit `5474f03`.
 
 ## Completed
 
-- Services for products and print shops compared, in `SHOPPING_AND_PRINTING.md`
-- Country and city, from a list or from the device's position after the person allows it. Kept on the
-  device, for guests too
-- "Find similar products online" on the finished design: real products from Shopify shops, with price,
-  stock, delivery and a link to the shop. Filters for likeness, color, kind of product, delivery, country of
-  the shop, stock, price and shop
-- Saving, export, editing and the print shops on Instagram stay as they were. Google Lens, Shein and Bing
-  moved to "Search elsewhere" on the new page
+- The finished design is shown in 3D with three separate actions: similar products, printing services, export
+- Similar products: the design, the search with its real steps, the change to real products, a gallery. It can
+  be cancelled, and the change can be skipped
+- Printing: a tour of the printed places, the ways of printing that suit the design on its own artwork, and
+  the people who can make it, as a list or around the person. "Prepare print files" is part of it
+- The three Instagram shops are gone. Shops now come from sources that can be added to: 12 shops with facts from
+  their own websites (Egypt and the Emirates), the public map for 15 countries, and a list on a server
+- Files for a print shop: one flat, see-through file for each printed area, with a print sheet. The normal
+  export is unchanged
+- The search for similar products is on the live server and was checked on the team link in Phase 10
 
 ## Waiting for the owner
 
-- Approval of Phase 10. Phase 11 starts after it
-- **The live server does not have the search yet.** A merge alone does not update it. Until it is updated,
-  the page in the live app says that the search is not available
+- Approval of Phase 11 with the redesign
+- Real measurements of the print areas. Until then the widths come from the 3D model and say so
+- Facts that shops confirmed, see "When a shop confirms something" in `SHOPPING_AND_PRINTING.md`
 - A free Shopify key before launch, steps in `ai_server/README.md`. Without it all users share a small
   public allowance with other apps
 - The country to start with. Egypt is assumed
-- Still open from Phase 9: a try on real phones, the signing key for the store, a server for accounts, real
-  measurements, sizes of the baby clothes, and which phones the cover is for. The measurements are also
-  needed for print files with centimetres
+- Still open from Phase 9: a try on real phones, the signing key for the store, a server for accounts, sizes
+  of the baby clothes, and which phones the cover is for
 
 ## Checked
 
-- Automated tests of the app and the server
-- Real searches in Shopify's catalog for T-shirts, hoodies, sweatshirts, women's tops and baby T-shirts with
-  delivery to Egypt: 8 to 10 of 10 results were the right kind of product
-- Web, 390 x 844 and 1280 wide, as a guest: design, save, position in Cairo, real results with photos, more
-  results, filters, link to a shop
-- Android 11 emulator, as a guest: design, save, permission for the position, real results, filters, link to
-  a shop
-- The AI model with a real design picture: "teal heart", "minimalist"
+- 278 automated tests, among them: each step of the search is shown only while it runs, cancelling, late answers,
+  failures, several sources of shops, and pages with large text and without movement
+- Web as a guest, 390 x 844 and 1280 x 800: a real search with products that deliver to Egypt, cancelling, a lost
+  connection and trying again, the printing tour and skipping it, position in Cairo, list and "Around you", a
+  shop's page, two saved print files, export. WhatsApp and website buttons open the right address
+- Android 11 emulator as a guest, with a design that an earlier version had saved: the finished design, a real
+  search, the printing tour, the list of shops, a shop's page, "Call" opens the phone app with the number, and
+  both print files in the gallery. The shops' photos do not load there, because of the test machine's network
 
 ## Not checked
 
-- The search on the live server. The checks above used the server's code on the test machine, with the
-  AI's answer filled in
-- Product photos on Android, and the shops' own pages: the test machine may not open them
-- Searches for the baby bodysuit, bag and phone cover: the public allowance was used up
-- iPhone, real phones
+- The WhatsApp numbers, prices and times with the shops themselves. They are what the websites said on the day
+- Whether the shops of the map still exist
+- A real print from the files
+- iPhone and real phones, and so the smoothness of the animation on a real mid-range phone
 
 ## Known limits
 
@@ -67,13 +70,15 @@ Updated: 1 January 2027
 - A text or shape in the same color as the product cannot be seen after the product's color changes. The
   design keeps it, and "Edit" gives it another color
 - Shopify knows delivery for a country, not for a city
+- The lists of the map have some wrong entries and no hours, ratings, prices or ways of printing
+- No photos or ratings of print shops, see `SHOPPING_AND_PRINTING.md`
+- Designs from the 2D editor have no print files, because they are one picture
 - Some shops answer in their own currency. The app shows it as it is and does not convert
 
 ## Next actions
 
-1. The owner looks at Phase 10 and approves it or asks for changes
-2. The server is updated and the search is checked on the team link
-3. Phase 11: printing services and print files
+1. The owner looks at Phase 11 and approves it or asks for changes
+2. A print shop tries the files, and its requirements are filled in
 
 Steps are described in `IMPLEMENTATION_PHASES.md`.
 
@@ -93,3 +98,4 @@ The commit is the state to go back to.
 | 7 | Yes | 29 December 2026 | `1f348fd` |
 | 8 | Yes, with the word to start Phase 9 | 29 December 2026 | `8e3dae6` |
 | 9 | Merged at the owner's word; new features were asked for after it | 29 December 2026 | `c7dc136` |
+| 10 | Yes, with the word to start printing services | 1 January 2027 | `b56b12b` |

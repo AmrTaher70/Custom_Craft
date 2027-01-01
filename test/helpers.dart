@@ -8,6 +8,7 @@ import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
+import 'package:custom_craft/services/print_shop_directory.dart';
 import 'package:custom_craft/services/device_location.dart';
 import 'package:custom_craft/services/session.dart';
 import 'package:custom_craft/services/shop_search.dart';
@@ -185,9 +186,11 @@ class TestApp {
     String? userName,
     AiService? aiService,
     ShopSearch? shopSearch,
+    PrintShopDirectory? printShops,
     DeviceLocation deviceLocation = const DeviceLocation(),
     Map<String, Object> prefs = const {},
     Size size = const Size(390, 844),
+    bool canSettle = true,
   }) async {
     SharedPreferences.setMockInitialValues({
       ...prefs,
@@ -204,6 +207,7 @@ class TestApp {
         accountService: account,
         aiService: aiService,
         shopSearch: shopSearch,
+        printShops: printShops,
         deviceLocation: deviceLocation,
         pictureSaver: saver,
         createRenderer: () => renderer = FakeRenderer()
@@ -212,7 +216,7 @@ class TestApp {
         home: page,
       ),
     );
-    await tester.pumpAndSettle();
+    await (canSettle ? tester.pumpAndSettle() : tester.pump());
   }
 }
 

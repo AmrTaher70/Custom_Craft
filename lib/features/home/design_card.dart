@@ -4,10 +4,13 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/home/design_menu.dart';
 import 'package:custom_craft/features/home/open_design.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
+import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/widgets/app_card.dart';
+import 'package:custom_craft/widgets/phone_frame.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 /// What [design] looks like, or its product when there is no picture yet.
 class DesignPicture extends StatelessWidget {
@@ -44,12 +47,16 @@ class DesignCard extends StatelessWidget {
     }
     openPage(
       context,
-      Builder(
+      WideBuilder(
         builder: (context) => SavedDesignScreen(
           design: DesignSubject(
             image: image,
             product: design.product,
             color: design.project?.color,
+            name: design.name,
+            document: design.project,
+            loadPhotos: () =>
+                context.read<SavedDesignsModel>().photosOf(design),
           ),
           onEdit: design.project == null
               ? null

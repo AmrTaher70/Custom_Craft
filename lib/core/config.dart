@@ -22,6 +22,11 @@ abstract final class AppConfig {
   /// CATALOG.md. Without it, the app only has the products it came with.
   static const catalogUrl = String.fromEnvironment('CATALOG_URL');
 
+  /// A list of print shops on a server, in the form of
+  /// `assets/print_shops/websites.json`. Shops then change without an update of
+  /// the app. Without it, the app only has the lists it came with.
+  static const printShopsUrl = String.fromEnvironment('PRINT_SHOPS_URL');
+
   /// True in builds that are shared with the team for review.
   static const isPreview = bool.fromEnvironment('PREVIEW');
 

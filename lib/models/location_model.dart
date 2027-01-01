@@ -66,6 +66,12 @@ class LocationModel extends ChangeNotifier {
   /// Null until somebody has chosen one.
   UserPlace? get place => _place;
 
+  (double, double)? _position;
+
+  /// Where the device was when it found [place], to measure distances from. It
+  /// is forgotten when the app is closed. Null for a place from the list.
+  (double, double)? get position => _position;
+
   static String _key(String owner) => 'place.$owner';
 
   /// Somebody who logs in for the first time keeps the place they chose as a
@@ -76,7 +82,9 @@ class LocationModel extends ChangeNotifier {
     _owner = owner;
     final prefs = await SharedPreferences.getInstance();
     if (owner != _owner) return;
-    _place = _read(prefs, owner) ?? _read(prefs, _guest);
+    final place = _read(prefs, owner) ?? _read(prefs, _guest);
+    if (place?.label != _place?.label) _position = null;
+    _place = place;
     notifyListeners();
   }
 
@@ -91,8 +99,9 @@ class LocationModel extends ChangeNotifier {
     }
   }
 
-  Future<void> choose(UserPlace place) async {
+  Future<void> choose(UserPlace place, {(double, double)? position}) async {
     _place = place;
+    _position = position;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key(_owner ?? _guest), jsonEncode(place.toJson()));

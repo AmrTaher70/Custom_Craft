@@ -125,6 +125,7 @@ Done when a guest gets real products for a design on Web and Android, and can li
 
 - Print businesses near the person, with what is confirmed and what is not.
 - Printing advice, and files for a print shop beside the normal export.
+- The owner's redesign of both discovery features, see `DISCOVERY_REDESIGN.md`.
 
 Done when a design with several printed sides gives correct files, and the businesses' phone numbers, maps
 and links were tried. It needs real measurements for centimetres.

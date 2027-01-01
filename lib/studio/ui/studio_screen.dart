@@ -5,7 +5,7 @@ import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/design/design_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
@@ -248,7 +248,7 @@ class _StudioScreenState extends State<StudioScreen>
       final picture = await _studio.takePicture();
       final isStored = await _keep(picture: picture);
       if (!mounted) return;
-      if (isStored) showMessage(context, 'Design saved');
+      if (isStored) showMessage(context, 'Design saved', isShort: true);
       final wantsExport = await openPage<bool>(context, _picturePage(picture));
       if (mounted && (wantsExport ?? false)) _export();
     } catch (error) {
@@ -259,16 +259,17 @@ class _StudioScreenState extends State<StudioScreen>
     }
   }
 
-  Widget _picturePage(Uint8List picture) => Builder(
-        builder: (context) => SavedDesignScreen(
-          design: DesignSubject(
-            image: picture,
-            product: _studio.product,
-            color: _model.design.color,
-          ),
-          onEdit: () => Navigator.pop(context),
-          onExport: () => Navigator.pop(context, true),
+  Widget _picturePage(Uint8List picture) => SavedDesignScreen(
+        design: DesignSubject(
+          image: picture,
+          product: _studio.product,
+          color: _model.design.color,
+          name: _saved.design(_model.design.id)?.name ?? _studio.product.name,
+          document: _model.design,
+          loadPhotos: () async => _model.images,
         ),
+        onEdit: () => Navigator.pop(context),
+        onExport: () => Navigator.pop(context, true),
       );
 
   @override

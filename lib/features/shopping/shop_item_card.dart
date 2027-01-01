@@ -1,6 +1,5 @@
 import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/services/shop_search.dart';
-import 'package:custom_craft/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 
 /// Such as "EGP 1,250" or "USD 24.99".
@@ -17,166 +16,224 @@ String priceText(double price, String currency) {
   ].join('.');
 }
 
-/// A product of a shop. Opens its page there.
-class ShopItemCard extends StatelessWidget {
+/// The photo of [item], or null without one. Everything that shows it uses this,
+/// so that it is loaded once.
+ImageProvider? shopPhoto(ShopItem item) => item.picture == null
+    ? null
+    : NetworkImage(
+        item.picture!,
+        // Shops that do not let other pages read their pictures.
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+      );
+
+/// A product of a shop, as in a shop window. Opens its page there.
+class ShopItemCard extends StatefulWidget {
   const ShopItemCard({
     super.key,
     required this.item,
     required this.countryName,
     required this.onOpen,
+    this.photoKey,
+    this.isLead = false,
+    this.photoRatio,
   });
 
   /// How high a card of [width] is, with the user's text size.
   static double heightFor(BuildContext context, double width) =>
-      width + 24 + MediaQuery.textScalerOf(context).scale(182);
+      width * 1.15 + 12 + MediaQuery.textScalerOf(context).scale(122);
 
   final ShopItem item;
   final String countryName;
   final VoidCallback onOpen;
+  final Key? photoKey;
+
+  /// Whether it is the large one.
+  final bool isLead;
+
+  /// The width of the photo against its height. The card is then as high as it
+  /// needs to be. Otherwise it fills its space, see [heightFor].
+  final double? photoRatio;
+
+  @override
+  State<ShopItemCard> createState() => _ShopItemCardState();
+}
+
+class _ShopItemCardState extends State<ShopItemCard> {
+  bool _isHovered = false;
+
+  ShopItem get _item => widget.item;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onOpen,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(aspectRatio: 1, child: _picture()),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.small.copyWith(color: AppColors.icon),
-                  ),
-                  if (item.seller != null)
+    final price = '${_item.isFrom ? 'From ' : ''}'
+        '${priceText(_item.price, _item.currency)}';
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: widget.onOpen,
+        onHover: (isHovered) => setState(() => _isHovered = isHovered),
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.photoRatio case final ratio?)
+              AspectRatio(aspectRatio: ratio, child: _photo())
+            else
+              Expanded(child: _photo()),
+            SizedBox(
+              height: widget.photoRatio != null
+                  ? null
+                  : MediaQuery.textScalerOf(context).scale(122) + 12,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10, left: 2, right: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      item.seller!,
+                      _item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.small.copyWith(
+                        fontSize: widget.isLead ? 17 : 15,
+                        height: 1.25,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    if (_item.seller != null)
+                      Text(
+                        _item.seller!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.small.copyWith(fontSize: 13),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      price,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.small.copyWith(fontSize: 13),
+                      style: AppTextStyles.label,
                     ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${item.isFrom ? 'From ' : ''}'
-                    '${priceText(item.price, item.currency)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    switch (item.isAvailable) {
-                      true => 'In stock',
-                      false => 'Sold out',
-                      null => 'Stock not known',
-                    },
-                    style: AppTextStyles.small.copyWith(
-                      fontSize: 13,
-                      color: item.isAvailable == false ? AppColors.red : null,
-                    ),
-                  ),
-                  Text(
-                    _shipping,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.small.copyWith(
-                      fontSize: 13,
-                      color: item.shipsTo != null ? AppColors.primary : null,
-                    ),
-                  ),
-                  const Spacer(),
-                  Row(
-                    spacing: 4,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'View product',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.small.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
-                          ),
-                        ),
+                    Text(
+                      '$_stock. $_shipping',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.small.copyWith(
+                        fontSize: 13,
+                        color:
+                            _item.isAvailable == false ? AppColors.red : null,
                       ),
-                      const Icon(
-                        Icons.open_in_new_rounded,
-                        size: 15,
-                        color: AppColors.primary,
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
+  String get _stock => switch (_item.isAvailable) {
+        true => 'In stock',
+        false => 'Sold out',
+        null => 'Stock not known',
+      };
+
   String get _shipping {
-    if (item.shipsTo == null) return 'Shipping availability not verified';
-    final price = item.shippingPrice;
+    if (_item.shipsTo == null) return 'Shipping not verified';
+    final price = _item.shippingPrice;
     final cost = price == null
         ? ''
         : price == 0
             ? ' for free'
-            : ' for ${priceText(price, item.shippingCurrency!)}';
-    return 'Delivers to $countryName$cost';
+            : ' for ${priceText(price, _item.shippingCurrency!)}';
+    return 'Delivers to ${widget.countryName}$cost';
   }
 
-  Widget _picture() {
-    const missing = ColoredBox(
-      color: AppColors.stage,
-      child: Icon(
-        Icons.image_not_supported_outlined,
-        color: AppColors.mutedText,
+  Widget _photo() {
+    return Container(
+      key: widget.photoKey,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
       ),
-    );
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (item.picture case final picture?)
-          ColoredBox(
-            color: Colors.white,
-            child: Image.network(
-              picture,
-              fit: BoxFit.contain,
-              excludeFromSemantics: true,
-              // Shops that do not let other pages read their pictures.
-              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-              errorBuilder: (_, __, ___) => missing,
-            ),
-          )
-        else
-          missing,
-        if (item.isSponsored)
-          Positioned(
-            left: 8,
-            top: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedScale(
+            scale: _isHovered ? 1.04 : 1,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            child: ShopPhoto(item: _item),
+          ),
+          const Positioned(
+            right: 10,
+            bottom: 10,
+            child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppColors.yellow,
-                borderRadius: BorderRadius.circular(8),
+                color: Colors.white,
+                shape: BoxShape.circle,
               ),
-              child: Text(
-                'Sponsored',
-                style: AppTextStyles.small.copyWith(
-                  fontSize: 12,
+              child: Padding(
+                padding: EdgeInsets.all(7),
+                child: Icon(
+                  Icons.arrow_outward_rounded,
+                  size: 17,
                   color: AppColors.ink,
+                  semanticLabel: 'View product in the shop',
                 ),
               ),
             ),
           ),
-      ],
+          if (_item.isSponsored)
+            Positioned(
+              left: 10,
+              top: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.yellow,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Sponsored',
+                  style: AppTextStyles.small.copyWith(
+                    fontSize: 12,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ShopPhoto extends StatelessWidget {
+  const ShopPhoto({super.key, required this.item});
+
+  final ShopItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    const missing = ColoredBox(
+      color: AppColors.stage,
+      child: Center(
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: AppColors.mutedText,
+        ),
+      ),
+    );
+    final photo = shopPhoto(item);
+    if (photo == null) return missing;
+    return Image(
+      image: photo,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (_, __, ___) => missing,
     );
   }
 }

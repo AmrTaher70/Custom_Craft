@@ -1,13 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:custom_craft/core/color_names.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
-import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/saved_design/design_subject.dart';
 import 'package:custom_craft/features/shopping/search_picture.dart';
 import 'package:custom_craft/features/shopping/shop_item_card.dart';
 import 'package:custom_craft/features/shopping/similar_products_screen.dart';
+import 'package:custom_craft/features/shopping/similar_search.dart';
 import 'package:custom_craft/models/location_model.dart';
 import 'package:custom_craft/models/places.dart';
 import 'package:custom_craft/services/device_location.dart';
@@ -53,6 +55,9 @@ void main() {
   late http.Response Function(Map<String, dynamic>) answer;
   late ShopSearch shops;
 
+  /// Holds the shops' answer back until it is done.
+  Completer<void>? gate;
+
   http.Response page(List<Map<String, dynamic>> items, {String? next}) =>
       http.Response(
         jsonEncode({
@@ -68,6 +73,7 @@ void main() {
 
   setUp(() {
     searches = [];
+    gate = null;
     answer = (_) => page([_item(1), _item(2)]);
     shops = ShopSearch(
       baseUrl: 'https://ai.example',
@@ -80,7 +86,9 @@ void main() {
         }
         final search = jsonDecode(request.body) as Map<String, dynamic>;
         searches.add(search);
-        return answer(search);
+        final reply = answer(search);
+        await gate?.future;
+        return reply;
       }),
     );
   });
@@ -92,7 +100,7 @@ void main() {
   );
 
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 40; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
@@ -100,7 +108,11 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester tester, {bool isInCairo = true}) =>
+  Future<void> open(
+    WidgetTester tester, {
+    bool isInCairo = true,
+    Size size = const Size(390, 1700),
+  }) =>
       TestApp().open(
         tester,
         SimilarProductsScreen(
@@ -112,6 +124,7 @@ void main() {
         ),
         shopSearch: shops,
         prefs: {if (isInCairo) 'place.guest': _egypt},
+        size: size,
       );
 
   Future<void> search(WidgetTester tester) async {
@@ -136,8 +149,57 @@ void main() {
     expect(jsonEncode(searches.single), isNot(contains('Cairo')));
     expect(find.text('Tee 1'), findsOneWidget);
     expect(find.text('EGP 1,250'), findsNWidgets(2));
-    expect(find.text('Delivers to Egypt for EGP 98'), findsNWidgets(2));
+    expect(
+        find.textContaining('Delivers to Egypt for EGP 98'), findsNWidgets(2));
     expect(find.textContaining('No paid places'), findsOneWidget);
+  });
+
+  testWidgets('names a step only while it runs', (tester) async {
+    await TestApp().open(tester, const SizedBox());
+    late final Completer<void> photos;
+    final search = SimilarSearch(
+      shops: shops,
+      design: design,
+      loadPhotos: (_) => photos.future,
+    );
+    addTearDown(search.dispose);
+    final stages = <SearchStage?>[];
+    search.addListener(() {
+      if (stages.isEmpty || stages.last != search.stage) {
+        stages.add(search.stage);
+      }
+    });
+    final place =
+        UserPlace.fromJson(jsonDecode(_egypt) as Map<String, dynamic>);
+    await tester.runAsync(() async {
+      gate = Completer();
+      photos = Completer();
+      final done = search.begin(place);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(search.stage, SearchStage.searching);
+      expect(search.graphic, isNotEmpty);
+      expect(search.items, isEmpty);
+      gate!.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(search.stage, SearchStage.receiving);
+      photos.complete();
+      await done;
+    });
+    expect(stages, [...SearchStage.values, null]);
+    expect(search.items, hasLength(2));
+  });
+
+  testWidgets('can be cancelled, and leaves late answers', (tester) async {
+    gate = Completer();
+    await search(tester);
+    expect(find.text('Searching stores that deliver to Egypt'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(find.text('Find products'), findsOneWidget);
+    gate!.complete();
+    await settle(tester);
+    expect(find.text('Find products'), findsOneWidget);
+    expect(find.text('Tee 1'), findsNothing);
   });
 
   testWidgets('offers shops that confirm nothing, and says so', (tester) async {
@@ -148,7 +210,7 @@ void main() {
     await search(tester);
     await tester.tap(find.text('Show those too'));
     await settle(tester);
-    expect(find.text('Shipping availability not verified'), findsOneWidget);
+    expect(find.textContaining('Shipping not verified'), findsOneWidget);
     expect(find.text('Sponsored'), findsOneWidget);
     expect(find.textContaining('No paid places'), findsNothing);
     expect(find.text('Filters (1)'), findsOneWidget);
@@ -247,7 +309,7 @@ void main() {
 
   testWidgets('the finished design leads to it', (tester) async {
     await TestApp().open(tester, SavedDesignScreen(design: design));
-    await tester.tap(find.text('Find similar products online'));
+    await tester.tap(find.text('Find similar products'));
     await settle(tester);
     expect(find.byType(SimilarProductsScreen), findsOneWidget);
     expect(find.textContaining('not set up'), findsOneWidget);

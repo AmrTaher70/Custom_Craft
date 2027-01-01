@@ -23,8 +23,19 @@ class PrintPicture {
 /// Turns what an element shows into a picture that can be printed, and keeps
 /// the pictures that are in use.
 class ElementPictures {
-  ElementPictures(this.loadFile, {AssetBundle? bundle})
-      : _bundle = bundle ?? rootBundle;
+  ElementPictures(
+    this.loadFile, {
+    AssetBundle? bundle,
+    this.longestSide = 2048,
+    this.drawnSide,
+  }) : _bundle = bundle ?? rootBundle;
+
+  /// How many pixels a finished picture has at most.
+  final double longestSide;
+
+  /// How large text, shapes and drawings are made before their effects, for
+  /// files that need an exact size. Null for what is good on a screen.
+  final double? drawnSide;
 
   /// Finds the bytes of an [ImageContent].
   final Future<Uint8List> Function(String file) loadFile;
@@ -38,7 +49,6 @@ class ElementPictures {
   final Map<String, Future<PrintPicture>> _pictures = {};
 
   static const _fontSize = 160.0;
-  static const _longestSide = 2048.0;
 
   /// The picture before any effects.
   Future<ui.Image> sourceOf(ElementContent content) {
@@ -57,7 +67,7 @@ class ElementPictures {
         final (image, spread) = await applyEffects(
           element.effects,
           source,
-          longestSide: _longestSide,
+          longestSide: longestSide,
         );
         return PrintPicture(image, spread);
       });
@@ -148,7 +158,8 @@ class ElementPictures {
     final codec = await ui.instantiateImageCodecWithSize(
       buffer,
       getTargetSize: (width, height) {
-        final scale = math.min(1, _longestSide / math.max(width, height));
+        final most = math.max(longestSide, drawnSide ?? 0);
+        final scale = math.min(1, most / math.max(width, height));
         return ui.TargetImageSize(
           width: math.max(1, (width * scale).round()),
           height: math.max(1, (height * scale).round()),
@@ -182,7 +193,10 @@ class ElementPictures {
     // Some letters reach outside of their line, so leave room around them.
     const margin = _fontSize * 0.15;
     final (width, height) = (text.width + margin * 2, text.height + margin * 2);
-    final scale = math.min(1.0, _longestSide / math.max(width, height));
+    final longest = math.max(width, height);
+    final scale = drawnSide == null
+        ? math.min(1.0, longestSide / longest)
+        : drawnSide! / longest;
     final picture = await record(
       (width * scale).ceil(),
       (height * scale).ceil(),
@@ -209,10 +223,10 @@ class ElementPictures {
         textDirection: TextFonts.directionOf(content.text),
       )..layout();
 
-  static const _drawnSize = 1024.0;
+  double get _drawnSize => drawnSide ?? 1024;
 
-  static Future<ui.Image> _drawFromLibrary(PictureContent content) async {
-    const size = _drawnSize;
+  Future<ui.Image> _drawFromLibrary(PictureContent content) async {
+    final size = _drawnSize;
     final item = (await Library.load()).item(content.asset);
     switch (item) {
       case ShapeItem():
@@ -239,7 +253,7 @@ class ElementPictures {
     }
   }
 
-  static Future<ui.Image> _drawStrokes(DrawingContent content) {
+  Future<ui.Image> _drawStrokes(DrawingContent content) {
     final scale = _drawnSize / math.max(1, content.aspect);
     return record(
       scale.ceil(),
@@ -251,7 +265,7 @@ class ElementPictures {
     );
   }
 
-  static Future<ui.Image> _drawQr(QrContent content) {
+  Future<ui.Image> _drawQr(QrContent content) {
     // Whole pixels for each square.
     final count = _qrSquares(content);
     final size = count * (_drawnSize / count).ceil();

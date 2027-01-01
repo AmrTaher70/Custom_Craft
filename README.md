@@ -39,10 +39,13 @@ taps, and you end up with pictures that a print shop can understand at a glance.
    designs, put them in folders and return to 3D designs later.
 4. **Export pictures** of a 3D design from the sides you choose, to your gallery or
    downloads, with or without a background.
-5. **Print it or find something like it.** "Find similar products online" looks for real
-   products in online shops and can show only those that deliver to your country. You buy
-   in the shop itself. Instagram print shops, Google Lens, Shein and Bing open as links;
-   you send or upload the picture there yourself.
+5. **Discover it.** "Find similar products" looks for real products in online shops and can
+   show only those that deliver to your country. You buy in the shop itself. Google Lens,
+   Shein and Bing open as links; you upload the picture there yourself.
+6. **Make it real.** "Find printing services" shows which ways of printing suit your design,
+   and who can do it: shops that name their offer on their own website, and print
+   businesses of a public map around your city in 15 countries. "Prepare print files" makes
+   one flat, see-through picture for each printed area, and a sheet with sizes and places.
 
 | Tool in the 3D studio | What it does |
 | --- | --- |
