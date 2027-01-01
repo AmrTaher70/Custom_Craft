@@ -1,48 +1,31 @@
-import 'dart:typed_data';
-
 import 'package:custom_craft/core/assets.dart';
 import 'package:custom_craft/core/navigation.dart';
 import 'package:custom_craft/core/theme.dart';
+import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/shopping/similar_products_screen.dart';
 import 'package:custom_craft/widgets/app_bars.dart';
 import 'package:custom_craft/widgets/app_card.dart';
+import 'package:custom_craft/widgets/site_row.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-typedef _Site = ({String name, String logo, String url});
-
-const _searchSites = <_Site>[
-  (
-    name: 'Google Lens',
-    logo: AssetsData.googleLensLogo,
-    url: 'https://lens.google.com',
-  ),
-  (
-    name: 'Shein',
-    logo: AssetsData.sheIn,
-    url: 'https://m.shein.com/pdsearch/hoodie/',
-  ),
-  (
-    name: 'Bing',
-    logo: AssetsData.bingLogo,
-    url: 'https://www.bing.com/visualsearch',
-  ),
-];
-
-const _printShops = <_Site>[
+const _printShops = <Site>[
   (
     name: 'Print Let',
     logo: AssetsData.printLegLogo,
     url: 'https://www.instagram.com/direct/t/102436881156532?hl=en',
+    isLogoWhite: false,
   ),
   (
     name: 'Print T-shirt',
     logo: AssetsData.printTshirtLogo,
     url: 'https://www.instagram.com/direct/t/102753431123691',
+    isLogoWhite: false,
   ),
   (
     name: 'Design Kaf',
     logo: AssetsData.kafLogo,
     url: 'https://www.instagram.com/direct/t/102984774433894?hl=en',
+    isLogoWhite: false,
   ),
 ];
 
@@ -50,12 +33,12 @@ const _printShops = <_Site>[
 class SavedDesignScreen extends StatelessWidget {
   const SavedDesignScreen({
     super.key,
-    required this.image,
+    required this.design,
     this.onEdit,
     this.onExport,
   });
 
-  final Uint8List image;
+  final DesignSubject design;
 
   /// Goes back to the editor. Null for pictures that can no longer be edited.
   final VoidCallback? onEdit;
@@ -87,7 +70,10 @@ class SavedDesignScreen extends StatelessWidget {
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Image.memory(image, semanticLabel: 'Your design'),
+                      child: Image.memory(
+                        design.image,
+                        semanticLabel: 'Your design',
+                      ),
                     ),
                   ),
                 ),
@@ -107,7 +93,25 @@ class SavedDesignScreen extends StatelessWidget {
               // Leaves room for the design when the text is large.
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: page.maxHeight * 0.5),
-                child: const SingleChildScrollView(child: _FindAndPrint()),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(Gaps.m),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NextStep(
+                        icon: Icons.shopping_bag_outlined,
+                        title: 'Find similar products online',
+                        note: 'Real products from online shops',
+                        onTap: () => openPage<void>(
+                          context,
+                          SimilarProductsScreen(design: design),
+                        ),
+                      ),
+                      const SizedBox(height: Gaps.m),
+                      const _PrintShops(),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -117,94 +121,64 @@ class SavedDesignScreen extends StatelessWidget {
   }
 }
 
-/// Where to go with the design. Everything opens outside the app.
-class _FindAndPrint extends StatelessWidget {
-  const _FindAndPrint();
+/// Shops that print designs. Opens outside the app.
+class _PrintShops extends StatelessWidget {
+  const _PrintShops();
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(Gaps.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Find similar designs', style: AppTextStyles.label),
-          SizedBox(height: Gaps.s),
-          _SiteRow(sites: _searchSites),
-          SizedBox(height: Gaps.m),
-          Text('Have it printed', style: AppTextStyles.label),
-          Text(
-            'Opens a chat with the store on Instagram.',
-            style: AppTextStyles.small,
-          ),
-          SizedBox(height: Gaps.s),
-          _SiteRow(sites: _printShops),
-        ],
-      ),
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Have it printed', style: AppTextStyles.label),
+        Text(
+          'Opens a chat with the store on Instagram.',
+          style: AppTextStyles.small,
+        ),
+        SizedBox(height: Gaps.s),
+        SiteRow(sites: _printShops),
+      ],
     );
   }
 }
 
-class _SiteRow extends StatelessWidget {
-  const _SiteRow({required this.sites});
+/// Something to do with the finished design, on a page of its own.
+class _NextStep extends StatelessWidget {
+  const _NextStep({
+    required this.icon,
+    required this.title,
+    required this.note,
+    required this.onTap,
+  });
 
-  final List<_Site> sites;
-
-  Future<void> _open(BuildContext context, _Site site) async {
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri.parse(site.url),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (error) {
-      debugPrint('Could not open ${site.url}: $error');
-    }
-    if (!opened && context.mounted) {
-      showMessage(context, 'Could not open ${site.name}.');
-    }
-  }
+  final IconData icon;
+  final String title;
+  final String note;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Gaps.s,
-      children: [
-        for (final site in sites)
-          Expanded(
-            child: AppCard(
-              onTap: () => _open(context, site),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        // Shein's logo is white.
-                        color:
-                            site.logo == AssetsData.sheIn ? Colors.black : null,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Image.asset(site.logo, excludeFromSemantics: true),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      site.name,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.small.copyWith(
-                        color: AppColors.icon,
-                      ),
-                    ),
-                  ],
-                ),
+    return AppCard(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(Gaps.m),
+        child: Row(
+          spacing: Gaps.m,
+          children: [
+            Icon(icon, color: AppColors.primary),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppTextStyles.label),
+                  Text(note, style: AppTextStyles.small),
+                ],
               ),
             ),
-          ),
-      ],
+            const Icon(Icons.chevron_right_rounded, color: AppColors.mutedText),
+          ],
+        ),
+      ),
     );
   }
 }

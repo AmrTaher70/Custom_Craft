@@ -3,15 +3,18 @@ import 'package:custom_craft/core/theme.dart';
 import 'package:custom_craft/features/start/splash_screen.dart';
 import 'package:custom_craft/models/design_model.dart';
 import 'package:custom_craft/models/design_sync.dart';
+import 'package:custom_craft/models/location_model.dart';
 import 'package:custom_craft/models/saved_designs_model.dart';
 import 'package:custom_craft/services/account_service.dart';
 import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/cloud_designs.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/ai_service.dart';
+import 'package:custom_craft/services/device_location.dart';
 import 'package:custom_craft/services/feedback_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
 import 'package:custom_craft/services/session.dart';
+import 'package:custom_craft/services/shop_search.dart';
 import 'package:custom_craft/studio/model/studio_model.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/lazy_renderer.dart';
@@ -45,6 +48,8 @@ class CustomCraftApp extends StatelessWidget {
     this.aiService,
     this.feedbackService,
     this.cloudDesigns,
+    this.shopSearch,
+    this.deviceLocation = const DeviceLocation(),
     this.pictureSaver = const PictureSaver(),
     this.createRenderer = LazyRenderer.new,
     this.home = const SplashScreen(),
@@ -56,6 +61,8 @@ class CustomCraftApp extends StatelessWidget {
   final AiService? aiService;
   final FeedbackService? feedbackService;
   final CloudDesigns? cloudDesigns;
+  final ShopSearch? shopSearch;
+  final DeviceLocation deviceLocation;
   final PictureSaver pictureSaver;
   final ProductRenderer Function() createRenderer;
   final Widget home;
@@ -72,6 +79,13 @@ class CustomCraftApp extends StatelessWidget {
         Provider(create: (_) => aiService ?? AiService()),
         Provider(create: (_) => feedbackService ?? FeedbackService()),
         Provider(create: (_) => pictureSaver),
+        Provider(create: (_) => shopSearch ?? ShopSearch()),
+        Provider.value(value: deviceLocation),
+        ChangeNotifierProxyProvider<Session, LocationModel>(
+          create: (_) => LocationModel(),
+          update: (_, session, location) =>
+              location!..showPlaceOf(session.userName),
+        ),
         ChangeNotifierProvider(create: (_) => DesignModel()),
         ChangeNotifierProvider(create: (_) => StudioModel()),
         Provider<ProductRenderer Function()>.value(value: createRenderer),

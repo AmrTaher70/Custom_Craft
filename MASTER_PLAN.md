@@ -38,7 +38,7 @@ About 5,300 lines of Dart, Provider for state, Flutter's Navigator for pages.
 | Front and back | Both show the same layers in the same place | Replaced by the 3D model |
 | Saving | Stores a finished picture of one side; cannot be edited later | Store the project; keep old pictures viewable |
 | PNG download | Web only | Extend to Android |
-| Google Lens, Bing, Shein, print shop links | Work as links; nothing is sent | Keep |
+| Google Lens, Bing, Shein, print shop links | Work as links; nothing is sent | Keep. Since Phase 10 the first three are under "Search elsewhere" on the page with similar products |
 | Accounts, profile picture, passwords | Work against a stand-in server; real server not reached | Keep; see risk 5 |
 | Guest use | Works | Keep |
 

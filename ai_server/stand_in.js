@@ -12,6 +12,9 @@ const AI = {
     if (model.includes('guard')) {
       return { response: { safe: !messages[0].content.includes('bad') } };
     }
+    if (model.includes('gemma')) {
+      return { response: { graphic: 'red heart', style: 'minimalist' } };
+    }
     if (model.includes('mistral')) {
       return { response: `[${messages.at(-1).content}]` };
     }

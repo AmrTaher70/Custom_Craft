@@ -113,4 +113,20 @@ access to it or choose a new one.
 - Memory after 30 minutes of editing, start time on mobile data, long lists of projects.
 - Own Android application ID and signing key, see `ANDROID_RELEASE.md`.
 
-Testing happens in every phase. Phase 9 is the last full pass, not the first.
+## Phase 10: find similar products online (M)
+
+- Compare services for products and print shops, see `SHOPPING_AND_PRINTING.md`.
+- The person's country and city, by list or position, kept on the device.
+- Real products that look like the design, with filters and links to the shops.
+
+Done when a guest gets real products for a design on Web and Android, and can limit them to a country.
+
+## Phase 11: printing services and print files (L)
+
+- Print businesses near the person, with what is confirmed and what is not.
+- Printing advice, and files for a print shop beside the normal export.
+
+Done when a design with several printed sides gives correct files, and the businesses' phone numbers, maps
+and links were tried. It needs real measurements for centimetres.
+
+Testing happens in every phase. Phase 9 was the full pass over the first nine.

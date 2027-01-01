@@ -15,6 +15,7 @@
 | `flutter_svg` | Icons of the library, uploaded SVG files | Phase 3 |
 | `qr` | Finds the squares of a QR code; we draw them | Phase 3 |
 | `gal` | Puts pictures in the gallery on Android and iOS. Browsers download instead | Phase 4 |
+| `geolocator` | Finds the nearest city after the person allowed it. The rough position is enough | Phase 10 |
 
 The fonts for designs are in `assets/fonts/text/`. A new font goes there, in `LICENSES.md` and in
 `lib/core/text_fonts.dart`. Do not bring back `google_fonts`: its list of 1,500 fonts made the web
@@ -184,6 +185,9 @@ change to the lights: white, black, dark teal and orange show a mistake first.
 - Anything passed with `--dart-define` can be read in the finished app. No keys there.
 - AI runs on `ai_server/`, which uses Cloudflare's own models and so has no key at all. The app only
   knows its address, `AI_URL`. It limits what each person and everybody together can use in a day.
+- Sources of products have their keys as secrets of the Worker. The app only asks the Worker. Rules of the
+  sources and how to add one: `SHOPPING_AND_PRINTING.md`.
+- The person's position picks the nearest city on the device and is neither sent nor kept.
 - This repository is public. Security findings about the server go to the owner directly.
 
 ## Team preview

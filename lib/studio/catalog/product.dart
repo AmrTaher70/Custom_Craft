@@ -186,6 +186,26 @@ class ProductCategory {
   final String name;
 }
 
+/// How online shops name a product, to find similar ones there.
+class ShopWords {
+  const ShopWords({required this.words, required this.titles, this.gender});
+
+  factory ShopWords.fromJson(Map<String, dynamic> json) => ShopWords(
+        words: json['words'] as String,
+        titles: (json['titles'] as List).cast<String>(),
+        gender: json['gender'] as String?,
+      );
+
+  /// What to search for.
+  final String words;
+
+  /// One of these is in the title of every product of this kind.
+  final List<String> titles;
+
+  /// "female" or "male" for products that are made for one of them.
+  final String? gender;
+}
+
 /// A blank item the user can decorate.
 class Product {
   const Product({
@@ -202,6 +222,7 @@ class Product {
     required this.measures,
     required this.sides,
     required this.export,
+    required this.shopping,
     this.fabricTitle = _cloth,
     this.printScale = 1,
   });
@@ -237,6 +258,13 @@ class Product {
       export: ExportSettings.fromJson(
         json['export'] as Map<String, dynamic>? ?? {},
       ),
+      shopping: switch (json['shopping']) {
+        final Map<String, dynamic> shopping => ShopWords.fromJson(shopping),
+        _ => ShopWords(
+            words: json['name'] as String,
+            titles: [json['name'] as String],
+          ),
+      },
       fabricTitle: json['fabricTitle'] as String? ?? _cloth,
       printScale: (json['printScale'] as num? ?? 1).toDouble(),
     );
@@ -294,6 +322,8 @@ class Product {
   final List<ProductSide> sides;
 
   final ExportSettings export;
+
+  final ShopWords shopping;
 
   bool get is3D => styles.isNotEmpty;
 

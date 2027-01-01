@@ -9,6 +9,8 @@ import 'package:custom_craft/features/home/home_screen.dart';
 import 'package:custom_craft/features/home/my_designs_screen.dart';
 import 'package:custom_craft/features/product/product_screen.dart';
 import 'package:custom_craft/features/saved_design/saved_design_screen.dart';
+import 'package:custom_craft/features/shopping/design_subject.dart';
+import 'package:custom_craft/features/shopping/similar_products_screen.dart';
 import 'package:custom_craft/features/start/intro_screen.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/studio/model/design_document.dart';
@@ -31,7 +33,12 @@ void main() {
     const ForgotPasswordScreen(),
     const ChangePasswordScreen(),
     const DesignScreen(),
-    SavedDesignScreen(image: testPicture, onEdit: () {}, onExport: () {}),
+    SavedDesignScreen(
+      design: DesignSubject(image: testPicture),
+      onEdit: () {},
+      onExport: () {},
+    ),
+    SimilarProductsScreen(design: DesignSubject(image: testPicture)),
   ];
   for (final page in pages) {
     for (final scale in const [1.3, 2.0]) {

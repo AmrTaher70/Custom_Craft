@@ -8,7 +8,9 @@ import 'package:custom_craft/services/api_client.dart';
 import 'package:custom_craft/services/design_storage.dart';
 import 'package:custom_craft/services/ai_service.dart';
 import 'package:custom_craft/services/picture_saver.dart';
+import 'package:custom_craft/services/device_location.dart';
 import 'package:custom_craft/services/session.dart';
+import 'package:custom_craft/services/shop_search.dart';
 import 'package:custom_craft/studio/catalog/catalog.dart';
 import 'package:custom_craft/studio/render/product_renderer.dart';
 import 'package:custom_craft/studio/render/studio_camera.dart';
@@ -182,9 +184,13 @@ class TestApp {
     Widget page, {
     String? userName,
     AiService? aiService,
+    ShopSearch? shopSearch,
+    DeviceLocation deviceLocation = const DeviceLocation(),
+    Map<String, Object> prefs = const {},
     Size size = const Size(390, 844),
   }) async {
     SharedPreferences.setMockInitialValues({
+      ...prefs,
       if (userName != null) ...{'token': 'login-token', 'userName': userName},
     });
     await session.load();
@@ -197,6 +203,8 @@ class TestApp {
         storage: storage,
         accountService: account,
         aiService: aiService,
+        shopSearch: shopSearch,
+        deviceLocation: deviceLocation,
         pictureSaver: saver,
         createRenderer: () => renderer = FakeRenderer()
           ..isBroken = isRendererBroken
