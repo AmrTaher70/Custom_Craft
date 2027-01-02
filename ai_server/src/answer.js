@@ -1,7 +1,8 @@
 import { withAllowance } from './allowance.js';
 import { Refusal } from './refusal.js';
-import { describeLook } from './shopping/look.js';
-import { findProducts } from './shopping/search.js';
+import { compareProducts } from './shopping/compare.js';
+import { describeDesign, describeLook } from './shopping/look.js';
+import { findProducts, thumbOf } from './shopping/search.js';
 
 const PICTURE_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 const TRANSLATION_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -20,8 +21,9 @@ const LONGEST_FEEDBACK = 2000;
  * POST /pictures  {"prompt": "..."}   gives a JPEG
  * POST /cutouts   a JPEG, PNG or WebP  gives a PNG without its background
  * POST /feedback  {"kind": "bug", "message": "...", "about": "..."}  gives {}
- * POST /shop/look    a picture of a design  gives what is printed on it
- * POST /shop/search  see shopping/search.js  gives products of real shops
+ * POST /shop/look     see shopping/look.js     gives what is printed on a design
+ * POST /shop/search   see shopping/search.js   gives products of real shops
+ * POST /shop/compare  see shopping/compare.js  gives those that look like it
  *
  * Pictures, photos and prompts are not stored or logged. Feedback is stored,
  * without anything that says who sent it.
@@ -39,6 +41,7 @@ export async function answer(request, env) {
       '/feedback': keepFeedback,
       '/shop/look': lookAt,
       '/shop/search': searchShops,
+      '/shop/compare': compareWithDesign,
     }[new URL(request.url).pathname];
     if (!make) throw new Refusal(404, 'not_found');
     if (request.method !== 'POST') throw new Refusal(405, 'not_allowed');
@@ -46,7 +49,11 @@ export async function answer(request, env) {
     return new Response(body, { headers: { ...headers, 'Content-Type': type } });
   } catch (error) {
     const refusal =
-      error instanceof Refusal ? error : new Refusal(502, 'ai_failed');
+      error instanceof Refusal
+        ? error
+        : isUsedUp(error)
+          ? new Refusal(429, 'our_limit')
+          : new Refusal(502, 'ai_failed');
     if (refusal !== error) console.error(error.name, error.code ?? '');
     return Response.json(
       { code: refusal.code },
@@ -54,6 +61,9 @@ export async function answer(request, env) {
     );
   }
 }
+
+/** Cloudflare's own daily amount for AI, which all features share. */
+const isUsedUp = ({ message }) => /daily free allocation|\b4006\b/.test(message);
 
 /** Null for a web page that is not ours. */
 function headersFor(request, env) {
@@ -151,27 +161,60 @@ async function photoOf(request, largest) {
   return photo;
 }
 
+/** A picture alone comes from apps that are older than the comparison. */
 async function lookAt(request, env) {
-  const photo = new Uint8Array(await photoOf(request, LARGEST_DESIGN));
+  const isNew = request.headers.get('Content-Type')?.startsWith('application/json');
+  const input = isNew
+    ? readDesign(await jsonOf(request))
+    : new Uint8Array(await photoOf(request, LARGEST_DESIGN));
   const look = await withAllowance(request, env, 'LOOKS', () =>
-    describeLook(photo, env),
+    isNew ? describeDesign(input, env) : describeLook(input, env),
   );
   return [JSON.stringify(look), 'application/json'];
 }
 
-async function searchShops(request, env) {
-  const text = await request.text();
-  if (text.length > LARGEST_SEARCH) throw new Refusal(413, 'photo_too_large');
-  let wish;
-  try {
-    wish = JSON.parse(text);
-  } catch {
+function readDesign({ whole, artwork, product, cloth, colors }) {
+  const isPicture = (value) => /^(\/9j\/|iVBOR)[A-Za-z0-9+/]+=*$/.test(value);
+  const isName = (value) => typeof value === 'string' && value.length <= 40;
+  const isColor = (one) => /^#[0-9a-f]{6}$/i.test(one?.hex) && one.share <= 1;
+  if (
+    !isPicture(whole) ||
+    (artwork != null && !isPicture(artwork)) ||
+    !isName(product) ||
+    !isName(cloth) ||
+    !Array.isArray(colors) ||
+    !colors.every(isColor)
+  ) {
     throw new Refusal(400, 'no_search');
   }
-  const found = await findProducts(wish, env, (search) =>
+  return { whole, artwork, product, cloth, colors: colors.slice(0, 5) };
+}
+
+async function searchShops(request, env) {
+  const found = await findProducts(await jsonOf(request), env, (search) =>
     withAllowance(request, env, 'SEARCHES', search),
   );
   return [JSON.stringify(found), 'application/json'];
+}
+
+async function compareWithDesign(request, env) {
+  const found = await compareProducts(
+    await jsonOf(request),
+    env,
+    (compare) => withAllowance(request, env, 'COMPARISONS', compare),
+    thumbOf,
+  );
+  return [JSON.stringify(found), 'application/json'];
+}
+
+async function jsonOf(request) {
+  const text = await request.text();
+  if (text.length > LARGEST_SEARCH) throw new Refusal(413, 'photo_too_large');
+  try {
+    return JSON.parse(text) ?? {};
+  } catch {
+    throw new Refusal(400, 'no_search');
+  }
 }
 
 async function makeCutout(request, env) {

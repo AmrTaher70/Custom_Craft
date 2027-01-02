@@ -1,4 +1,5 @@
 import { Refusal } from '../refusal.js';
+import { readLook } from './look.js';
 import { shopify } from './shopify.js';
 
 /**
@@ -6,10 +7,15 @@ import { shopify } from './shopify.js';
  *   id, name
  *   isSetUp(env)        whether it can be asked
  *   search(wish, env)   gives {items, next}, best match first
+ *   thumbOf(picture)    a small version of a photo that it gave, or null
  * and turns its own answers into the items that are described below. Nothing
  * else knows about a provider, so another one only has to be added here.
  */
 const PROVIDERS = [shopify];
+
+/** For a photo of any provider. Other addresses are never opened. */
+export const thumbOf = (picture) =>
+  PROVIDERS.map((provider) => provider.thumbOf(picture)).find(Boolean) ?? null;
 
 const PAGE = 24;
 /** Shopify's rules let prices and stock be kept for 10 minutes. */
@@ -20,6 +26,9 @@ const kept = new Map();
 /**
  * `sent`:
  *   words       what to look for, at most 200 letters
+ *   look        what the design looks like, from look.js. Without words, several
+ *               searches are made of it, with `product` and `cloth`, the names
+ *               of the product and its color
  *   kind        names of the product; without one of them a result is left out
  *   picture     the design as a base64 JPEG or PNG, for the closest look
  *   country     two letters, where it should be sent
@@ -32,7 +41,8 @@ const kept = new Map();
  *   inStock     only what can be bought now
  *   next        from the last answer, for more
  *
- * Gives {items, next, sources, checkedAt}. An item:
+ * Gives {items, next, sources, checkedAt}. With a look, the items are only
+ * candidates: compare.js says which of them resemble the design. An item:
  *   source, id, title, description, picture, url, seller
  *   price, currency, isFrom   isFrom: other variants cost more
  *   isAvailable               null when the shop does not say
@@ -52,20 +62,24 @@ export async function findProducts(
   if (old && Date.now() - Date.parse(old.checkedAt) < KEPT_FOR) return old;
 
   const places = wish.next;
-  const asked = providers.filter(
-    (provider) => provider.isSetUp(env) && (!places || places[provider.id]),
-  );
-  if (!asked.length) throw new Refusal(503, 'no_shops');
+  // Every way of searching, at every provider that has not come to its end.
+  const jobs = providers
+    .filter((provider) => provider.isSetUp(env))
+    .flatMap((provider) =>
+      wish.ways.map((way, i) => ({ provider, way, place: places?.[provider.id]?.[i] })),
+    )
+    .filter(({ place }) => !places || place);
+  if (!jobs.length) throw new Refusal(503, 'no_shops');
 
   const found = await withAllowance(async () => {
     const answers = await Promise.allSettled(
-      asked.map((provider) =>
-        provider.search({ ...wish, next: places?.[provider.id], limit: PAGE }, env),
+      jobs.map(({ provider, way, place }) =>
+        provider.search({ ...wish, ...way, next: place, limit: PAGE }, env),
       ),
     );
+    for (const { reason } of answers) if (reason) console.error(reason.message);
     if (answers.every(({ status }) => status === 'rejected')) {
       const isBusy = answers.some(({ reason }) => reason.isBusy);
-      for (const { reason } of answers) console.error(reason.message);
       if (isBusy) throw new Refusal(503, 'shops_busy');
       throw new Error('No shop answered');
     }
@@ -73,29 +87,59 @@ export async function findProducts(
   });
 
   const next = {};
-  const sources = asked.map(({ id, name }, i) => {
-    const { status, value, reason } = found[i];
-    if (status === 'rejected') console.error(id, reason.message);
-    else if (value.next) next[id] = value.next;
-    return { id, name, hasFailed: status === 'rejected' };
-  });
+  const sources = [...new Set(jobs.map(({ provider }) => provider))].map(
+    ({ id, name }) => {
+      const own = found.filter((_, i) => jobs[i].provider.id === id);
+      const ends = own.map(({ value }) => value?.next ?? null);
+      if (ends.some(Boolean)) next[id] = ends;
+      return {
+        id,
+        name,
+        hasFailed: own.every(({ status }) => status === 'rejected'),
+      };
+    },
+  );
+  const known = new Set();
   const answer = {
     items: inTurn(found.map(({ value }) => value?.items ?? []))
-      .filter((item) => isWanted(item, wish))
+      .filter((item) => isWanted(item, wish) && isNew(item, known))
       .map(({ about, ...item }) => item),
     next: Object.keys(next).length ? btoa(JSON.stringify(next)) : null,
     sources,
     checkedAt: new Date().toISOString(),
   };
   // Half an answer is not worth keeping.
-  if (!sources.some(({ hasFailed }) => hasFailed)) {
+  if (found.every(({ status }) => status === 'fulfilled')) {
     if (kept.size >= MOST_KEPT) kept.delete(kept.keys().next().value);
     kept.set(key, answer);
   }
   return answer;
 }
 
-/** The best of each provider, then the second best of each, and so on. */
+/** Several searches find the same product. */
+function isNew({ source, id }, known) {
+  if (id == null) return true;
+  const key = `${source} ${id}`;
+  return !known.has(key) && known.add(key);
+}
+
+/**
+ * The searches for a look. Real designs showed what finds the most: the words of
+ * the AI within the color of the cloth, the same with the picture, and the plain
+ * colors and pattern in any color of cloth.
+ */
+function waysFor(look, { product = '', cloth, picture, color }) {
+  const named = (words) => `${words} ${product}`.trim().slice(0, 200);
+  const plain = [look.colors, look.pattern || look.subject, 'print'];
+  const ways = [
+    ...look.searches.map((words) => ({ words: named(words), color: cloth })),
+    { words: named(plain.filter(Boolean).join(' ')), color },
+  ].map((way) => ({ ...way, picture: undefined }));
+  if (picture && ways.length) ways.push({ ...ways[0], picture });
+  return ways;
+}
+
+/** The best of each search, then the second best of each, and so on. */
 function inTurn(lists) {
   const longest = Math.max(...lists.map((list) => list.length));
   return Array.from({ length: longest }, (_, i) =>
@@ -143,8 +187,11 @@ function readWish(sent) {
   const country = text(sent.country, 2);
   const currency = text(sent.currency, 3);
   const kind = sent.kind ?? [];
+  const look = sent.look == null ? undefined : readLook(sent.look);
+  const product = text(sent.product, 40);
+  const cloth = text(sent.cloth, 20);
   if (
-    !words ||
+    !(words || look?.searches.length) ||
     !/^[A-Z]{2}$/.test(country ?? '') ||
     !/^[A-Z]{3}$/.test(currency ?? '') ||
     (picture && !/^(\/9j\/|iVBOR)[A-Za-z0-9+/]+=*$/.test(picture)) ||
@@ -157,18 +204,22 @@ function readWish(sent) {
   let next;
   if (sent.next != null) {
     try {
-      next = JSON.parse(atob(text(sent.next, 8000)));
+      next = JSON.parse(atob(text(sent.next, 20000)));
     } catch {
       throw bad();
     }
   }
+  const color = text(sent.color, 20);
   return {
-    words,
-    picture,
+    ways:
+      words && look
+        ? [{ words, color }, { words, color: cloth }, { words, color, picture }]
+        : words
+          ? [{ words, color, picture }]
+          : waysFor(look, { product, cloth, picture, color }),
     country,
     currency,
     kind: kind.filter((name) => /[\p{L}\p{N}]/u.test(name)),
-    color: text(sent.color, 20),
     gender: ['male', 'female'].includes(sent.gender) ? sent.gender : undefined,
     minPrice: price(sent.minPrice),
     maxPrice: price(sent.maxPrice),

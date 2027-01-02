@@ -9,16 +9,20 @@ own models, so there is no key to keep.
 | `POST /pictures` with `{"prompt": "..."}`, English or Arabic, at most 500 letters | A JPEG |
 | `POST /cutouts` with a JPEG, PNG or WebP of at most 10 MB | A PNG without its background |
 | `POST /feedback` with `{"kind": "bug", "message": "...", "about": "..."}`, at most 2,000 letters | `{}` |
-| `POST /shop/look` with a picture of a design, at most 1 MB | `{"graphic": "teal heart", "style": "minimalist"}` |
+| `POST /shop/look` with JSON, see `src/shopping/look.js`. Older apps send a picture alone | What the print shows, its style, and searches for it |
 | `POST /shop/search` with JSON, see `src/shopping/search.js` | Products of real shops |
+| `POST /shop/compare` with JSON, see `src/shopping/compare.js` | Which products look like the design, and why |
 
 Anything else is refused with `{"code": "..."}`; the app has the words for each code in
 `lib/services/ai_service.dart`.
 
 - **Limits for each day**, in `wrangler.jsonc`: 15 pictures and 30 cut-outs a person, 130 and 160
   for everybody. Feedback: 30 messages a person, 300 for everybody.
-  Shops: 30 looks and 150 searches a person, 200 and 3,000 for everybody. The free plan gives about 140 pictures a day and 5,000 cut-outs a month. After that
-  it answers with errors, never with a bill, as long as the account stays on the free plan.
+  Shops: 30 looks, 150 searches and 10 comparisons a person, 200, 3,000 and 25 for everybody.
+- **The free plan** gives 10,000 units of AI a day for everything together, and 5,000 cut-outs a month. A
+  picture takes about 70 units and a comparison up to 300. After that it answers with errors, never with a
+  bill, as long as the account stays on the free plan. After a day with far too much use, the next day
+  started without any units.
 - **Harmful descriptions** are refused by a safety model before anything is drawn. If it does not
   answer, nothing is drawn.
 - **Private:** photos and descriptions are neither stored nor logged. People are counted by a

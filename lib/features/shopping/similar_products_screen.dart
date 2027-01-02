@@ -101,13 +101,6 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
   final _designKey = GlobalKey();
   final _pageKey = GlobalKey();
 
-  late final _colors = _colorsOf(widget.design);
-
-  static List<Color> _colorsOf(DesignSubject design) => {
-        if (design.color != null) design.color!,
-        ...?design.document?.printColors,
-      }.take(5).toList();
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -252,6 +245,12 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
       ..find(context.read<LocationModel>().place!);
   }
 
+  /// Without the comparison, for who wants to look through everything.
+  void _byWords() => _search.changeFilters(
+        _search.filters.copyWith(comparesPicture: false),
+        context.read<LocationModel>().place!,
+      );
+
   void _alsoUnconfirmed() => _search.changeFilters(
         _search.filters.copyWith(shipsHere: false),
         context.read<LocationModel>().place!,
@@ -318,7 +317,9 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
         DiscoveryScene(
           layout: layout,
           stage: _search.stage ?? _lastStage,
-          found: _search.stage == SearchStage.searching ? const [] : _onRing,
+          found: _search.stage == null || _search.stage == SearchStage.receiving
+              ? _onRing
+              : const [],
           arrived: _arrived,
           opacity: (1 - t * 4).clamp(0, 1),
         ),
@@ -502,7 +503,13 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
           constraints: const BoxConstraints(minHeight: 28),
           child: stage == SearchStage.preparing
               ? const SizedBox.shrink()
-              : Understood(colors: _colors, graphic: _search.graphic),
+              : Understood(
+                  colors: [for (final ink in _search.inks) ink.color],
+                  graphic: [
+                    _search.look?.style ?? '',
+                    _search.look?.subject ?? '',
+                  ].where((words) => words.isNotEmpty).join(' '),
+                ),
         ),
         const SizedBox(height: Gaps.s),
         JourneyLink(label: 'Cancel', onPressed: _cancel),
@@ -522,43 +529,30 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
       ignoring: !isDone,
       child: SafeArea(
         bottom: false,
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (scroll) {
-            if (isDone &&
-                scroll.metrics.axis == Axis.vertical &&
-                scroll.metrics.extentAfter < 500 &&
-                _search.hasMore &&
-                _search.problem == null &&
-                items.isNotEmpty) {
-              _search.findMore(place);
-            }
-            return false;
-          },
-          child: CustomScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
-              SliverToBoxAdapter(
-                child: WideContent(child: _header(place, text, rest)),
-              ),
-              SliverOpacity(opacity: rest, sliver: _grid(place, items)),
-              SliverToBoxAdapter(
-                child: Opacity(
-                  opacity: rest,
-                  child: WideContent(
-                    child: Column(
-                      children: [
-                        _status(place, items),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: Gaps.l),
-                          child: _Elsewhere(),
-                        ),
-                      ],
-                    ),
+        child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(
+              child: WideContent(child: _header(place, text, rest)),
+            ),
+            SliverOpacity(opacity: rest, sliver: _grid(place, items)),
+            SliverToBoxAdapter(
+              child: Opacity(
+                opacity: rest,
+                child: WideContent(
+                  child: Column(
+                    children: [
+                      _status(place, items),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: Gaps.l),
+                        child: _Elsewhere(),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -572,10 +566,7 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
                 'From imagination to reality.',
                 'Here are real products inspired by your creation.'
               )
-            : (
-                'Nothing like it yet.',
-                'That makes your creation rather special.'
-              );
+            : ('One of a kind.', 'That makes your creation rather special.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -704,6 +695,7 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
           final height = ShopItemCard.heightFor(context, cell);
           Widget card(int i, {bool isLead = false}) => ShopItemCard(
                 item: items[i],
+                match: _search.matchOf(items[i]),
                 isLead: isLead,
                 photoRatio: isLead && !isWide ? 0.9 : null,
                 photoKey: i < _photoKeys.length ? _photoKeys[i] : null,
@@ -778,7 +770,11 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
     return Padding(
       padding: const EdgeInsets.only(top: Gaps.m),
       child: Text(
-        'From ${named(false)}, closest match first. Prices checked at '
+        '${_search.compared == 0 ? 'Found by words only. The photos were not '
+            'compared with your design. From ${named(false)}.' : 'Compared '
+            '${_search.compared} product photos with your design and left out '
+            'what does not look like it. From ${named(false)}, closest match '
+            'first.'} Prices checked at '
         '${time.format(context)}.'
         '${failed.isEmpty ? '' : ' $failed did not answer.'}'
         '${_search.items.any((item) => item.isSponsored) ? '' : ' No paid places.'}',
@@ -817,9 +813,20 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
         ),
       );
     }
-    if (shown.isEmpty &&
-        _search.filters.sellers.isEmpty &&
-        _search.filters.shipsHere) {
+    final filters = _search.filters;
+    if (shown.isEmpty && _search.compared > 0 && filters.sellers.isEmpty) {
+      final (action, act) = !_search.isBroad || filters.product != null
+          ? ('Broaden the search', () => _search.broaden(place))
+          : _search.hasMore
+              ? ('Look further', () => _search.findMore(place))
+              : ('Search by words only', _byWords);
+      return PageNote(
+        text: "We couldn't find strong visual matches right now.",
+        action: action,
+        onAction: act,
+      );
+    }
+    if (shown.isEmpty && filters.sellers.isEmpty && filters.shipsHere) {
       return PageNote(
         text: 'No shop confirmed that it delivers something like this to '
             '${place.countryName}. Try other words, or also look at shops '
@@ -836,10 +843,18 @@ class _SimilarProductsScreenState extends State<SimilarProductsScreen>
     }
     return Column(
       children: [
-        if (_search.hasMore)
+        if (_search.hasLooser)
+          PageNote(
+            text:
+                'These are the ones that really look like your design. Others '
+                'only have something in common with it.',
+            action: 'Show looser matches',
+            onAction: () => _search.broaden(place),
+          )
+        else if (_search.hasMore)
           PageNote(
             text: shown.isEmpty ? 'Nothing on this page of the results.' : null,
-            action: 'Show more',
+            action: 'Look further',
             onAction: () => _search.findMore(place),
           ),
         if (_search.last case final page? when shown.isNotEmpty) _about(page),

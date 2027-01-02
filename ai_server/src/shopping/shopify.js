@@ -20,6 +20,15 @@ export const shopify = {
   // It answers without a key too, but slower when many others ask.
   isSetUp: () => true,
 
+  /** A small version of a photo, or null for a photo from elsewhere. */
+  thumbOf(picture) {
+    if (!URL.canParse(picture)) return null;
+    const url = new URL(picture);
+    if (url.protocol !== 'https:' || url.host !== 'cdn.shopify.com') return null;
+    url.searchParams.set('width', '256');
+    return url.href;
+  },
+
   async search(wish, env) {
     const result = await ask(requestFor(wish, env), env);
     // A country that the catalog did not look at proves nothing.

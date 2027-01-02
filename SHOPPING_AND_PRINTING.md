@@ -40,27 +40,46 @@ with other apps, and a busy moment answers "The shops are busy". Steps: `ai_serv
 ## How it works
 
 ```
-App                                   Worker (ai_server)                    Outside
+App                                     Worker (ai_server)                     Outside
 SavedDesignScreen
-  DesignSubject  ── picture ───────►  /shop/look     describe the print ──► Workers AI
+  DesignSubject
   SimilarProductsScreen
-    LocationModel (country, city)
-    ShopSearch   ── words, picture ►  /shop/search   findProducts
-                    country, filters                   providers: [shopify] ► Shopify Global Catalog
-                 ◄─ ShopPage ───────                   sort in, filter, cache 10 min
+    DesignLook: print alone, its measured colors
+    ShopSearch ── both pictures, colors ► /shop/look     names subject, style,  ► Workers AI
+                                                         letters, 4 searches
+               ── look, country, filters ► /shop/search  5 to 6 searches        ► Shopify
+    photo_colors: measures each photo ◄──────────────────────────────────────────  shops' photos
+               ── photos left over ─────► /shop/compare  looks at each photo    ► Workers AI
+    only strong matches are shown, each with its reasons
 ```
 
-- **Words and picture together.** The catalog's `shopping` words say what the product is, the design gives
-  its main color, and the AI names the print and its style. The picture is compared by Shopify. If the AI
-  does not answer, the search goes on without its words.
+- **The print is read apart from the product.** The picture of a whole T-shirt is mostly T-shirt, so the
+  app draws the print alone and measures its colors (`design_look.dart`). The AI gets both pictures and
+  the measured colors, and is asked about the print.
+- **Retrieval is only the first step.** Several searches give up to 42 photos to look at. Their order
+  and the shops' words decide nothing.
+- **Every photo is checked before it is shown.** First the app measures the colors of the print in the
+  photo (`photo_colors.dart`) and drops what has other colors or no print. Then the Worker
+  (`compare.js`) sorts the rest by likeness, drops copies, and asks an AI that judges pictures
+  four questions about each of the 24 nearest: colors, subject, style, and whether a shopper would
+  say that it looks like the design. A strong match needs enough in all of them.
+- **Why both.** The AI alone called a turquoise dragon similar to a red and cream one. Measuring alone
+  does not know a dragon from a skull.
+- **The limits are not guesses.** They were set with the designs in `tool/similar_cases` and
+  products that were judged by eye.
+- **Few or none is fine.** Nothing is added to fill the page. Without a strong match the app says "We
+  couldn't find strong visual matches right now." and the person can broaden the search: to loose
+  matches, marked as such, then to other kinds of products, then to a search by words, which says that
+  nothing was compared.
 - **A new source** is one file with the shape of `ai_server/src/shopping/shopify.js`, added to the list
   `providers`. The app does not change. One source failing does not stop the others.
 - **No key in the app.** Keys are secrets of the Worker.
-- **Limits** per person and for everybody are in `ai_server/wrangler.jsonc`: `LOOKS_*` and `SEARCHES_*`.
+- **Limits** per person and for everybody are in `ai_server/wrangler.jsonc`: `LOOKS_*`, `SEARCHES_*` and `COMPARISONS_*`.
 
 ### What the app says, and what it does not
 
-- There is no percentage of similarity. Shopify gives no measured score, so results only keep its order.
+- There is no percentage of similarity. Each match says what it has in common with the design, and only
+  what was found in its photo. Colors are named as they are in the photo.
 - "Shipping not verified" stands on a product unless the shop confirmed delivery to the
   chosen country. Shopify knows countries, not cities, so the city is not used for shipping.
 - Each result shows its shop, and the page shows when prices were checked. The shop's page is what counts.
@@ -76,8 +95,8 @@ every account on the device has one. It moves between devices once accounts have
 
 ### The search on the screen
 
-`lib/features/shopping/similar_search.dart` does the work and says in which of four steps it is: preparing the
-picture, understanding it, searching, loading the first photos. The scene only draws that step, so a step is on
+`lib/features/shopping/similar_search.dart` does the work and says in which of five steps it is: preparing the
+picture, understanding it, searching, comparing the photos, loading the first ones. The scene only draws that step, so a step is on
 the screen exactly as long as it runs. Cancelling leaves the search at once, and a late answer is ignored. The
 photos of the first products fly into the gallery when they have loaded, or after five seconds without them.
 
